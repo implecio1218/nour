@@ -207,7 +207,7 @@ async function go() {
   }
   const p = h.slice(2).split('?')[0].split('/');
   const q = new URLSearchParams(h.split('?')[1] || '');
-  document.body.classList.remove('reading');
+  document.body.classList.remove('reading'); if (route.name === 'continu') keepAwake(false);
   closeSheet(); if (typeof closeNour === 'function' && document.getElementById('nour')) closeNour();
   if (p[0] === 'coran' && p[1]) { route = { name: 'read', s: +p[1], a: +(q.get('a') || 0) }; await viewRead(route.s, route.a); }
   else if (p[0] === 'coran') { route = { name: 'coran', tab: q.get('t') || 's' }; await viewCoran(route.tab); }
@@ -218,6 +218,7 @@ async function go() {
   else if (p[0] === 'omra') { route = { name: 'omra' }; keepAwake(false); await viewOmra(); }
   else if (p[0] === 'roqya') { route = { name: 'roqya' }; await viewRoqya(p); window.scrollTo(0, 0); }
   else if (p[0] === 'tasbih') { route = { name: 'tasbih' }; await viewTasbih(p[1]); }
+  else if (p[0] === 'continu') { route = { name: 'continu' }; await viewContinu(q.get('b') ? decodeURIComponent(q.get('b')) : '#/douas'); }
   else if (p[0] === 'reglages') { route = { name: 'reglages' }; await viewReglages(); }
   else if (p[0] === 'prieres') { route = { name: 'prieres' }; await viewPrieres(); }
   else if (p[0] === 'routine') { route = { name: 'routine' }; await viewRoutine(p, q); }
@@ -646,6 +647,7 @@ async function viewDouas(p, q) {
         <a href="#/adhkar?m=soir" class="qk" style="--c:#a9b8ff">☾<b>Adhkar du soir</b></a>
         <a href="#/douas/fav" class="qk" style="--c:var(--gold)">${STAR}<b>Favoris${fav ? ` · ${fav}` : ''}</b></a>
       </div>
+      <a href="#/continu?b=%23%2Fdouas" class="persocard" style="background:linear-gradient(120deg,#4a3a18,#221a2e)"><span class="sico" style="color:var(--gold);background:rgba(232,194,106,.16)">${I.play}</span><span style="flex:1"><b>Douas en continu</b><small style="color:#e6d7b5">Tawaf, sa'i, nuit : l'une après l'autre</small></span>${I.back.replace('M15 5l-7 7 7 7', 'M9 5l7 7-7 7')}</a>
       <a href="#/roqya" class="persocard" style="background:linear-gradient(120deg,#0f4a44,#0c2230)"><span class="sico" style="color:var(--teal);background:rgba(61,214,192,.15)">${SEC_ICON.protec}</span><span style="flex:1"><b>Roqya légiférée</b><small style="color:#a9ddd4">Séance guidée, mauvais œil, sihr</small></span>${I.back.replace('M15 5l-7 7 7 7', 'M9 5l7 7-7 7')}</a>
       <a href="#/douas/perso" class="persocard"><span class="sico" style="--c:var(--gold)">${SEC_ICON.perso}</span><span style="flex:1"><b>Mes douas</b><small>${(S.perso || []).length || 10} douas personnelles, en français</small></span>${I.back.replace('M15 5l-7 7 7 7', 'M9 5l7 7-7 7')}</a>
       <div class="secgrid">${H.sections.map((s) => `<a href="#/douas/s/${s.k}" class="sec" style="--c:${SEC_COL[s.k]}"><span class="sico">${SEC_ICON[s.k] || ''}</span><b>${esc(s.t)}</b><small>${s.c.reduce((n, x) => n + H.chap.get(x).i.length, 0)} douas</small></a>`).join('')}</div>
@@ -1400,7 +1402,7 @@ let wakeLock = null;
 async function keepAwake(on) {
   try { if (on && 'wakeLock' in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => (wakeLock = null)); } if (!on && wakeLock) { await wakeLock.release(); wakeLock = null; } } catch {}
 }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && route.name === 'omrarun') keepAwake(true); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && (route.name === 'omrarun' || route.name === 'continu')) keepAwake(true); });
 function omraMap(st) {
   if (st.dots && st.dots[0] === 't') {
     const ang = st.t.startsWith('Ligne') ? -135 : st.t.startsWith('Côtés') ? -20 : 110;
@@ -1449,7 +1451,7 @@ async function viewOmraRun(m) {
           <div class="oph">${esc(fm.ph)}</div><div class="ofr">${esc(fm.fr)}</div>
           ${fm.n ? `<p class="dnote" style="margin-top:4px">${esc(fm.n)}</p>` : ''}<span class="dref">${esc(fm.src || '')}</span></div>` : ''}
         ${st.sub ? `<div class="ofm sub"><span class="kicker" style="color:var(--mute)">Puis</span><div class="oph" style="font-size:19px">${esc(st.sub.ph)}</div><span class="dref">${esc(st.sub.src || '')}</span></div>` : ''}
-        ${st.lib ? `<button class="olib" id="olib">Ouvrir mes douas et les douas du Coran</button>` : ''}
+        ${st.lib ? `<a class="olib" href="#/continu?b=${encodeURIComponent(location.hash)}">Mes douas en continu, sans changer de page</a>` : ''}
       </div>
       <div class="odock"><button class="oback" id="oback" aria-label="Étape précédente" ${i ? '' : 'disabled'}>${I.back}</button>
         <button class="onext" id="onext" style="--c:${col}">${esc(st.end ? 'Terminer' : st.next || 'Étape suivante')}<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></button></div>`;
@@ -1461,7 +1463,6 @@ async function viewOmraRun(m) {
     };
     $('#oar').onclick = () => { S.ar = !S.ar; save(); draw(); };
     const pl = $('#oplay'); if (pl) pl.onclick = () => D.play(`audio/g/${fm.au}.mp3`, pl);
-    const lb = $('#olib'); if (lb) lb.onclick = () => omraLib();
   };
   draw();
 }
@@ -1470,6 +1471,47 @@ async function omraLib() {
   const quran = H.chap.get(1001).i.slice(0, 30).map((id) => H.byId.get(id));
   sheet(`<h2>Mes douas</h2>${P2.map((p) => `<div class="hsrc"><b style="display:block;margin-bottom:4px">${esc(p.t)}</b><p style="margin:0">${nl2(p.x)}</p></div>`).join('')}
     <h2 style="margin-top:18px">Douas du Coran</h2><div class="olibq showall">${quran.map((it) => duaCard(it, { kicker: '' })).join('')}</div>`, (pn) => { bindCards(pn); applyShow(); });
+}
+
+/* ---------- douas en continu (tawaf, sa'i, nuit) ---------- */
+const CONT_SRC = [['perso', 'Mes douas'], ['fav', 'Favoris'], ['1001', 'Douas du Coran'], ['1002', 'Grandes douas de la Sunna'], ['1003', 'Paroles de dhikr']];
+async function contList() {
+  const H = await hisn(); const P2 = await perso(); const sel = S.contSrc || ['perso', 'fav', '1001', '1002'];
+  const out = []; const seen = new Set();
+  for (const k of sel) {
+    if (k === 'perso') P2.forEach((p) => out.push({ p, src: 'Mes douas' }));
+    else if (k === 'fav') S.favs.forEach((id) => { const it = H.byId.get(id); if (it && !seen.has(id)) { seen.add(id); out.push({ it, src: 'Favori · ' + H.chap.get(it.c).t }); } });
+    else { const c = H.chap.get(+k); if (c) c.i.forEach((id) => { if (!seen.has(id)) { seen.add(id); out.push({ it: H.byId.get(id), src: c.t }); } }); }
+  }
+  return out;
+}
+async function viewContinu(back) {
+  const L = await contList(); keepAwake(true);
+  const view = $('#view'); document.body.classList.add('reading');
+  if (S.contI == null || S.contI >= L.length) S.contI = 0;
+  const draw = () => {
+    if (!L.length) { view.innerHTML = `<div class="otop"><a class="icon-btn" href="${back}" aria-label="Retour">${I.back}</a><b style="flex:1">Douas en continu</b></div><div class="empty" style="margin-top:40px">Choisis au moins une source avec le bouton ⚙︎.</div>`; return; }
+    const x = L[S.contI]; const n = L.length;
+    const card = x.p ? `<article class="contcard"><span class="kicker" style="color:var(--gold)">${esc(x.src)}</span><h2>${esc(x.p.t || 'Ma doua')}</h2><p class="contfr big">${nl2(x.p.x)}</p></article>`
+      : `<div class="contcard showall"><span class="kicker" style="color:var(--purple)">${esc(x.src)}</span>${duaCard(x.it, { kicker: '' })}</div>`;
+    view.innerHTML = `<div class="otop"><a class="icon-btn" href="${back}" aria-label="Retour">${I.back}</a><span style="flex:1;min-width:0"><b style="display:block;font-size:16px">Douas en continu</b><small class="muted">${S.contI + 1} sur ${n}</small></span><button class="icon-btn" id="csrc" aria-label="Choisir les sources">${I.gear}</button></div>
+      <div class="contbar"><i style="width:${(100 * (S.contI + 1)) / n}%"></i></div>
+      <div class="contwrap" id="cw">${card}</div>
+      <div class="odock"><button class="oback" id="cprev" aria-label="Doua précédente">${I.back}</button><button class="onext" id="cnext" style="--c:var(--gold)">${S.contI + 1 < n ? 'Suivante' : 'Recommencer'}<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></button></div>`;
+    bindCards(view); applyShow();
+    const go2 = (d) => { S.contI = (S.contI + d + n) % n; save(); if (S.contI === 0 && d > 0) toast('Tour complet, on recommence'); draw(); view.scrollTo?.(0, 0); window.scrollTo(0, 0); try { navigator.vibrate && navigator.vibrate(8); } catch {} };
+    $('#cnext').onclick = () => go2(1); $('#cprev').onclick = () => go2(-1);
+    let sx = null; const cw = $('#cw');
+    cw.ontouchstart = (e) => { sx = e.touches[0].clientX; }; cw.ontouchend = (e) => { if (sx == null) return; const dx = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) > 70) go2(dx < 0 ? 1 : -1); };
+    $('#csrc').onclick = () => {
+      const sel = new Set(S.contSrc || ['perso', 'fav', '1001', '1002']);
+      sheet(`<h2>Que veux-tu enchaîner ?</h2><p class="muted" style="font-size:14px;margin:4px 0 10px">Dans cet ordre, sans changer de page.</p>${CONT_SRC.map(([k, t]) => `<button class="act ctog" data-k="${k}" aria-pressed="${sel.has(k)}"><span class="cchk">${sel.has(k) ? '✓' : ''}</span><span style="flex:1">${t}</span></button>`).join('')}<button class="act primary" id="cok" style="background:var(--gold);color:#14120c">${CHECK} Valider</button>`, (p) => {
+        p.querySelectorAll('.ctog').forEach((b) => (b.onclick = () => { const k = b.dataset.k; sel.has(k) ? sel.delete(k) : sel.add(k); b.setAttribute('aria-pressed', sel.has(k)); b.querySelector('.cchk').textContent = sel.has(k) ? '✓' : ''; }));
+        p.querySelector('#cok').onclick = async () => { S.contSrc = CONT_SRC.map((z) => z[0]).filter((k) => sel.has(k)); S.contI = 0; save(); closeSheet(); viewContinu(back); };
+      });
+    };
+  };
+  draw();
 }
 
 /* ---------- roqya légiférée ---------- */
