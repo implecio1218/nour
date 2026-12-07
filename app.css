@@ -646,3 +646,24 @@ a.olib{display:block;text-align:center;text-decoration:none}
 .cardock .anav{height:76px}
 .carpl{height:76px;border:0;border-radius:24px;background:var(--c);color:#14120c;display:grid;place-items:center;cursor:pointer}
 .carpl svg{width:34px;height:34px}
+
+.hcard{padding:16px;margin-bottom:12px;border-radius:var(--r);background:var(--card)}
+.htop{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.htop .kicker{color:#e8a66a;flex:1}
+.hgrade{font-size:12px;font-weight:800;padding:3px 9px;border-radius:99px}
+.hgrade.ok{background:rgba(43,182,115,.16);color:var(--green)}.hgrade.mid{background:rgba(232,194,106,.16);color:var(--gold)}.hgrade.bad{background:rgba(255,122,107,.15);color:#ff9c7a}
+.hsec{display:block;color:var(--mute);font-size:12.5px;margin-top:4px}
+.hfr{margin:10px 0 8px;font-size:16px;line-height:1.6}
+.hcard mark{background:rgba(232,194,106,.32);color:inherit;border-radius:4px;padding:0 2px}
+.har summary{cursor:pointer;font-weight:700;color:var(--mute);font-size:13.5px;padding:6px 0}
+.har p{font-family:Quran,serif;font-size:20px;line-height:1.9;direction:rtl;text-align:right;margin:6px 0}
+.hbook,.hchap{display:flex;align-items:center;gap:12px;padding:14px;margin-bottom:8px;border-radius:18px;background:var(--card);color:var(--ink);text-decoration:none}
+.hbook b,.hchap b{display:block;font-size:16px}.hbook small,.hchap small{font-size:12.5px}.hbook.off{opacity:.6}
+.hbi{width:42px;height:42px;flex:none;border-radius:13px;display:grid;place-items:center;font-weight:900;background:rgba(232,166,106,.16);color:#e8a66a}
+.hbook.fav .hbi{color:var(--gold)}
+.hcn{width:32px;flex:none;text-align:center;font-weight:800;color:var(--mute);font-size:13px}
+.hdl{padding:18px;border-radius:var(--r);background:var(--card)}.hdl h2{margin:0 0 6px}.hdl p{margin:0 0 14px;line-height:1.55}
+.htips{display:flex;flex-direction:column;gap:5px;margin:12px 0 0;padding:14px 16px;border-radius:18px;background:rgba(255,255,255,.04);font-size:13.5px;color:var(--mute)}
+.htips b{color:var(--ink)}.htips em{color:var(--ink);font-style:normal;font-weight:700}
+.hmore{margin:0 16px 20px;width:calc(100% - 32px);justify-content:center}
+.dref{cursor:pointer}
+.hall{border:0;background:none;color:#e8a66a;font:inherit;font-weight:800;padding:0 0 8px;cursor:pointer}

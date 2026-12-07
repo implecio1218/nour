@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '38';
+const APP_V = '39';
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 const save = () => store.set('settings', S);
 function applySize() {
@@ -240,6 +240,7 @@ async function go() {
   else if (p[0] === 'roqya') { route = { name: 'roqya' }; await viewRoqya(p); window.scrollTo(0, 0); }
   else if (p[0] === 'tasbih') { route = { name: 'tasbih' }; await viewTasbih(p[1]); }
   else if (p[0] === 'continu') { route = { name: 'continu' }; await viewContinu(q.get('b') ? decodeURIComponent(q.get('b')) : '#/douas'); }
+  else if (p[0] === 'hadiths') { route = { name: 'hadiths' }; await viewHadiths(p, q.get('q')); window.scrollTo(0, 0); }
   else if (p[0] === 'apprendre' && p[1] === 'qduas') { route = { name: 'apprendre' }; await viewQDuas(); window.scrollTo(0, 0); }
   else if (p[0] === 'apprendre' && p[1] === 'sourates') { route = { name: 'apprendre' }; await viewSourates(); window.scrollTo(0, 0); }
   else if (p[0] === 'apprendre' && p[1] === 'vocab') { route = { name: 'apprendre' }; await viewVocab(); window.scrollTo(0, 0); }
@@ -623,6 +624,7 @@ async function viewApprendre() {
   const nOk = (S.nomsOk || []).length, hOk = (S.nawaOk || []).length;
   $('#view').innerHTML = `<div class="top"><div style="display:flex;align-items:center;gap:10px"><a class="icon-btn" href="#/" aria-label="Retour">${I.back}</a><div style="flex:1"><h1>Apprendre</h1><small class="muted">Connaître Allah et Son Messager ﷺ</small></div></div></div>
     <div class="list">
+      <a class="learnc" href="#/hadiths" style="--c:#e8a66a"><span class="lar">كتب الحديث</span><b>Les recueils de hadiths</b><small>Al-Bukhârî, Muslim, Abou Daoud, At-Tirmidhî, An-Nasâ’î, Ibn Mâjah · recherche par mot ou phrase</small></a>
       <a class="learnc" href="#/noms" style="--c:#e8c26a"><span class="lar">الأسماء الحسنى</span><b>Les 99 noms d’Allah</b><small>Chaque nom avec son verset ou son hadith · ${nOk} / 99 appris</small><span class="lbar"><i style="width:${nOk / 99 * 100}%"></i></span></a>
       <a class="learnc" href="#/nawawi" style="--c:#3dd6c0"><span class="lar">الأربعون النووية</span><b>Les 40 hadiths de Nawawi</b><small>Les fondements de la religion · ${hOk} / 42 lus</small><span class="lbar"><i style="width:${hOk / 42 * 100}%"></i></span></a>
       <a class="learnc" href="#/apprendre/qduas" style="--c:#ff8fb1"><span class="lar">أدعية القرآن</span><b>Les douas du Coran</b><small>Les invocations des prophètes, à dire en sujoud et pendant le tawaf · ${(S.qdOk || []).length} apprises</small></a>
@@ -706,6 +708,144 @@ async function viewQuiz() {
   };
   draw();
 }
+
+/* ---------- Recueils de hadiths (hors ligne, recherche) ---------- */
+const HAD_CACHE = 'nour-hadith-v1';
+let HMETA = null; const HMEM = new Map();
+const HORDER = ['bukhari', 'muslim', 'abudawud', 'tirmidhi', 'nasai', 'ibnmajah'];
+const HSHORT = { bukhari: 'Al-Bukhârî', muslim: 'Muslim', abudawud: 'Abou Daoud', tirmidhi: 'At-Tirmidhî', nasai: 'An-Nasâ’î', ibnmajah: 'Ibn Mâjah' };
+async function hadMeta() { if (!HMETA) HMETA = await (await fetch('data/hadith_books.json')).json(); return HMETA; }
+async function hadHave() { try { const c = await caches.open(HAD_CACHE); return new Set((await c.keys()).map((k) => new URL(k.url).pathname.split('/').pop().replace('.json', ''))); } catch { return new Set(); } }
+async function hadBook(b, net = false) {
+  if (HMEM.has(b)) { const d = HMEM.get(b); HMEM.delete(b); HMEM.set(b, d); return d; }
+  let d = null;
+  try { const c = await caches.open(HAD_CACHE); const r = await c.match(`hadith/${b}.json`); if (r) d = await r.json(); } catch {}
+  if (!d && net) { const r = await fetch(`hadith/${b}.json`, { cache: 'no-store' }); if (!r.ok) throw new Error(r.status); const t = await r.text(); try { const c = await caches.open(HAD_CACHE); await c.put(`hadith/${b}.json`, new Response(t, { headers: { 'Content-Type': 'application/json' } })); } catch {} d = JSON.parse(t); }
+  if (d) { HMEM.set(b, d); while (HMEM.size > 3) HMEM.delete(HMEM.keys().next().value); }
+  return d;
+}
+const hNum = (n) => { const i = Math.floor(n); const sub = Math.round((n - i) * 100); return sub ? `${i} ${String.fromCharCode(96 + sub)}` : String(i); };
+const hGradeCls = (g) => (!g ? '' : /faible|invent/i.test(g) ? 'bad' : /bon|bonne/i.test(g) ? 'mid' : 'ok');
+function hadCard(d, i, rx) {
+  const x = d.h[i]; const [n, sec, ar, fr, g] = x; const fav = (S.hfav || []).includes(`${d.b}:${n}`);
+  const mark = (t, cut) => {
+    let s = t; let pre = '', post = '';
+    if (cut && rx && rx.length && s.length > 700) { let at = -1; for (const r of rx) { r.lastIndex = 0; const m = r.exec(s); if (m && (at < 0 || m.index < at)) at = m.index; } if (at > 280) { s = s.slice(at - 220); s = s.slice(s.indexOf(' ') + 1); pre = '… '; } if (s.length > 560) { s = s.slice(0, 520); s = s.slice(0, s.lastIndexOf(' ')); post = ' …'; } }
+    let h = esc(s); if (rx) for (const r of rx) { r.lastIndex = 0; h = h.replace(r, (m) => `<mark>${m}</mark>`); } return pre + h + post; };
+  const grade = g || (d.b === 'bukhari' || d.b === 'muslim' ? 'Authentique' : '');
+  return `<article class="hcard" data-b="${d.b}" data-i="${i}"><div class="htop"><span class="kicker">${esc(HSHORT[d.b])} · ${n ? 'n° ' + hNum(n) : 'Introduction'}</span>${grade ? `<span class="hgrade ${hGradeCls(grade)}">${esc(grade)}</span>` : ''}</div>
+    <small class="hsec">${esc(d.s[sec] || '')}</small>
+    ${fr ? `<p class="hfr">${mark(fr, true)}</p>${rx && fr.length > 700 ? '<button class="hall" data-h="all">Lire le hadith en entier</button>' : ''}<details class="har"><summary>Texte arabe</summary><p lang="ar">${mark(ar)}</p></details>` : `<p class="hfr" lang="ar" dir="rtl" style="font-family:Quran,serif;font-size:21px;line-height:1.9">${mark(ar)}</p><small class="muted">Pas de traduction française disponible pour ce recueil.</small>`}
+    <div class="dfoot"><span class="dref">${esc(HSHORT[d.b])} n° ${hNum(n)}</span><button class="dfav" data-h="copy" aria-label="Copier">⧉</button><button class="dfav ${fav ? 'on' : ''}" data-h="fav" aria-label="Favori">${fav ? STAR : STARO}</button></div></article>`;
+}
+function hadBind(root) {
+  root.onclick = async (e) => {
+    const b = e.target.closest('[data-h]'); if (!b) return; const card = b.closest('.hcard'); const d = await hadBook(card.dataset.b); const x = d.h[+card.dataset.i];
+    if (b.dataset.h === 'all') { card.querySelector('.hfr').innerHTML = esc(x[3]); b.remove(); return; }
+    if (b.dataset.h === 'copy') { try { await navigator.clipboard.writeText(`${x[3] || x[2]}\n(${HSHORT[d.b]} n° ${hNum(x[0])})`); toast('Hadith copié'); } catch { toast('Copie impossible'); } }
+    if (b.dataset.h === 'fav') { const k = `${d.b}:${x[0]}`; S.hfav = S.hfav || []; const on = S.hfav.includes(k); S.hfav = on ? S.hfav.filter((z) => z !== k) : [...S.hfav, k]; save(); b.classList.toggle('on', !on); b.innerHTML = on ? STARO : STAR; toast(on ? 'Retiré des favoris' : 'Ajouté aux favoris'); }
+  };
+}
+const HSTOP = new Set('le la les de des du et a à au aux un une en que qui pour dans sur il elle ils ne pas par se ce son sa ses est été avec lui leur mais ou où'.split(' '));
+function hadRegexes(q) {
+  const out = []; const ph = [...q.matchAll(/"([^"]+)"/g)].map((m) => m[1]); let rest = q.replace(/"[^"]+"/g, ' ');
+  const arab = /[؀-ۿ]/;
+  const AR_M = '[\\u064B-\\u065F\\u0670\\u06D6-\\u06ED\\u0640]*';
+  const arPat = (w) => w.replace(/[ً-ٰٟـ]/g, '').split('').map((c) => (c === ' ' ? '\\s+' : (/[اأإآٱ]/.test(c) ? '[اأإآٱ]' : /[يى]/.test(c) ? '[يى]' : /[ةه]/.test(c) ? '[ةه]' : c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) + AR_M)).join('');
+  const AC = { a: '[aàâä]', e: '[eéèêë]', i: '[iîï]', o: '[oôö]', u: '[uùûü]', c: '[cç]', y: '[yÿ]' };
+  const frPat = (w) => w.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().split('').map((c) => (c === ' ' ? '[\\s\\u2019\'-]+' : c === "'" || c === '’' ? "['’]" : AC[c] || c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))).join('');
+  const mk = (w) => (arab.test(w) ? new RegExp(arPat(w), 'g') : new RegExp(`(?<![\\p{L}])${frPat(w)}`, 'giu'));
+  for (const p of ph) out.push(mk(p.trim()));
+  for (const w of rest.split(/[\s,;.!?]+/)) { const t = w.trim(); if (t.length < 2 || HSTOP.has(t.toLowerCase())) continue; out.push(mk(t)); }
+  return out;
+}
+async function hadSearch(q, onBook) {
+  const have = await hadHave(); const books = HORDER.filter((b) => have.has(b));
+  const num = q.trim().match(/^(?:([a-zàâéèîôû’' -]+?)\s+)?(?:n°\s*)?(\d{1,5})$/i);
+  const rx = num ? null : hadRegexes(q); let total = 0;
+  for (const b of books) {
+    if (num && num[1] && !norm(HSHORT[b] + b).includes(norm(num[1]).slice(0, 4))) continue;
+    const d = await hadBook(b); if (!d) continue; const hits = [];
+    for (let i = 0; i < d.h.length && hits.length < 300; i++) {
+      const x = d.h[i];
+      if (num) { if (Math.floor(x[0]) === +num[2]) hits.push(i); continue; }
+      if (!rx.length) break;
+      let okAll = true; for (const r of rx) { r.lastIndex = 0; const s = /[؀-ۿ]/.test(r.source) ? x[2] : x[3]; r.lastIndex = 0; if (!r.test(s)) { okAll = false; break; } }
+      if (okAll) hits.push(i);
+    }
+    total += hits.length; onBook(d, hits, rx);
+  }
+  return { total, books: books.length };
+}
+async function hadDownload(btn, list) {
+  const meta = await hadMeta(); const todo = list || meta.map((m) => m.b); let k = 0;
+  for (const b of todo) { k++; if (btn) btn.querySelector('span').textContent = `Téléchargement ${k} / ${todo.length} : ${HSHORT[b]}…`; try { await hadBook(b, true); } catch { toast('Réseau indisponible : réessaie en wifi'); return false; } }
+  return true;
+}
+async function viewHadiths(p, q) {
+  const meta = await hadMeta(); const have = await hadHave(); const view = $('#view');
+  const top = (title, sub, back) => `<div class="top"><div style="display:flex;align-items:center;gap:10px"><a class="icon-btn" href="${back}" aria-label="Retour">${I.back}</a><div style="flex:1;min-width:0"><h1>${esc(title)}</h1>${sub ? `<small class="muted">${esc(sub)}</small>` : ''}</div></div>
+    <form id="hsf" class="search" role="search">${I.search}<input id="hq" type="search" enterkeyhint="search" placeholder="Mots ou phrase : intention, « sourire », 527…" value="${esc(q || '')}" autocomplete="off" aria-label="Chercher dans les hadiths"></form></div>`;
+  const bindSearch = () => { $('#hsf').onsubmit = (e) => { e.preventDefault(); const v = $('#hq').value.trim(); if (v) location.hash = `#/hadiths?q=${encodeURIComponent(v)}`; }; };
+  if (!have.size && !p[1]) {
+    const mb = meta.reduce((t, m) => t + m.mb, 0).toFixed(0);
+    view.innerHTML = top('Recueils de hadiths', 'Al-Bukhârî, Muslim et les Sunan', '#/apprendre') + `<div class="list"><div class="hdl"><h2>Les 6 grands recueils, hors ligne</h2><p>Plus de 34 000 hadiths en arabe, presque tous traduits en français, avec le jugement d’Al-Albânî pour les Sunan. Une fois téléchargés, ils se consultent et se cherchent sans réseau.</p>
+      <button class="act primary" id="hdlall" style="background:var(--gold);color:#14120c">${I.dl}<span>Tout télécharger (${mb} Mo, en wifi)</span></button></div>${hadNote()}</div>`;
+    bindSearch(); $('#hdlall').onclick = async (e) => { const b = e.currentTarget; b.disabled = true; if (await hadDownload(b)) { toast('Recueils disponibles hors ligne'); viewHadiths(p, q); } else b.disabled = false; };
+    return;
+  }
+  if (q) {
+    view.innerHTML = top('Recherche', 'Recherche en cours…', '#/hadiths') + '<div class="list" id="hres"></div>';
+    bindSearch(); const res = $('#hres'); hadBind(res); let shown = 0; const all = [];
+    const t0 = performance.now();
+    const out = await hadSearch(q, (d, hits, rx) => { for (const i of hits) all.push([d, i, rx]); if (shown < 30) { const add = hits.slice(0, 30 - shown); res.insertAdjacentHTML('beforeend', add.map((i) => hadCard(d, i, rx)).join('')); shown += add.length; } });
+    const sub = view.querySelector('.top small'); if (sub) sub.textContent = `${out.total >= 300 ? 'Plus de ' : ''}${out.total} hadith${out.total > 1 ? 's' : ''} trouvé${out.total > 1 ? 's' : ''} dans ${out.books} recueil${out.books > 1 ? 's' : ''}`;
+    if (!out.total) res.innerHTML = `<div class="empty">Aucun hadith trouvé. Essaie un autre mot, ou une phrase plus courte.</div>${hadTips()}`;
+    const more = () => { if (shown >= all.length) return; const add = all.slice(shown, shown + 30); res.insertAdjacentHTML('beforeend', add.map(([d, i, rx]) => hadCard(d, i, rx)).join('')); shown += add.length; mb.hidden = shown >= all.length; res.after(mb); };
+    const mb = document.createElement('button'); mb.className = 'act hmore'; mb.textContent = 'Voir plus de résultats'; mb.onclick = more; mb.hidden = shown >= all.length; res.after(mb);
+    console.log('hsearch ms', Math.round(performance.now() - t0));
+    return;
+  }
+  if (!p[1]) {
+    const miss = meta.filter((m) => !have.has(m.b));
+    view.innerHTML = top('Recueils de hadiths', `${meta.filter((m) => have.has(m.b)).reduce((t, m) => t + m.n, 0).toLocaleString('fr-FR')} hadiths hors ligne`, '#/apprendre') + `<div class="list">
+      ${(S.hfav || []).length ? `<a class="hbook fav" href="#/hadiths/fav"><span class="hbi">${STAR}</span><span style="flex:1"><b>Mes hadiths favoris</b><small class="muted">${S.hfav.length} hadith${S.hfav.length > 1 ? 's' : ''}</small></span></a>` : ''}
+      ${meta.map((m) => `<a class="hbook ${have.has(m.b) ? '' : 'off'}" href="#/hadiths/${m.b}"><span class="hbi">${esc(HSHORT[m.b].replace(/^(Al-|An-|At-)/, '').slice(0, 2))}</span><span style="flex:1;min-width:0"><b>${esc(m.t)}</b><small class="muted">${m.n.toLocaleString('fr-FR')} hadiths${m.fr ? '' : ' · arabe seulement'}${have.has(m.b) ? '' : ' · non téléchargé'}</small></span>${I.back.replace('<svg', '<svg style="transform:scaleX(-1)"')}</a>`).join('')}
+      ${miss.length ? `<button class="act" id="hdlmiss">${I.dl}<span>Télécharger les ${miss.length} recueils manquants</span></button>` : ''}
+      ${hadTips()}${hadNote()}</div>`;
+    bindSearch(); const dm = $('#hdlmiss'); if (dm) dm.onclick = async (e) => { e.currentTarget.disabled = true; if (await hadDownload(e.currentTarget, miss.map((m) => m.b))) viewHadiths(p, q); };
+    return;
+  }
+  if (p[1] === 'fav') {
+    view.innerHTML = top('Mes hadiths favoris', '', '#/hadiths') + '<div class="list" id="hres"></div>'; bindSearch(); const res = $('#hres'); hadBind(res);
+    for (const k of S.hfav || []) { const [b, n] = k.split(':'); const d = await hadBook(b); if (!d) continue; const i = d.h.findIndex((x) => String(x[0]) === n); if (i >= 0) res.insertAdjacentHTML('beforeend', hadCard(d, i)); }
+    return;
+  }
+  const b = p[1]; let d = await hadBook(b);
+  if (!d) { view.innerHTML = top(HSHORT[b] || 'Recueil', 'À télécharger', '#/hadiths') + `<div class="list"><button class="act primary" id="hdl1" style="background:var(--gold);color:#14120c">${I.dl}<span>Télécharger ce recueil</span></button></div>`; bindSearch(); $('#hdl1').onclick = async (e) => { e.currentTarget.disabled = true; if (await hadDownload(e.currentTarget, [b])) viewHadiths(p, q); }; return; }
+  if (p[2] == null) {
+    const cnt = d.s.map(() => 0); d.h.forEach((x) => cnt[x[1]]++);
+    view.innerHTML = top(d.t, `${d.h.length.toLocaleString('fr-FR')} hadiths · ${d.s.length} livres`, '#/hadiths') + `<div class="list">${d.s.map((t, k) => (cnt[k] ? `<a class="hchap" href="#/hadiths/${b}/${k}"><span class="hcn">${k}</span><span style="flex:1;min-width:0"><b>${esc(t)}</b><small class="muted">${cnt[k]} hadiths</small></span></a>` : '')).join('')}</div>`;
+    bindSearch(); return;
+  }
+  const sec = +p[2]; const idx = []; d.h.forEach((x, i) => x[1] === sec && idx.push(i));
+  view.innerHTML = top(d.s[sec] || '', `${d.t} · ${idx.length} hadiths`, `#/hadiths/${b}`) + '<div class="list" id="hres"></div>';
+  bindSearch(); const res = $('#hres'); hadBind(res); let shown = 0;
+  const mb = document.createElement('button'); mb.className = 'act hmore'; mb.textContent = 'Voir les suivants';
+  const more = () => { const add = idx.slice(shown, shown + 25); res.insertAdjacentHTML('beforeend', add.map((i) => hadCard(d, i)).join('')); shown += add.length; mb.hidden = shown >= idx.length; };
+  mb.onclick = more; res.after(mb); more();
+}
+const hadTips = () => `<div class="htips"><b>Pour chercher</b><span>Un ou plusieurs mots : <em>prière nuit</em> (les hadiths qui contiennent les deux)</span><span>Une phrase exacte entre guillemets : <em>"le sourire"</em></span><span>Un numéro : <em>527</em> ou <em>Muslim 2702</em></span><span>En arabe aussi : <em>الصلاة على وقتها</em></span></div>`;
+const hadNote = () => `<p class="muted" style="font-size:12.5px;line-height:1.55;padding:12px 6px 0">Textes arabes et traduction française collective (projet hadith-api), sans valeur d’édition officielle : en cas de doute, le texte arabe fait foi. Al-Bukhârî et Muslim sont authentiques ; pour les Sunan, le jugement affiché est celui d’Al-Albânî. Numérotation habituelle (Muslim : celle de Fouad ‘Abd al-Bâqî).</p>`;
+async function hadOpenRef(txt) {
+  const m = txt.match(/(Al-Bukh[âa]r[îi]|Bukh[âa]r[îi]|Muslim|Abou Daoud|Ab[ûu] D[âa]w[ûu]d|An-Nas[âa][’']?[îi]|Nas[âa][’']?[îi]|Ibn M[âa]jah|At-Tirmidh[îi]|Tirmidh[îi])\s*(?:n°\s*)?(\d{1,5})(?!\s*\/|\d)/i);
+  if (!m) return false;
+  const k = norm(m[1]); const b = k.includes('bukh') ? 'bukhari' : k.includes('muslim') ? 'muslim' : k.includes('daoud') || k.includes('dawud') ? 'abudawud' : k.includes('nas') ? 'nasai' : k.includes('majah') ? 'ibnmajah' : 'tirmidhi';
+  const d = await hadBook(b); if (!d) { toast('Télécharge les recueils dans Apprendre › Hadiths pour lire la source'); return true; }
+  const i = d.h.findIndex((x) => Math.floor(x[0]) === +m[2]); if (i < 0) return false;
+  sheet(`<div id="hsh">${hadCard(d, i)}</div>`, (pn) => hadBind(pn.querySelector('#hsh'))); return true;
+}
+document.addEventListener('click', (e) => { const r = e.target.closest('.dref, .hsrc span, .src-ref'); if (r && !r.closest('.hcard')) hadOpenRef(r.textContent); });
 
 /* ---------- tafsir Al-Mukhtasar (QuranEnc, traduction française) ---------- */
 const TAF_CACHE = 'nour-tafsir-v1';
