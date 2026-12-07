@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '69';
+const APP_V = '70';
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 const save = () => store.set('settings', S);
 if (S.nom === undefined && (S.last || Object.keys(store.get('jours', {})).length || (S.perso && S.perso.length))) { S.nom = 'Hafid'; save(); }
@@ -518,13 +518,12 @@ async function viewHome() {
       <span style="font-size:14px;color:#d9cfe6">Que ta journée soit bénie.</span>
       <button class="askbar" id="askbar">${NOUR_ICON(22)}<span>Demande à Nour : une doua, un acte, une situation…</span></button>
     </section>
-${inKSA() ? `<a class="trhome" href="#/traduire"><span class="trhg"><b>Fr</b><i>⇄</i><b>ع</b></span><span style="flex:1;min-width:0"><b>Traduire en parlant</b><small>Taxi, hôtel, agents de la mosquée : parle en français, il entend en ${esc(trLang().n.toLowerCase())}</small></span><span class="trhgo">${I.back.replace('M15 5l-7 7 7 7', 'M9 5l7 7-7 7')}</span></a>` : ''}
+${inKSA() ? `<div class="trip"><span class="kicker" style="color:#7ff0dd">En voyage</span><div class="tripr"><a href="#/traduire"><span class="trhg"><b>ع</b></span><b>Traduire</b></a><a href="#/reperes"><span class="trpi">${plIcon('rdv', 20)}</span><b>Me repérer</b></a><a href="#/omra"><span class="trpi">${TABS[2][2].replace(/width="25" height="25"/, 'width="20" height="20"')}</span><b>Ma omra</b></a></div></div>` : ''}
     <div id="hday" class="hday"><div class="dayc skel"></div></div>
-    <div id="hadk" class="hadk">${adWin(new Date()).open ? '<div class="adstat skel"></div>' : ''}</div>
     <div id="hprayer" style="padding:14px 16px 0"></div>
     <div id="hinstall"></div>
     ${last ? `<a class="cta" href="#/coran/${S.last.s}?a=${S.last.a}"><span class="play">${I.play.replace('currentColor', '#e8c26a')}</span><span style="flex:1"><b style="display:block;font-size:17px;font-weight:800">Reprendre ma lecture</b><span style="font-size:13px;font-weight:600">${esc(last.tr)} · verset ${S.last.a}</span></span></a>`
-      : `<a class="cta" href="#/coran/1"><span class="play">${I.play.replace('currentColor', '#e8c26a')}</span><span style="flex:1"><b style="display:block;font-size:17px;font-weight:800">Ouvrir le Coran</b><span style="font-size:13px;font-weight:600">Al-Fâtiha · L'Ouverture</span></span></a>`}
+: ''}
     <div class="tiles3">
       <a class="t3" href="#/adhkar" style="--c:#f2d68c"><span class="t3i">${adWin(new Date()).m === 'matin' ? IC.sun : IC.moon}</span><b>Adhkar</b><small>${adWin(new Date()).m === 'matin' ? 'du matin' : 'du soir'}</small></a>
       <a class="t3" href="#/tasbih" style="--c:#2bb673"><span class="t3i">${IC.beads}</span><b>Tasbih</b><small>Compteurs</small></a>
@@ -532,9 +531,6 @@ ${inKSA() ? `<a class="trhome" href="#/traduire"><span class="trhg"><b>Fr</b><i>
       <a class="t3" href="#/douas/perso" style="--c:#ff8fb1"><span class="t3i">${SEC_ICON.perso}</span><b>Mes douas</b><small>Personnelles</small></a>
       <a class="t3" href="#/roqya" style="--c:#3dd6c0"><span class="t3i">${SEC_ICON.protec}</span><b>Roqya</b><small>Légiférée</small></a>
       <a class="t3" href="#/apprendre" style="--c:#c98cff"><span class="t3i">${I.book}</span><b>Apprendre</b><small>Noms, hadiths</small></a>
-      <a class="t3" href="#/traduire" style="--c:#7ff0dd"><span class="t3i"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h8M8 3v2M10 5c-.8 3.6-3 6.3-6 7.6M6 8.5c1 1.8 2.6 3.2 4.5 4"/><path d="M13 21l4-9 4 9M14.4 18h5.2"/></svg></span><b>Traduire</b><small>En parlant</small></a>
-      <a class="t3" href="#/reperes" style="--c:#5ab0ff"><span class="t3i">${plIcon('rdv', 24)}</span><b>Me repérer</b><small>Hôtel, portes</small></a>
-      <a class="t3" href="#/depart" style="--c:#ffb27a"><span class="t3i">${CHECK.replace(/width="18" height="18"/, 'width="24" height="24"')}</span><b>Checklist</b><small>Avant le départ</small></a>
     </div>
     <div id="homex" class="homex"></div>`;
   homeExtras(); homePrayer(); homeDay(); homeRem();
@@ -1682,12 +1678,13 @@ async function homeDay() {
   const hist = store.get('jours', {}); const wk = []; for (let k = 6; k >= 0; k--) { const d = new Date(); d.setDate(d.getDate() - k); wk.push([DAYS[d.getDay()][0], hist[dkey(d)] || 0, k === 0]); }
   const stk = dayStreak();
   box.innerHTML = `<div class="dayc">
-    <div class="daytop"><span class="dring" style="--p:${pct}"><b>${nDone}<small>/${G.length}</small></b></span>
+    <div class="daytop"><button class="dring" id="dring" style="--p:${pct}" aria-expanded="${!!S.dayOpen}" aria-label="Voir le détail de ma journée"><b>${nDone}<small>/${G.length}</small></b><i class="dexp">${S.dayOpen ? '▴' : '▾'}</i></button>
       <span style="flex:1;min-width:0"><span class="kicker" style="color:var(--green)">Ma journée</span><b class="daytitle">${nDone >= G.length ? 'Journée accomplie, qu’Allah l’accepte' : nDone ? 'Continue, tu avances bien' : 'Commence ta journée'}</b>
       <span class="dayweek">${wk.map(([l, v, t]) => `<i class="${t ? 'today' : ''}" style="--v:${v / 100}" title="${v}%">${l}</i>`).join('')}${stk > 1 ? `<span class="daystk">${SPROUT} ${stk} jours</span>` : ''}</span></span>
       <button class="icon-btn" id="dayset" aria-label="Choisir mes objectifs">${I.gear}</button></div>
     ${na ? `<a class="daynext" href="${na.g.href}"><span class="dnico">${na.g.ico}</span><span style="flex:1;min-width:0"><span class="kicker">Maintenant${na.why ? ' · ' + esc(na.why) : ''}</span><b>${esc(na.g.t)}</b><small>${esc(na.g.sub)}</small></span><span class="dngo">${I.play}</span></a>` : `<div class="daydone">Tout est fait aujourd’hui. « L’acte le plus aimé d’Allah est le plus régulier, même s’il est petit. » <span>Al-Bukhârî n° 6464</span></div>`}
-    <div class="daychips">${G.map((g) => `<a class="dchip ${g.done ? 'ok' : ''}" href="${g.href}" style="--p:${g.prog}"><span class="dci">${g.done ? CHECK : g.ico}</span><b>${esc(g.t)}</b><small>${esc(g.sub)}</small></a>`).join('')}</div></div>`;
+    <div class="daychips ${S.dayOpen ? '' : 'shut'}" id="daychips">${G.map((g) => `<a class="dchip ${g.done ? 'ok' : ''}" href="${g.href}" style="--p:${g.prog}"><span class="dci">${g.done ? CHECK : g.ico}</span><b>${esc(g.t)}</b><small>${esc(g.sub)}</small></a>`).join('')}</div></div>`;
+  $('#dring').onclick = () => { S.dayOpen = !S.dayOpen; save(); const c = $('#daychips'); c.classList.toggle('shut', !S.dayOpen); $('#dring').setAttribute('aria-expanded', S.dayOpen); $('#dring .dexp').textContent = S.dayOpen ? '▴' : '▾'; };
   $('#dayset').onclick = () => {
     const on = Object.assign({}, S.goals || {});
     sheet(`<h2>Mes objectifs du jour</h2><p class="muted" style="font-size:14px;margin:4px 0 10px">Garde ce que tu veux tenir chaque jour. Peu mais régulier vaut mieux que beaucoup puis rien.</p>${GOALS.map(([k, t]) => `<button class="act ctog" data-k="${k}" aria-pressed="${on[k] !== false}"><span class="cchk">${on[k] !== false ? '✓' : ''}</span><span style="flex:1">${t}</span></button>`).join('')}<button class="act primary" id="gok" style="background:var(--green);color:#06130d">${CHECK} Valider</button>`, (p) => {
@@ -1747,7 +1744,7 @@ async function homeExtras() {
   const hk = $('#hadk'); if (hk) hk.innerHTML = `<div class="adstat ${mode}${W.open && ad < ids.length ? ' now' : ''}"><a href="#/adhkar?m=${mode}" class="adlink"><span class="adhead"><span class="kicker">${W.open && ad < ids.length ? `C’est l’heure des adhkar du ${mode}` : `Adhkar du ${mode}`}</span><button class="dinfo" id="adinfo" aria-label="Le temps des adhkar">i</button></span>
       <b>${ad >= ids.length ? 'Terminés, qu’Allah les accepte' : W.open ? (ad ? `${ad} sur ${ids.length} faits, continue` : `${ids.length} adhkar, commence maintenant`) : W.label}</b>
       ${W.open && ad < ids.length ? `<small class="adwhen">${W.label}</small>` : ''}<span class="adbar"><i style="width:${(100 * ad) / ids.length}%"></i></span></a></div>`;
-  $('#adinfo').onclick = (e) => { e.preventDefault(); e.stopPropagation(); adInfoSheet(W); };
+  if ($('#adinfo')) $('#adinfo').onclick = (e) => { e.preventDefault(); e.stopPropagation(); adInfoSheet(W); };
   const askKey = `adask.${today()}.${mode}`;
   if (W.open && ad < ids.length && !store.get(askKey) && route.name === 'home' && !document.getElementById('splash')) {
     store.set(askKey, 1);
