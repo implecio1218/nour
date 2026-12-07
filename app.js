@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '52';
+const APP_V = '53';
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 const save = () => store.set('settings', S);
 if (S.nom === undefined && (S.last || Object.keys(store.get('jours', {})).length || (S.perso && S.perso.length))) { S.nom = 'Hafid'; save(); }
@@ -196,6 +196,204 @@ function sheet(html, onmount) {
 }
 function closeSheet() { $('#sheet').hidden = true; $('#sheet').innerHTML = ''; }
 
+/* ---------- Avant le départ ---------- */
+const CK = [
+  ['papiers', 'Papiers et Nusuk', '#5ab0ff', [
+    ['pass', 'Passeports valides', 'Au moins 6 mois après le retour, pour vous deux'],
+    ['visa', 'Visas dans Nusuk', 'Omra ou tourisme, imprimés et en capture d’écran'],
+    ['permis', 'Créneau de omra réservé dans Nusuk', 'Le QR code est contrôlé à l’entrée de la Mosquée sacrée'],
+    ['rawdah', 'Permis Rawdah pour Médine', 'Gratuit, dans Nusuk, horaires séparés hommes et femmes'],
+    ['vacc', 'Vaccins demandés vérifiés', 'Sur le site officiel Nusuk ou auprès de ton agence'],
+    ['billets', 'Billets, hôtels, assurance', 'Hors ligne aussi : captures ou PDF dans le téléphone'],
+    ['argent', 'Carte bancaire et un peu de riyals', 'Pour le taxi et les petits achats'],
+  ]],
+  ['ihram', 'Ihram', '#e8c26a', [
+    ['tenue', 'Deux tenues d’ihram', 'Une de rechange, plus une ceinture ou pochette'],
+    ['sansp', 'Savon et soins sans parfum', 'Le parfum est interdit une fois en état d’ihram'],
+    ['sandales', 'Sandales confortables', 'Beaucoup de marche sur le marbre'],
+    ['ciseaux', 'Petits ciseaux', 'Pour couper les cheveux à la fin de la omra'],
+  ]],
+  ['elle', 'Pour elle et le fauteuil', '#c98cff', [
+    ['fauteuil', 'Fauteuil vérifié ou réservé sur place', 'Pneus, freins, repose-pieds'],
+    ['medic', 'Médicaments et ordonnances', 'En double, dans le bagage à main'],
+    ['coussin', 'Coussin et vêtements amples', 'Pour les longues prières assise'],
+    ['ascens', 'Accès fauteuil repérés', 'Les agents indiquent les portes avec rampe et ascenseur'],
+  ]],
+  ['tel', 'Téléphone', '#3dd6c0', [
+    ['charge', 'Chargeur et batterie externe', 'Nour, GPS et traducteur consomment'],
+    ['sim', 'eSIM ou forfait pour l’Arabie saoudite', 'Le traducteur, Nour en ligne et la carte en ont besoin'],
+    ['ecout', 'Écouteurs', 'Pour écouter les douas pendant le tawaf et le sa’i'],
+  ]],
+];
+async function ckLive() {
+  const [aud, taf, had] = await Promise.all([audioCount().catch(() => 0), tafCount(), hadHave()]);
+  let he = 0; try { he = (await (await caches.open(HE_CACHE)).keys()).length; } catch {}
+  const R = remPrefs(); const bak = store.get('bakT', 0); const hotel = (S.places || []).some((p) => p.ic === 'hotel');
+  return [
+    ['n_key', 'Clé Claude ajoutée', S.key ? 'Nour en ligne et traducteur prêts' : 'Pour Nour en ligne, le traducteur et « Je suis perdu »', !!S.key, '#/reglages'],
+    ['n_aud', 'Coran audio téléchargé', aud ? `${aud} sourates disponibles hors ligne` : 'Pour écouter sans réseau', aud >= 30, '#/reglages'],
+    ['n_taf', 'Tafsir téléchargé', taf ? `${taf} sourates` : 'L’explication du Coran hors ligne', taf >= 30, '#/reglages'],
+    ['n_had', 'Recueils de hadiths', had.size ? `${had.size} sur 6 recueils` : 'Pour que Nour cherche dans les hadiths sans réseau', had.size >= 6, '#/hadiths'],
+    ['n_he', 'Explications des hadiths', he > 50 ? `${he} explications hors ligne` : 'Les explications des savants (HadeethEnc)', he > 50, '#/hadiths'],
+    ['n_rem', 'Rappels activés', R.on ? (R.pr ? `Avant chaque prière : ${R.pr} min` : 'Active aussi « Avant chaque prière »') : 'Adhkar et prières, à l’heure de La Mecque', !!(R.on && R.pr), '#/reglages?r=1'],
+    ['n_bak', 'Sauvegarde complète faite', bak ? `Le ${new Date(bak).toLocaleDateString('fr-FR')}` : 'Tes douas et réglages, si le téléphone casse', !!bak && Date.now() - bak < 30 * 864e5, '#/reglages'],
+    ['n_hot', 'Hôtel enregistré dans « Me repérer »', hotel ? 'Fait' : 'À faire en arrivant, devant l’hôtel', hotel, '#/reperes'],
+  ];
+}
+async function viewDepart() {
+  const live = await ckLive(); const C = S.check || {};
+  const all = CK.flatMap(([, , , it]) => it.map(([k]) => !!C[k])).concat(live.map((x) => x[3]));
+  const done = all.filter(Boolean).length, tot = all.length, pc = Math.round((100 * done) / tot);
+  const item = (k, t, s, on, href, col, auto) => `<${auto ? 'a' : 'button'} class="ckit ${on ? 'on' : ''}" ${auto ? `href="${href}"` : `data-k="${k}"`} style="--c:${col}"><span class="ckbox">${on ? CHECK : ''}</span><span class="ckt"><b>${esc(t)}</b><small>${esc(s)}</small></span>${auto ? `<span class="ckgo">${on ? 'Prêt' : 'Régler'}</span>` : ''}</${auto ? 'a' : 'button'}>`;
+  $('#view').innerHTML = `<div class="top"><div style="display:flex;align-items:center;gap:10px"><a class="icon-btn" href="#/omra" aria-label="Retour">${I.back}</a><div style="flex:1"><h1>Avant le départ</h1><small class="muted">Coche au fur et à mesure, tout reste sur ton téléphone</small></div></div></div>
+    <div class="ckhero"><svg viewBox="0 0 120 120" class="ckring"><circle cx="60" cy="60" r="50" stroke="rgba(255,255,255,.08)" stroke-width="12" fill="none"/><circle cx="60" cy="60" r="50" stroke="url(#ckg)" stroke-width="12" fill="none" stroke-linecap="round" stroke-dasharray="${(314 * pc) / 100} 314" transform="rotate(-90 60 60)" class="ckarc"/><defs><linearGradient id="ckg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7ff0dd"/><stop offset="1" stop-color="#e8c26a"/></linearGradient></defs></svg>
+      <div class="ckpc"><b>${pc}<small>%</small></b><span>${done} / ${tot}</span></div>
+      <p>${pc === 100 ? 'Tout est prêt. Qu’Allah facilite votre voyage.' : pc >= 70 ? 'Presque prêt, il reste quelques points.' : 'Une chose après l’autre, tu as le temps.'}</p></div>
+    <section class="ckgrp" style="--c:#e8c26a"><h3><span class="ckdot"></span>Nour prêt<small>vérifié tout seul</small></h3>${live.map(([k, t, s, on, href]) => item(k, t, s, on, href, '#e8c26a', true)).join('')}</section>
+    ${CK.map(([g, title, col, it]) => `<section class="ckgrp" style="--c:${col}"><h3><span class="ckdot"></span>${title}<small>${it.filter(([k]) => C[k]).length}/${it.length}</small></h3>${it.map(([k, t, s]) => item(k, t, s, !!C[k], '', col, false)).join('')}</section>`).join('')}
+    <button class="act" id="ckreset" style="margin:6px 0 30px;color:var(--mute)">Tout décocher</button>`;
+  document.querySelectorAll('.ckit[data-k]').forEach((b) => (b.onclick = () => {
+    const k = b.dataset.k; S.check = { ...(S.check || {}), [k]: !(S.check || {})[k] }; save(); try { navigator.vibrate && navigator.vibrate(S.check[k] ? [8, 40, 8] : 6); } catch {}
+    const y = window.scrollY; viewDepart().then(() => { window.scrollTo(0, y); const nb = document.querySelector(`.ckit[data-k="${k}"]`); if (nb && S.check[k]) nb.classList.add('pop'); });
+  }));
+  $('#ckreset').onclick = () => { if (confirm('Tout décocher ?')) { S.check = {}; save(); viewDepart(); } };
+}
+
+/* ---------- Traducteur ---------- */
+const TR_L = {
+  ar: { n: 'Arabe', own: 'العربية', g: 'ع', sr: 'ar-SA', tts: 'ar', rtl: 1, talk: 'تكلّم', you: 'Lui / Elle' },
+  en: { n: 'Anglais', own: 'English', g: 'En', sr: 'en-US', tts: 'en', talk: 'Speak', you: 'Lui / Elle' },
+  ur: { n: 'Ourdou', own: 'اردو', g: 'اُ', sr: 'ur-PK', tts: 'ur', rtl: 1, talk: 'بولیں', you: 'Lui / Elle' },
+  id: { n: 'Indonésien', own: 'Indonesia', g: 'Id', sr: 'id-ID', tts: 'id', talk: 'Bicara', you: 'Lui / Elle' },
+  tr: { n: 'Turc', own: 'Türkçe', g: 'Tr', sr: 'tr-TR', tts: 'tr', talk: 'Konuşun', you: 'Lui / Elle' },
+  bn: { n: 'Bengali', own: 'বাংলা', g: 'বা', sr: 'bn-BD', tts: 'bn', talk: 'বলুন', you: 'Lui / Elle' },
+};
+const TR_FR = { n: 'Français', own: 'Français', g: 'Fr', sr: 'fr-FR', tts: 'fr' };
+const TR_PH = [
+  ['Je ne parle pas arabe.', 'لا أتكلم العربية.', 'Lâ atakallamou l-‘arabiyya.', 'I don’t speak Arabic.'],
+  ['Parlez lentement, s’il vous plaît.', 'تكلّم ببطء من فضلك.', 'Takallam bi-bout’ min fadlik.', 'Please speak slowly.'],
+  ['Je suis perdu, pouvez-vous m’aider ?', 'أنا تائه، هل يمكنك مساعدتي؟', 'Anâ tâ’ih, hal youmkinouka mousâ‘adatî ?', 'I am lost. Can you help me?'],
+  ['Ma femme est en fauteuil roulant. Où est l’ascenseur ?', 'زوجتي على كرسي متحرك. أين المصعد؟', 'Zawjatî ‘alâ koursiyyin moutaharrik. Ayna l-mis‘ad ?', 'My wife is in a wheelchair. Where is the elevator?'],
+  ['Laissez passer, s’il vous plaît : nous avons un fauteuil roulant.', 'افسحوا الطريق من فضلكم، معنا كرسي متحرك.', 'Ifsahoû t-tarîq min fadlikoum, ma‘anâ koursiyyoun moutaharrik.', 'Please make way, we have a wheelchair.'],
+  ['Où sont les toilettes ?', 'أين دورة المياه؟', 'Ayna dawratou l-miyâh ?', 'Where is the toilet?'],
+  ['Où est l’entrée des femmes ?', 'أين مدخل النساء؟', 'Ayna madkhalou n-nisâ’ ?', 'Where is the women’s entrance?'],
+  ['Où puis-je trouver de l’eau de Zamzam ?', 'أين أجد ماء زمزم؟', 'Ayna ajidou mâ’a Zamzam ?', 'Where can I find Zamzam water?'],
+  ['Emmenez-moi à cet hôtel, s’il vous plaît.', 'من فضلك، خذني إلى هذا الفندق.', 'Min fadlik, khoudhnî ilâ hâdhâ l-founduq.', 'Please take me to this hotel.'],
+  ['Combien ça coûte ?', 'بكم هذا؟', 'Bikam hâdhâ ?', 'How much is this?'],
+  ['Où est la pharmacie ?', 'أين الصيدلية؟', 'Ayna s-saydaliyya ?', 'Where is the pharmacy?'],
+  ['Elle a besoin d’un médecin.', 'هي تحتاج إلى طبيب.', 'Hiya tahtâjou ilâ tabîb.', 'She needs a doctor.'],
+  ['Où est l’hôpital le plus proche ?', 'أين أقرب مستشفى؟', 'Ayna aqrabou moustachfâ ?', 'Where is the nearest hospital?'],
+  ['Appelez une ambulance !', 'اتصل بالإسعاف!', 'Ittasil bi-l-is‘âf !', 'Call an ambulance!'],
+  ['Merci, qu’Allah vous récompense.', 'جزاك الله خيرًا.', 'Jazâka Llâhou khayran.', 'May Allah reward you.'],
+];
+let TR_LOG = []; let TR_REC = null;
+const trLang = () => TR_L[S.trl] || TR_L.ar;
+const trSide = (who) => (who === 'me' ? TR_FR : trLang());
+function trVoice(code) { try { const vs = speechSynthesis.getVoices(); return vs.find((v) => v.lang && v.lang.toLowerCase().startsWith(code)) || null; } catch { return null; } }
+function trSpeak(text, code, btn) {
+  try {
+    speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); const v = trVoice(code); if (v) u.voice = v; u.lang = v ? v.lang : code; u.rate = code === 'fr' ? 1 : 0.92;
+    if (btn) { btn.classList.add('on'); u.onend = u.onerror = () => btn.classList.remove('on'); }
+    speechSynthesis.speak(u); if (!v && code !== 'fr') toast('Voix absente du téléphone pour cette langue : montre l’écran');
+  } catch { toast('Lecture vocale indisponible'); }
+}
+async function trTranslate(text, from, to) {
+  const sys = `Tu es un interprète professionnel qui aide un pèlerin musulman francophone pendant sa omra à La Mecque et à Médine (sa femme est en fauteuil roulant). Traduis fidèlement le message de la langue « ${from.n} » vers la langue « ${to.n} ».
+Règles : sens exact, ton poli et naturel, phrases courtes faciles à lire à l'oral. Pour l'arabe, utilise un arabe standard simple, compréhensible par un Saoudien, avec les voyelles seulement si elles aident à la lecture. Garde les noms propres (portes, hôtels, lieux saints) tels quels. N'ajoute rien, n'explique rien, ne réponds pas au message : traduis-le seulement. Si le message est incompréhensible, traduis ce qui est compréhensible.
+Réponds uniquement avec un objet JSON, sans texte autour : {"t":"la traduction","p":"${to.rtl || to === TR_L.bn ? 'la prononciation en lettres latines, simple, pour un francophone' : ''}","b":"${to === TR_FR ? '' : 'la retraduction littérale de ta traduction en français, pour vérifier le sens'}"}`;
+  const out = await callClaude(sys, text, 700);
+  const m = out.match(/\{[\s\S]*\}/); if (!m) throw new Error('Réponse illisible, réessaie');
+  const j = JSON.parse(m[0]); if (!j.t) throw new Error('Réponse vide, réessaie'); return j;
+}
+function trBubble(e, k) {
+  const L = e.who === 'me' ? trLang() : TR_FR; const from = e.who === 'me' ? 'Toi' : 'Lui / Elle';
+  if (e.err) return `<div class="trb ${e.who} err"><div class="trsrc">${esc(e.src)}</div><div class="trerr">${esc(e.err)}</div><button class="trretry" data-k="${k}">Réessayer</button></div>`;
+  if (!e.t) return `<div class="trb ${e.who} wait"><div class="trsrc">${esc(e.src)}</div><div class="trdots"><i></i><i></i><i></i></div></div>`;
+  return `<div class="trb ${e.who}" data-k="${k}"><div class="trsrc"><span>${from}</span>${esc(e.src)}</div>
+    <div class="trout" lang="${L === TR_FR ? 'fr' : S.trl || 'ar'}" dir="${L.rtl ? 'rtl' : 'ltr'}">${esc(e.t)}</div>
+    ${e.p ? `<div class="trpron">${esc(e.p)}</div>` : ''}
+    ${e.b ? `<div class="trback"><span>✓ Sens vérifié</span>${esc(e.b)}</div>` : ''}
+    <div class="tracts"><button class="trplay" data-k="${k}" aria-label="Écouter">${I.play}<span>Écouter</span></button><button class="trshow" data-k="${k}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span>Montrer</span></button></div></div>`;
+}
+function trShow(text, L, pron) {
+  const ov = document.createElement('div'); ov.className = 'trfull'; let flip = !L.rtl ? false : false;
+  ov.innerHTML = `<div class="trfin"><div class="trftxt" dir="${L.rtl ? 'rtl' : 'ltr'}">${esc(text)}</div>${pron ? `<div class="trfpr">${esc(pron)}</div>` : ''}</div>
+    <div class="trfbar"><button id="trflip">↻ Tourner pour lui</button><button id="trfx">Fermer</button></div>`;
+  document.body.appendChild(ov); try { navigator.wakeLock && navigator.wakeLock.request('screen').then((w) => (ov._wl = w)).catch(() => {}); } catch {}
+  const fit = () => { const t = ov.querySelector('.trftxt'); let s = 64; t.style.fontSize = s + 'px'; while (s > 22 && (t.scrollHeight > innerHeight * 0.62 || t.scrollWidth > innerWidth * 0.9)) { s -= 3; t.style.fontSize = s + 'px'; } };
+  requestAnimationFrame(fit);
+  ov.querySelector('#trflip').onclick = () => { flip = !flip; ov.querySelector('.trfin').classList.toggle('flip', flip); };
+  ov.querySelector('#trfx').onclick = () => { try { ov._wl && ov._wl.release(); } catch {} ov.remove(); };
+}
+async function trRun(src, who) {
+  const from = trSide(who), to = who === 'me' ? trLang() : TR_FR; const e = { who, src }; TR_LOG.push(e); trDraw();
+  try { Object.assign(e, await trTranslate(src, from, to)); delete e.err; }
+  catch (er) { e.err = er.message || 'Erreur, réessaie'; }
+  if (route.name !== 'traduire') return; trDraw();
+  if (e.t && (who === 'me' ? S.trAuto !== false : S.trAuto2 !== false)) { const b = document.querySelector(`.trplay[data-k="${TR_LOG.length - 1}"]`); trSpeak(e.t, to.tts, b); }
+}
+function trListen(who) {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { toast('La dictée n’est pas disponible ici : écris ta phrase'); $('#trin')?.focus(); return; }
+  if (TR_REC) { TR_REC.stop(); return; }
+  try { speechSynthesis.cancel(); } catch {}
+  const L = trSide(who); const r = new SR(); r.lang = L.sr; r.interimResults = true; r.continuous = false; TR_REC = r;
+  const btn = $(`#trmic-${who}`); const live = $('#trlive'); let fin = '', cur = '';
+  btn.classList.add('on'); document.body.classList.add('trrec'); live.hidden = false; live.className = 'trlive ' + who;
+  live.innerHTML = `<span class="nwave"><i></i><i></i><i></i><i></i></span><span id="trlt" dir="${L.rtl ? 'rtl' : 'ltr'}">${who === 'me' ? 'Je t’écoute…' : esc(L.talk) + '…'}</span>`;
+  try { navigator.vibrate && navigator.vibrate(15); } catch {}
+  r.onresult = (ev) => { cur = ''; for (let k = ev.resultIndex; k < ev.results.length; k++) { if (ev.results[k].isFinal) fin += ev.results[k][0].transcript; else cur += ev.results[k][0].transcript; } const t = $('#trlt'); if (t) t.textContent = (fin + ' ' + cur).trim() || '…'; };
+  const done = () => { TR_REC = null; btn.classList.remove('on'); document.body.classList.remove('trrec'); live.hidden = true; };
+  r.onend = () => { done(); const txt = (fin || cur).trim(); if (txt) trRun(txt, who); };
+  r.onerror = (ev) => { done(); toast(ev.error === 'not-allowed' || ev.error === 'service-not-allowed' ? 'Autorise le micro pour Nour' : ev.error === 'no-speech' ? 'Je n’ai rien entendu, réessaie' : ev.error === 'network' ? 'La dictée a besoin d’internet' : ev.error === 'language-not-supported' ? 'Langue non reconnue par la dictée du téléphone : écris la phrase' : 'Dictée interrompue, réessaie'); };
+  try { r.start(); } catch { done(); }
+}
+function trDraw() {
+  const L = trLang(); const box = $('#trlog'); if (!box) return;
+  box.innerHTML = TR_LOG.length ? TR_LOG.map(trBubble).join('') : `<div class="trempty"><div class="trglobe"><b>Fr</b><i>⇄</i><b dir="auto">${esc(L.g)}</b></div><h2>Parlez, je traduis</h2><p>Appuie sur <b>Moi</b> et parle en français : la phrase est traduite en ${L.n.toLowerCase()} et lue à voix haute. Puis tends le téléphone : la personne appuie sur <b>${esc(L.talk)}</b> et parle dans sa langue.</p></div>`;
+  const cl = $('#trclear'); if (cl) cl.hidden = !TR_LOG.length;
+  box.querySelectorAll('.trplay').forEach((b) => (b.onclick = () => { const e = TR_LOG[+b.dataset.k]; trSpeak(e.t, (e.who === 'me' ? trLang() : TR_FR).tts, b); }));
+  box.querySelectorAll('.trshow').forEach((b) => (b.onclick = () => { const e = TR_LOG[+b.dataset.k]; trShow(e.t, e.who === 'me' ? trLang() : TR_FR, e.p); }));
+  box.querySelectorAll('.trretry').forEach((b) => (b.onclick = () => { const e = TR_LOG.splice(+b.dataset.k, 1)[0]; trRun(e.src, e.who); }));
+  const last = box.lastElementChild; if (last && TR_LOG.length) last.scrollIntoView({ block: 'end', behavior: 'smooth' });
+}
+function trPhrases() {
+  const ar = (S.trl || 'ar') === 'ar';
+  sheet(`<div class="trph"><span class="kicker">Sans réseau</span><h2 style="margin:4px 0 2px">Phrases utiles</h2><p class="muted" style="margin:0 0 12px">${ar ? 'En arabe, vérifiées. Touche pour l’écouter ou la montrer en grand.' : 'En anglais, compris par presque tout le personnel. Touche pour l’écouter ou la montrer en grand.'}</p>
+    ${TR_PH.map((p, k) => `<button class="trphr" data-k="${k}"><b>${esc(p[0])}</b>${ar ? `<span class="trpa" lang="ar" dir="rtl">${esc(p[1])}</span><small>${esc(p[2])}</small>` : `<span class="trpe">${esc(p[3])}</span>`}</button>`).join('')}</div>`, (pn) => {
+    pn.querySelectorAll('.trphr').forEach((b) => (b.onclick = () => { const p = TR_PH[+b.dataset.k]; if (ar) { trSpeak(p[1], 'ar'); trShow(p[1], TR_L.ar, p[2]); } else { trSpeak(p[3], 'en'); trShow(p[3], TR_L.en, ''); } }));
+  });
+}
+async function viewTraduire() {
+  const L = trLang(); const can = S.key && navigator.onLine;
+  $('#view').innerHTML = `<div class="trwrap">
+    <div class="trtop"><a class="icon-btn" href="#/omra" aria-label="Retour">${I.back}</a>
+      <button class="trpair" id="trpair"><span class="trme">Français</span><span class="trsw">⇄</span><span class="trother"><b>${esc(L.n)}</b><small dir="auto">${esc(L.own)}</small></span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></button>
+      <button class="icon-btn" id="trclear" aria-label="Effacer" ${TR_LOG.length ? '' : 'hidden'}><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></button></div>
+    ${can ? '' : `<div class="trwarn">${!S.key ? 'La traduction utilise ta clé Claude : ajoute-la dans Réglages. En attendant, les phrases utiles marchent sans clé.' : 'Pas de réseau : la traduction libre reviendra avec la connexion. Les phrases utiles marchent hors ligne.'}</div>`}
+    <div class="trlog" id="trlog"></div>
+    <div class="trlive" id="trlive" hidden></div>
+    <div class="trdock">
+      <form class="trtype" id="trform"><input id="trin" placeholder="Ou écris en français…" autocomplete="off" aria-label="Phrase à traduire"><button aria-label="Traduire">${I.back.replace('M15 5l-7 7 7 7', 'M9 5l7 7-7 7')}</button></form>
+      <div class="trmics">
+        <button class="trmic me" id="trmic-me"><span class="trring"></span><svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><b>Moi</b><small>Français</small></button>
+        <button class="trphb" id="trph" aria-label="Phrases utiles"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8M8 12h5"/></svg><small>Phrases</small></button>
+        <button class="trmic you" id="trmic-you"><span class="trring"></span><svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><b dir="auto">${esc(L.talk)}</b><small>${esc(L.n)}</small></button>
+      </div></div></div>`;
+  trDraw(); try { speechSynthesis.getVoices(); } catch {}
+  const need = () => { if (!S.key) { toast('Ajoute ta clé Claude dans Réglages pour traduire'); return false; } if (!navigator.onLine) { toast('Pas de réseau : utilise les phrases utiles'); return false; } return true; };
+  $('#trmic-me').onclick = () => need() && trListen('me');
+  $('#trmic-you').onclick = () => need() && trListen('you');
+  $('#trph').onclick = trPhrases;
+  $('#trclear').onclick = () => { try { speechSynthesis.cancel(); } catch {} const b = $('#trlog'); b.classList.add('nwipe'); setTimeout(() => { TR_LOG = []; b.classList.remove('nwipe'); trDraw(); }, 300); };
+  $('#trform').onsubmit = (e) => { e.preventDefault(); const v = $('#trin').value.trim(); if (!v || !need()) return; $('#trin').value = ''; $('#trin').blur(); trRun(v, 'me'); };
+  $('#trpair').onclick = () => sheet(`<span class="kicker">Traduire vers</span><h2 style="margin:4px 0 14px">Quelle langue parle la personne ?</h2><div class="trlangs">${Object.entries(TR_L).map(([k, l]) => `<button data-l="${k}" class="${(S.trl || 'ar') === k ? 'on' : ''}"><span class="trg" dir="auto">${esc(l.g)}</span><b>${l.n}</b><small dir="auto">${esc(l.own)}</small></button>`).join('')}</div>
+    <label class="trauto"><input type="checkbox" id="trau" ${S.trAuto !== false ? 'checked' : ''}> Lire à voix haute automatiquement</label>`, (pn) => {
+    pn.querySelectorAll('[data-l]').forEach((b) => (b.onclick = () => { S.trl = b.dataset.l; save(); closeSheet(); viewTraduire(); }));
+    pn.querySelector('#trau').onchange = (e) => { S.trAuto = S.trAuto2 = e.target.checked; save(); };
+  });
+}
+
 /* ---------- router ---------- */
 let route = {};
 const TABS = [
@@ -257,6 +455,8 @@ async function go() {
   else if (p[0] === 'noms') { route = { name: 'noms' }; await viewNoms(p[1] ? +p[1] : null); window.scrollTo(0, 0); }
   else if (p[0] === 'nawawi') { route = { name: 'nawawi' }; await viewNawawi(p[1] ? +p[1] : null); window.scrollTo(0, 0); }
   else if (p[0] === 'acte') { history.replaceState(null, '', '#/'); route = { name: 'home' }; await viewHome(); await deeds(); if (DEEDS.byId.get(+p[1])) deedSheet(+p[1]); }
+  else if (p[0] === 'depart') { route = { name: 'depart' }; await viewDepart(); window.scrollTo(0, 0); }
+  else if (p[0] === 'traduire') { route = { name: 'traduire' }; await viewTraduire(); }
   else if (p[0] === 'reperes') { route = { name: 'reperes' }; await viewReperes(); window.scrollTo(0, 0); }
   else if (p[0] === 'reglages') { route = { name: 'reglages' }; await viewReglages(); if (q.get('r')) $('#remset')?.scrollIntoView({ block: 'center' }); if (q.get('n')) $('#nomin')?.focus(); }
   else if (p[0] === 'prieres') { route = { name: 'prieres' }; await viewPrieres(); }
@@ -1582,6 +1782,7 @@ function drawNour() {
   const panel = document.getElementById('nour');
   panel.innerHTML = `<div class="nhead">
       <span class="nlogo">${NOUR_ICON(26)}</span><div style="flex:1"><b>Nour</b><small>${S.key ? (navigator.onLine ? '● En ligne · explique avec les textes sourcés de l\'appli' : '● Hors ligne · textes sourcés de l\'appli') : '● Hors ligne · répond avec les textes sourcés de l\'appli'}</small></div>
+      ${NOUR_LOG.length ? `<button class="nclear" id="nclear" aria-label="Effacer la conversation"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg><span>Effacer</span></button>` : ''}
       <button class="icon-btn" id="nclose" aria-label="Fermer l'assistant">${I.close}</button></div>
     <div class="nbody showall" id="nbody">${NOUR_LOG.length ? NOUR_LOG.join('') : `<div class="nwelcome">${NOUR_ICON(54)}<h2>Que cherches-tu ?</h2><p>Décris ta situation, je te montre les douas et les actes de la Sunna qui s'y rapportent, avec leurs sources.</p>
       <div class="nsug">${['J’ai peur pour mes enfants', 'Doua pour une dette', 'Hadiths sur la colère', 'Avant de prendre une décision', 'Contre le mauvais œil', 'Que faire le vendredi ?'].map((x) => `<button>${x}</button>`).join('')}</div></div>`}</div>
@@ -1589,6 +1790,12 @@ function drawNour() {
       <button type="button" class="nmic" id="ncam" aria-label="Je suis perdu : photo"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button><button type="button" class="nmic" id="nmic" aria-label="Dicter">${'<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg>'}</button>
       <button class="nsend" aria-label="Envoyer"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>`;
   panel.querySelector('#nclose').onclick = closeNour;
+  const ncl = panel.querySelector('#nclear'); if (ncl) ncl.onclick = () => {
+    if (window.__rec) try { window.__rec.stop(); } catch {}
+    stopAudio(); try { navigator.vibrate && navigator.vibrate(12); } catch {}
+    const nb = panel.querySelector('#nbody'); nb.classList.add('nwipe');
+    setTimeout(() => { NOUR_LOG = []; drawNour(); toast('Conversation effacée'); }, 320);
+  };
   panel.querySelector('#ncam').onclick = lostFlow;
   panel.querySelector('#nform').onsubmit = (e) => { e.preventDefault(); askNour(); };
   panel.querySelectorAll('.nsug button').forEach((b) => (b.onclick = () => { panel.querySelector('#nq').value = b.textContent; askNour(); }));
@@ -1614,54 +1821,101 @@ function drawNour() {
   const nb = panel.querySelector('#nbody'); const qs = nb.querySelectorAll('.nme'); const lastQ = qs[qs.length - 1]; if (lastQ) nb.scrollTop += lastQ.getBoundingClientRect().top - nb.getBoundingClientRect().top - 10; else nb.scrollTop = nb.scrollHeight;
 }
 async function askNour() {
-  const panel = document.getElementById('nour'); const q = panel.querySelector('#nq').value.trim(); if (!q) return;
-  NOUR_LOG.push(`<div class="nme">${esc(q)}</div>`);
+  const panel = document.getElementById('nour'); const q0 = panel.querySelector('#nq').value.trim(); if (!q0) return;
+  NOUR_LOG.push(`<div class="nme">${esc(q0)}</div>`);
+  const q = q0.replace(/\bsa\s?['’‘ʿ]?\s?[iïy]\b|\bsaï\b/gi, 'sai safa marwa').replace(/\b[ou]mrah?\b/gi, 'omra').replace(/\bt[ao]{1,2}waf\b/gi, 'tawaf');
   if (FATWA.test(q)) {
     NOUR_LOG.push(`<div class="nwarn">C'est une question de jugement religieux : je ne donne pas d'avis. Pose-la à un savant de confiance. Je peux te montrer les douas et les actes de la Sunna liés à un sujet.</div>`);
     drawNour(); return;
   }
   const r = await nourAnswer(q);
-  const gd = (await retrieve(q, true)).filter((z) => (z.c.om || z.c.rq || z.c.tk) && z.s > 4).slice(0, 2);
+  const nq0 = norm2(q); const QM = MERIT_Q.test(q) || MERIT_Q.test(nq0), QD = DUA_Q.test(nq0), QH = HOWTO_Q.test(nq0), QHad = HAD_Q.test(nq0);
+  const gd = QM || (QHad && !QH) ? [] : (await retrieve(q, true)).filter((z) => (z.c.om || z.c.rq || z.c.tk) && z.s > (QH ? 4 : 7)).slice(0, QH ? 2 : 1);
   const guide = gd.map(({ c }) => { const href = c.om ? `#/omra` : c.rq ? `#/roqya${c.sec && c.sec !== 'cond' ? '/' + c.sec : ''}` : `#/tasbih/${c.tk}`; const ex = c.x.replace(/^[^—]*—\s*/, ''); return `<a class="nguide" href="${href}"><span class="kicker" style="color:var(--teal)">${c.om ? 'Guide de la omra' : c.rq ? 'Roqya' : 'Tasbih'}</span><b>${esc(c.t || '')}</b><small>${esc(ex.length > 260 ? ex.slice(0, 260) + '…' : ex)}</small></a>`; }).join('');
   if (guide) { r.guide = guide; }
   const nq2 = norm2(q); const note = NOTES.find(([a, b]) => a.test(nq2) && b.test(nq2));
   if (note) { r.guide = r.guide || ' '; if (note[4]) { r.duas = []; r.deeds = []; } }
-  const wantH = /hadith|hadis|proph[eè]te|messager|sunna/i.test(q) || !r.duas.length;
-  const hf = wantH ? await hadFind(q, /hadith|hadis/i.test(q) ? 4 : 2) : null; if (hf) await heMap();
+  if (QM && !QD) r.duas = [];
+  const apl = APP_LINKS.filter(([rx]) => rx.test(nq0));
+  if (apl.length && !QM) { r.guide = apl.map(([, h, t, s]) => `<a class="nguide" href="${h}"><span class="kicker" style="color:var(--teal)">Dans Nour</span><b>${t}</b><small>${s}</small></a>`).join('') + (r.guide || ''); if (!QD && QH) { r.duas = []; r.deeds = []; } }
+  for (const [k, rx] of DUA_ALIAS) if (k.test(nq0)) { const f = r.duas.filter((it) => rx.test(norm2(`${HISN.chap.get(it.c).t} ${it.t || ''}`))); if (f.length) r.duas = f; break; }
+  if (QM) {
+    const Dd = await deeds(); const tw = words(q).filter((w) => !HWORDS.has(w) && !HQSTOP.has(w)).map((w) => w.slice(0, Math.max(4, w.length - 2)));
+    const md = tw.length ? Dd.deeds.map((d) => { const t = norm2(d.t), b = norm2(d.s.map((x) => x.fr).join(' ')); const n = tw.filter((w) => t.includes(w)).length * 3 + tw.filter((w) => b.includes(w)).length; return { d, n: n + (HMERIT.test(d.s.map((x) => x.fr).join(' ')) ? 1 : 0) }; }).filter((x) => x.n >= 3).sort((x, y) => y.n - x.n).slice(0, 2).map((x) => x.d) : [];
+    r.deeds = md;
+  }
+  const wantH = QM || /hadith|hadis|proph[eè]te|messager|sunna/i.test(q) || (!r.duas.length && !(apl.length && !QD));
+  const hf = wantH ? await hadFind(q, QM ? 3 : /hadith|hadis/i.test(q) ? 4 : 2, { merit: QM }) : null; if (hf) await heMap();
   r.had = hf && hf.hits.length ? hf : null;
   if (r.had && /hadith|hadis/i.test(q) && !r.duas.length) { r.deeds = r.deeds.slice(0, 1); }
   const online = S.key && navigator.onLine;
   if (!r.duas.length && !r.deeds.length && !r.guide && !r.had && /hadith|hadis/i.test(q) && !(await hadHave()).size) { NOUR_LOG.push(`<div class="nwarn">Pour chercher dans les recueils de hadiths, télécharge-les d’abord : Apprendre › Les recueils de hadiths.</div>`); drawNour(); return; }
   if (!r.duas.length && !r.deeds.length && !r.guide && !r.had && online) { drawNour(); if (!(await onlineAsk(q))) { NOUR_LOG.push(`<div class="nwarn">Je ne trouve pas de texte sourcé sur ce sujet dans l'appli. Pose la question à un savant de confiance.</div>`); drawNour(); } return; }
-  if (!r.duas.length && !r.deeds.length && !r.guide && !r.had) NOUR_LOG.push(`<div class="nwarn">Je ne trouve pas de texte sourcé sur ce sujet dans l'appli. Essaie avec d'autres mots (peur, dette, voyage, malade…), ou tes propres mots dans « Mes douas ».</div>`);
+  if (QM && !r.duas.length && !r.deeds.length && !r.guide && !r.had) NOUR_LOG.push(`<div class="nwarn">Je ne trouve pas de hadith authentique qui parle précisément du mérite de cela dans les recueils de l’appli. Je préfère ne rien avancer sans source.</div>`);
+  else if (!r.duas.length && !r.deeds.length && !r.guide && !r.had) NOUR_LOG.push(`<div class="nwarn">Je ne trouve pas de texte sourcé sur ce sujet dans l'appli. Essaie avec d'autres mots (peur, dette, voyage, malade…), ou tes propres mots dans « Mes douas ».</div>`);
   else NOUR_LOG.push(`<div class="nans">${note ? `<div class="nnote"><p>${esc(note[2])}</p><span>${esc(note[3])}</span></div>` : ''}${r.guide ? `<p class="nlead">Dans l’appli :</p>${r.guide}` : ''}${r.duas.length ? `<p class="nlead">Voici ce que la Sunna et le Coran donnent pour cela :</p>${r.duas.map((it) => duaCard(it, { kicker: HISN.chap.get(it.c).t, col: 'var(--purple)' })).join('')}` : ''}
-      ${r.deeds.length ? `<p class="nlead">Des actes qui s'y rapportent :</p>${r.deeds.map((d) => `<button class="ndeed" data-deed="${d.id}"><span class="kicker" style="color:${CAT_COL[d.c]}">${esc(DEEDS.cat.get(d.c))}</span><b>${esc(d.t)}</b><small>${esc(d.s.map((x) => x.r.split(' · ')[0]).join(' · '))}</small></button>`).join('')}` : ''}</div>`);
-  if (r.had) { const hh = `<p class="nlead">Dans les recueils de hadiths :</p><div class="nhad">${r.had.hits.map(({ d, i }) => hadCard(d, i, r.had.rx)).join('')}</div>${r.had.total > r.had.hits.length ? `<a class="nguide" href="#/hadiths?q=${encodeURIComponent(r.had.ws.join(' '))}"><b>Voir les ${r.had.total} hadiths trouvés</b><small class="muted">Recherche : ${esc(r.had.ws.join(' '))}</small></a>` : ''}`;
-    const last = NOUR_LOG.length - 1; if (NOUR_LOG[last].startsWith('<div class="nans">')) NOUR_LOG[last] = NOUR_LOG[last].replace(/<\/div>$/, hh + '</div>'); else NOUR_LOG.push(`<div class="nans">${hh}</div>`); }
+      ${r.deeds.length ? `<p class="nlead">${QM ? 'À retenir :' : 'Des actes qui s\'y rapportent :'}</p>${r.deeds.map((d) => `<button class="ndeed" data-deed="${d.id}"><span class="kicker" style="color:${CAT_COL[d.c]}">${esc(DEEDS.cat.get(d.c))}</span><b>${esc(d.t)}</b><small>${esc(d.s.map((x) => x.r.split(' · ')[0]).join(' · '))}</small></button>`).join('')}` : ''}</div>`);
+  if (r.had) { const hh = `<p class="nlead">${QM ? 'Son mérite, d’après les hadiths authentiques :' : 'Dans les recueils de hadiths :'}</p><div class="nhad">${r.had.hits.map(({ d, i }) => hadCard(d, i, r.had.rx)).join('')}</div>${r.had.total > r.had.hits.length ? `<a class="nguide" href="#/hadiths?q=${encodeURIComponent(r.had.ws.join(' '))}"><b>Voir les ${r.had.total} hadiths trouvés</b><small class="muted">Recherche : ${esc(r.had.ws.join(' '))}</small></a>` : ''}`;
+    const last = NOUR_LOG.length - 1; if (NOUR_LOG[last].startsWith('<div class="nans">')) NOUR_LOG[last] = QM ? NOUR_LOG[last].replace('<div class="nans">', '<div class="nans">' + hh) : NOUR_LOG[last].replace(/<\/div>$/, hh + '</div>'); else NOUR_LOG.push(`<div class="nans">${hh}</div>`); }
   drawNour(); applyShow();
-  if (online) onlineAsk(q, r.had && (await hadFind(q, 8)));
+  if (online) onlineAsk(q, r.had && (await hadFind(q, 8, { merit: QM })));
 }
 
 
 /* ---------- Nour et les recueils de hadiths ---------- */
-const HQSTOP = new Set('hadith hadiths hadis prophete prophète messager allah dit dire disait parle parler propos sujet concernant quoi quel quels quelle quelles que qui est sont dans sur pour les des une un donne donner montre montrer cherche trouve explique expliquer explication sens veut signifie islam religion sunna sunnah authentique'.split(' '));
-async function hadFind(q, limit = 4) {
-  const have = await hadHave(); if (!have.size) return null;
-  const ws = words(q).filter((w) => !HQSTOP.has(w)).map((w) => (w.length > 5 ? w.replace(/(es|s|x)$/, '').slice(0, -1) : w.replace(/s$/, ''))).filter((w) => w.length > 2).slice(0, 6);
+const HQSTOP = new Set('pendant durant lors avant apres faire fait comme hadith hadiths hadis prophete prophète messager allah dit dire disait parle parler propos sujet concernant quoi quel quels quelle quelles que qui est sont dans sur pour les des une un donne donner montre montrer cherche trouve explique expliquer explication sens veut signifie islam religion sunna sunnah authentique'.split(' '));
+const HSYN = [['omra', "[`'’‘ʿ]?[uoU]mr(?:a|ah)(?![\\p{L}])"], ['umra', "[`'’‘ʿ]?[uoU]mr(?:a|ah)(?![\\p{L}])"], ['hajj', '(?:[hH][aâ]d?jj?|p[eè]lerinage)'], ['pelerin', '(?:[hH][aâ]d?jj?|p[eè]lerin)'],
+  ['prier', '(?:pri[eè]re|prier|pri[ea]i|sal[aâ]t)'], ['priere', '(?:pri[eè]re|prier|sal[aâ]t)'], ['jeun', '(?:je[uû]n(?:e|er|ent|ait|eur)|sawm|siy[aâ]m)'], ['ramadan', 'rama[dḍ][aâ]n'],
+  ['aumon', '(?:aum[oô]ne|sadaq|charit)'], ['sadaq', '(?:aum[oô]ne|sadaq)'], ['zakat', 'zak[aâ]t'], ['coran', '(?:coran|qur.?[aâ]n)'], ['ablution', '(?:ablution|wu[dḍ][uû])'],
+  ['mosque', 'mosqu[eé]e'], ['vendredi', '(?:vendredi|jumu.?a)'], ['parent', '(?:parents|p[eè]re et (?:sa |ta )?m[eè]re|bont[ée] envers (?:sa |ta )?m[eè]re)'], ['colere', 'col[eè]re'], ['patien', 'patien'], ['dhikr', '(?:dhikr|se souvien\\w* d.Allah|rappel\\w* d.Allah|mentionn\\w* Allah|glorifi|sub[hḥ][aâ]n)'],
+  ['tawaf', '(?:taw[aâ]f|circumambul|tour(?:s|n[eé]))'], ['kaaba', "(?:ka.?ba|maison d'Allah)"], ['zamzam', 'zamzam'], ['medine', 'm[eé]dine'], ['nuit', 'nuit'], ['lectur', '(?:r[ée]cit|lire|lit|lu|lecture)'], ['lire', '(?:r[ée]cit|lire|lit|lecture)'], ['recit', '(?:r[ée]cit|lire|lecture)'], ['groupe', '(?:groupe|collective|en commun|assembl)'], ['sourat', 's[oû]u?rate?'],
+  ['repent', '(?:repent|pardon)'], ['pardon', '(?:pardon|repent|istighf)'], ['malad', 'malad'], ['mort', '(?:mort|d[eé]c[eè]d|d[eé]funt)'], ['mariage', '(?:mari[ae]|[eé]pous)'], ['enfant', 'enfant'], ['voisin', 'voisin'], ['sourire', 'sourire'], ['salam', '(?:salam|salut)']];
+const HMERIT = /(r[ée]compense|expi|efface|pardonn|paradis|p[ée]ch[ée]s|vaut mieux|[ée]quivau|[ée]quival|r[ée]tribution|degr[ée]s|bonnes? actions?|aim[ée]e? (?:d'|par )?Allah|l.enfer|m[ée]rite|tomb(?:e|ent) comme|b[ée]ni|gu[ée]ri)/i;
+const MERIT_Q = /\b(r[ée]compenses?|m[ée]rites?|vertus?|bienfaits?|avantages?|fadl|fad[aâ].?il|r[ée]tributions?|interet|int[ée]r[êe]ts?|pourquoi (?:faire|on fait|faut)|que gagne|qu.est.ce qu.on gagne|gagner|valeur|importance|bienfait)\b/i;
+const HOWTO_Q = /\b(comment|etapes?|[ée]tapes?|deroul|d[ée]roul|proced|proc[ée]d|que faire|quoi faire|ou est|o[uù] (?:est|se|trouv)|quand|guide|pas a pas)\b/i;
+const DUA_Q = /\b(dou?aa?s?|du.?a|invocations?|invoquer|que dire|quoi dire|formules?|adhkar|dhikr)\b/i;
+const HAD_Q = /\b(hadiths?|hadis|sunna)\b/i;
+const DUA_ALIAS = [[/tawaf|tour/, /pierre noire|yemenite|tawaf|kaaba/], [/sa.?i\b|safa|marwa/, /safa|marwa/], [/talbiy|ihram/, /talbiy|ihram/], [/arafa/, /arafa/], [/zamzam/, /zamzam/]];
+const APP_LINKS = [
+  [/perdu|perd[su]?\b|perdre|egare|retrouv|foule|separe|plus (?:la|le) voir|hotel|porte|rentrer|parking/, '#/reperes', 'Me repérer', 'Tes lieux enregistrés, la flèche vers l’hôtel ou le point de rendez-vous, et « Je suis perdu » avec une photo'],
+  [/tradui|langue|parler (?:arabe|anglais)|comprend|interpret|chauffeur|taxi/, '#/traduire', 'Traduire', 'Parle en français, la phrase est traduite et lue à voix haute dans sa langue'],
+  [/medine|rawda|rawdah|quba|baqi|uhud|ohod|nabawi|mosquee du prophete|tombe du prophete/, '#/omra/run?m=m', 'Ma visite à Médine', 'Mosquée du Prophète ﷺ, Rawdah, salam, Quba, Baqî‘, Uhud, étape par étape'],
+  [/heure.{0,6}priere|horaire|adhan|qibla/, '#/prieres', 'Heures de prière', 'Calculées là où tu es, avec la qibla'],
+  [/checklist|valise|bagage|avant (?:le |de )?depart|oublier|preparer/, '#/depart', 'Avant le départ', 'La checklist : papiers, ihram, fauteuil, téléphone, et ce que Nour doit avoir téléchargé'],
+];
+const HWORDS = new Set('recompense recompenses merite merites vertu vertus bienfait bienfaits avantage avantages fadl retribution interet valeur importance gagne gagner pourquoi faire comment etape etapes guide'.split(' '));
+function hadDedupe(list, k) {
+  const sig = (t) => { const m = t.indexOf('«'); const s = norm2(m >= 0 ? t.slice(m) : t).split(/[^a-z]+/).filter((w) => w.length > 3); return new Set(s); };
+  const out = []; const sigs = [];
+  for (const h of list) { const s = sig(h.d.h[h.i][3] || ''); if (sigs.some((o) => { let n = 0; for (const w of s) if (o.has(w)) n++; return n / Math.max(1, Math.min(s.size, o.size)) > 0.62; })) continue; out.push(h); sigs.push(s); if (out.length >= k) break; }
+  return out;
+}
+async function hadFind(q, limit = 4, opt = {}) {
+  const have = await hadHave(); if (!have.size) return null; const HE = (await heMap()) || {};
+  const ws = words(q).filter((w) => !HQSTOP.has(w) && !(opt.merit && HWORDS.has(w))).map((w) => (w.length > 5 ? w.replace(/(es|s|x)$/, '').slice(0, -1) : w.replace(/s$/, ''))).filter((w) => w.length > 2).slice(0, 6);
   if (!ws.length) return { hits: [], ws };
   const AC = { a: '[aàâä]', e: '[eéèêë]', i: '[iîï]', o: '[oôö]', u: '[uùûü]', c: '[cç]' };
-  const rx = ws.map((w) => new RegExp(`(?<![\\p{L}])${w.split('').map((c) => AC[c] || c).join('')}`, 'iu'));
-  const need = ws.length >= 3 ? ws.length - 1 : ws.length; const hits = [];
+  const src = (w) => { const s = HSYN.find(([k]) => w.startsWith(k) || k.startsWith(w)); return s ? s[1] : `${w.split('').map((c) => AC[c] || c).join('')}`; };
+  const full = new Set(words(q).filter((w) => w.length <= 5));
+  const rx = ws.map((w) => new RegExp(`(?<![\\p{L}])${src(w)}${full.has(w) && !HSYN.some(([k]) => w.startsWith(k) || k.startsWith(w)) ? 's?(?![\\p{L}])' : ''}`, 'iu'));
+  const need = ws.length >= 3 ? ws.length - 1 : ws.length; let hits = [];
   const rxg = rx.map((r) => new RegExp(r.source, 'giu'));
   for (const [bi, b] of HORDER.entries()) {
     if (!have.has(b)) continue; const d = await hadBook(b); if (!d) continue;
     for (let i = 0; i < d.h.length; i++) {
       const x = d.h[i]; const t = x[3] || ''; if (!t) continue; let m = 0; for (const r of rx) if (r.test(t)) m++;
-      if (m >= need) { const g = x[4] || 'Authentique'; if (/faible|invent/i.test(g)) continue; let occ = 0; for (const r of rxg) { r.lastIndex = 0; occ += Math.min(4, (t.match(r) || []).length); } hits.push({ d, i, s: m * 10 + Math.min(occ, 3) * 2 + (700 * occ) / t.length - bi * 1.5 - Math.min(t.length, 3000) / 200 }); }
+      if (m >= need) {
+        const g = x[4] || 'Authentique'; if (/faible|invent/i.test(g)) continue; let occ = 0; for (const r of rxg) { r.lastIndex = 0; occ += Math.min(4, (t.match(r) || []).length); }
+        const qs = t.search(/(?:a dit|disait|a déclaré)\s*:/); const mer = opt.merit && HMERIT.test(qs >= 0 ? t.slice(qs) : ''); const he = HE[`${b}:${Math.floor(x[0])}`] ? 9 : 0;
+        const q0 = t.search(/a dit\s*:?\s*[«“"]/); const qt = q0 >= 0 ? t.slice(q0) : ''; let inQ = 0; for (const r of rx) if (qt && r.test(qt)) inQ++;
+        let near = 0; if (mer) { const mm = t.match(HMERIT); const mi = t.indexOf(mm[0]); for (const r of rxg) { r.lastIndex = 0; let z; while ((z = r.exec(t))) { if (Math.abs(z.index - mi) < 110) { near = 8; break; } } if (near) break; } }
+        hits.push({ d, i, mer, near, s: m * 10 + Math.min(occ, 3) * 2 + (700 * occ) / t.length - bi * 1.5 - Math.min(t.length, 3000) / (opt.merit ? 90 : 130) + (mer ? 14 : 0) + near + he + inQ * 3 + (/^.{0,140}?(?:Messager d.Allah|Proph[eè]te)\s*(?:\(ﷺ\)|ﷺ)?\s*a dit\s*:?\s*[«“"]/.test(t) ? 7 : 0) });
+      }
     }
   }
+  if (opt.merit) hits = hits.filter((h) => h.mer && h.near);
   hits.sort((x, y) => y.s - x.s);
-  return { hits: hits.slice(0, limit), total: hits.length, ws, rx: ws.map((w) => new RegExp(`(?<![\\p{L}])${w.split('').map((c) => AC[c] || c).join('')}[\\p{L}]*`, 'giu')) };
+  return { hits: hadDedupe(hits.slice(0, 60), limit), total: hits.length, ws, rx: ws.map((w) => new RegExp(`(?<![\\p{L}])${src(w)}[\\p{L}]*`, 'giu')) };
 }
 const hadRefTxt = (d, i) => `${HSHORT[d.b]} n° ${hNum(d.h[i][0])}`;
 const hadExcerpt = (d, i) => { const x = d.h[i]; const g = x[4] || (['bukhari', 'muslim'].includes(d.b) ? 'Authentique' : ''); return `Hadith — ${hadRefTxt(d, i)}${g ? ` (${g})` : ''}, livre « ${d.s[x[1]]} » : ${(x[3] || x[2]).slice(0, 1500)}`; };
@@ -1820,7 +2074,7 @@ async function pushSync(opts = {}) {
   const id = pushId();
   try { const c = await caches.open('nour-push-cfg'); await c.put('/push-cfg', new Response(JSON.stringify({ id, base: PUSH_URL }), { headers: { 'content-type': 'application/json' } })); } catch {}
   const body = { id, sub: sub.toJSON(), tz: Intl.DateTimeFormat().resolvedOptions().timeZone, method: pos ? S.ptm || autoMethod(pos) : S.ptm || 'mwl', hanafi: !!S.hanafi,
-    prefs: { matin: !!R.matin, soir: !!R.soir, coran: R.coranOn === false ? '' : R.coran, conseil: R.conseilOn === false ? '' : R.conseil } };
+    prefs: { matin: !!R.matin, soir: !!R.soir, coran: R.coranOn === false ? '' : R.coran, conseil: R.conseilOn === false ? '' : R.conseil, pr: R.pr || 0 } };
   if (pos) { body.lat = pos.lat; body.lng = pos.lng; }
   const r = await fetch(PUSH_URL + '/subscribe', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
   if (!r.ok) throw new Error('serveur ' + r.status);
@@ -1839,6 +2093,8 @@ function remSection() {
     ${R.on && Notification.permission === 'granted' ? `<div class="keyok"><span>✓ Rappels activés</span></div>
       ${row('matin', 'Adhkar du matin', '15 min après Fajr, selon l’endroit où tu es')}
       ${row('soir', 'Adhkar du soir', '15 min après le ‘Asr')}
+      <div class="remrow rempr"><label class="remsw"><input type="checkbox" id="remprc" ${R.pr ? 'checked' : ''}><i></i></label><span class="remt"><b>Avant chaque prière</b><small class="muted">Les 5 prières, calculées là où tu es</small></span></div>
+      ${R.pr ? `<div class="remchips" role="radiogroup" aria-label="Combien de temps avant">${[10, 15, 20, 30, 45].map((n) => `<button role="radio" aria-checked="${R.pr === n}" data-pr="${n}" class="${R.pr === n ? 'on' : ''}">${n}<small>min</small></button>`).join('')}</div>` : ''}
       ${row('coran', 'Ma part de Coran', 'À l’heure de ton choix', true)}
       ${row('conseil', 'Une bonne action du jour', 'Une action sourcée pour gagner des hassanates', true)}
       <div class="rrow2"><button class="act" id="remtest">Envoyer un essai</button><button class="act" id="remoff" style="color:#ff9c7a">Désactiver</button></div>`
@@ -1861,6 +2117,8 @@ function remBind() {
   const save2 = async () => { try { await pushSync({ force: true }); m('Enregistré', true); } catch { m('Pas de réseau : ce sera enregistré à la prochaine ouverture.', false); store.set('pushsig', ''); } };
   document.querySelectorAll('[data-rk]').forEach((c) => (c.onchange = () => { const k = c.dataset.rk; const R = remPrefs(); if (k === 'conseil' || k === 'coran') R[k + 'On'] = c.checked; else R[k] = c.checked; S.rem = R; save(); save2(); }));
   document.querySelectorAll('[data-rt]').forEach((c) => (c.onchange = () => { if (!c.value) return; S.rem = { ...remPrefs(), [c.dataset.rt]: c.value }; save(); save2(); }));
+  const prc = $('#remprc'); if (prc) prc.onchange = async () => { S.rem = { ...remPrefs(), pr: prc.checked ? (remPrefs().prLast || 15) : 0 }; save(); await save2(); await viewReglages(); document.getElementById('remset')?.scrollIntoView({ block: 'center' }); };
+  document.querySelectorAll('[data-pr]').forEach((b) => (b.onclick = () => { const n = +b.dataset.pr; S.rem = { ...remPrefs(), pr: n, prLast: n }; save(); document.querySelectorAll('[data-pr]').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', x === b); }); try { navigator.vibrate && navigator.vibrate(8); } catch {} save2(); }));
   const t = $('#remtest'); if (t) t.onclick = async () => { t.disabled = true; try { await pushSync({ force: true }); const r = await (await fetch(PUSH_URL + '/test', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: pushId() }) })).json(); m(r.ok ? 'Essai envoyé : la notification arrive dans quelques secondes.' : 'Le serveur n’a pas pu joindre ton téléphone. Touche Désactiver puis Activer.', !!r.ok); } catch { m('Pas de réseau pour l’instant.', false); } t.disabled = false; };
   const off = $('#remoff'); if (off) off.onclick = async () => { await pushOff(); await viewReglages(); toast('Rappels désactivés'); };
 }
@@ -2209,7 +2467,8 @@ async function homePrayer() {
 let OMRA = null;
 async function omraData() { if (!OMRA) OMRA = await (await fetch('data/omra.json')).json(); return OMRA; }
 const PHASES = ['Départ', 'Ihram', 'Entrée', 'Tawaf', 'Prière', 'Zamzam', "Sa'i", 'Fin'];
-const PH_COL = { 'Départ': '#5ab0ff', Ihram: '#5ab0ff', 'Entrée': '#3dd6c0', Tawaf: '#e8c26a', 'Prière': '#2bb673', Zamzam: '#3dd6c0', "Sa'i": '#c98cff', Fin: '#e8c26a', 'Tawaf hors omra': '#e8c26a' };
+const MPHASES = ['Médine', 'Mosquée', 'Rawdah', 'Salam', 'Quba', 'Baqî‘', 'Uhud', 'À savoir', 'Fin'];
+const PH_COL = { 'Médine': '#5ab0ff', 'Mosquée': '#3dd6c0', Rawdah: '#2bb673', Salam: '#e8c26a', Quba: '#3dd6c0', 'Baqî‘': '#c98cff', Uhud: '#e8a66a', 'À savoir': '#ff9c7a', 'Départ': '#5ab0ff', Ihram: '#5ab0ff', 'Entrée': '#3dd6c0', Tawaf: '#e8c26a', 'Prière': '#2bb673', Zamzam: '#3dd6c0', "Sa'i": '#c98cff', Fin: '#e8c26a', 'Tawaf hors omra': '#e8c26a' };
 let wakeLock = null;
 async function keepAwake(on) {
   try { if (on && 'wakeLock' in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => (wakeLock = null)); } if (!on && wakeLock) { await wakeLock.release(); wakeLock = null; } } catch {}
@@ -2360,7 +2619,76 @@ function omraFaq(D) {
     <div class="faq">${(D.faq || []).map((f, k) => `<details${k ? '' : ' open'}><summary>${esc(f.q)}</summary><p>${esc(f.r)}</p><span class="dref">${esc(f.s)}</span></details>`).join('')}</div>
     <p class="muted" style="font-size:12.5px;line-height:1.5;margin-top:12px">Réponses de savants reconnus, avec leur source. Pour un cas particulier, demande à un savant de confiance.</p>`, (p) => { p.querySelector('#lostgo').onclick = lostFlow; });
 }
+function madinaScene(stage) {
+  const hl = stage === 'Rawdah' ? 'r' : stage === 'Salam' ? 's' : stage === 'Mosquée' ? 'm' : '';
+  const umb = (x, y, s, d) => `<g transform="translate(${x} ${y}) scale(${s})"><line x1="0" y1="0" x2="0" y2="-13" stroke="#cdbf9c" stroke-width="1.1"/><g class="mumb" style="animation-delay:${d}s"><path d="M-14 -21Q-5 -16 0 -13Q5 -16 14 -21Z" fill="#d6ccb2"/><ellipse cx="0" cy="-21" rx="14" ry="2.4" fill="url(#mU)"/><path d="M-7 -20.5L0 -13M7 -20.5L0 -13M0 -23.4V-13" stroke="#b9ab88" stroke-width=".35"/></g></g>`;
+  const minaret = (x, top, w) => `<g><rect x="${x - w / 2}" y="${top}" width="${w}" height="${96 - top}" fill="url(#mM)"/><rect x="${x - w / 2 - 1.2}" y="${top + 14}" width="${w + 2.4}" height="2" rx="1" fill="#e9dcb8"/><rect x="${x - w / 2 - 1}" y="${top + 34}" width="${w + 2}" height="2" rx="1" fill="#e9dcb8"/><path d="M${x - w / 2} ${top}L${x} ${top - 9}L${x + w / 2} ${top}Z" fill="#2f9e5b"/><line x1="${x}" y1="${top - 9}" x2="${x}" y2="${top - 14}" stroke="#e8c26a" stroke-width="1"/><circle cx="${x}" cy="${top - 15}" r="1.3" fill="#e8c26a"/><circle class="mlit" cx="${x}" cy="${top + 8}" r="1.1" fill="#fff6d6"/></g>`;
+  const arches = Array.from({ length: 13 }, (_, k) => { const x = 36 + k * 10; return `<path d="M${x} 94V84a4 4 0 0 1 8 0v10Z" fill="#5a4a2e" opacity=".55"/><path d="M${x + 1} 94V85a3 3 0 0 1 6 0v9Z" fill="${hl === 'm' && k === 6 ? '#ffe7a3' : hl === 'r' && k >= 6 && k <= 8 ? '#3dff8f' : '#2b2416'}" opacity="${(hl === 'm' && k === 6) || (hl === 'r' && k >= 6 && k <= 8) ? 1 : .55}" ${hl === 'r' && k >= 6 && k <= 8 ? 'class="mlit"' : ''}/>`; }).join('');
+  const walk = (path, n, dur) => Array.from({ length: n }, (_, k) => `<circle r="1.5" fill="#fff"><animateMotion dur="${dur}s" begin="${-(k * dur) / n}s" repeatCount="indefinite" path="${path}"/></circle>`).join('');
+  const tag = (x, y, t, c) => `<g class="mtag"> <rect x="${x - t.length * 2.3 - 6}" y="${y - 6.5}" width="${t.length * 4.6 + 12}" height="12" rx="6" fill="rgba(10,16,30,.82)" stroke="${c}" stroke-width=".7"/><text x="${x}" y="${y + 2}" text-anchor="middle" font-size="7" font-weight="700" fill="${c}" font-family="system-ui">${t}</text></g>`;
+  return `<svg class="kaaba3d madina3d" viewBox="0 0 200 150" role="img" aria-label="La Mosquée du Prophète">
+  <defs>
+    <radialGradient id="mSky" cx=".5" cy=".45" r=".5"><stop offset="0" stop-color="#22406e" stop-opacity=".9"/><stop offset="1" stop-color="#0a1222" stop-opacity="0"/></radialGradient>
+    <linearGradient id="mW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f1e6c8"/><stop offset="1" stop-color="#c9b78e"/></linearGradient>
+    <linearGradient id="mM" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fbf4df"/><stop offset=".6" stop-color="#e3d4ad"/><stop offset="1" stop-color="#b9a679"/></linearGradient>
+    <radialGradient id="mD" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#7fe0a5"/><stop offset=".45" stop-color="#2fae62"/><stop offset="1" stop-color="#14663a"/></radialGradient>
+    <linearGradient id="mF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6f1e4"/><stop offset="1" stop-color="#d8ccb0"/></linearGradient>
+    <linearGradient id="mU" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e6ddc8"/></linearGradient>
+    <radialGradient id="mG" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#3dff8f" stop-opacity=".55"/><stop offset="1" stop-color="#3dff8f" stop-opacity="0"/></radialGradient>
+  </defs>
+  <ellipse cx="100" cy="62" rx="100" ry="70" fill="url(#mSky)"/>
+  ${[[18, 14], [44, 8], [160, 12], [182, 26], [120, 6], [74, 20]].map(([x, y], k) => `<circle class="mstar" style="animation-delay:${k * .7}s" cx="${x}" cy="${y}" r=".9" fill="#fff"/>`).join('')}
+  <path d="M168 22a9 9 0 1 0 6 14a7 7 0 1 1 -6 -14z" fill="#e8c26a" opacity=".9"/>
+  <path d="M30 97H170L198 146H2Z" fill="url(#mF)"/>
+  ${[0, 1, 2, 3].map((k) => `<path d="M${30 - k * 7} ${97 + k * 12.25}H${170 + k * 7}" stroke="#bfb08c" stroke-width=".4" opacity=".6"/>`).join('')}
+  ${[-3, -2, -1, 0, 1, 2, 3].map((k) => `<path d="M${100 + k * 20} 97L${100 + k * 28} 146" stroke="#bfb08c" stroke-width=".4" opacity=".6"/>`).join('')}
+  ${minaret(24, 30, 7)}${minaret(176, 30, 7)}
+  <rect x="32" y="66" width="136" height="30" fill="url(#mW)"/>
+  <rect x="30" y="63" width="140" height="4" rx="1" fill="#e9dcb8"/>
+  ${Array.from({ length: 34 }, (_, k) => `<rect x="${31 + k * 4.1}" y="60" width="2.4" height="3" fill="#e9dcb8"/>`).join('')}
+  ${arches}
+  <rect x="32" y="94" width="136" height="3" fill="#a8956a"/>
+  ${minaret(64, 40, 5.5)}${minaret(136, 40, 5.5)}
+  ${hl === 's' || hl === 'r' ? `<ellipse cx="122" cy="56" rx="30" ry="22" fill="url(#mG)" class="mpulse"/>` : ''}
+  <rect x="108" y="54" width="28" height="10" fill="url(#mW)"/>
+  <path d="M110 55Q110 34 122 30Q134 34 134 55Z" fill="url(#mD)"/>
+  <path d="M114 50Q115 38 122 34" stroke="#bff5d3" stroke-width="1.2" fill="none" opacity=".55"/>
+  <line x1="122" y1="30" x2="122" y2="22" stroke="#e8c26a" stroke-width="1.1"/><circle cx="122" cy="21" r="1.6" fill="#e8c26a"/><path d="M123.5 16.5a2.6 2.6 0 1 0 0 4a2 2 0 1 1 0 -4z" fill="#e8c26a"/>
+  <path d="M84 63Q84 52 92 49Q100 52 100 63Z" fill="#d9cba5"/><path d="M90 49v-4" stroke="#e8c26a" stroke-width="1"/>
+  ${hl === 'r' ? `<path d="M96 98L126 98L134 108L90 108Z" fill="#2fae62" opacity=".55"/>${walk('M90 140L106 100', 3, 3.5)}${tag(112, 124, 'Ar-Rawdah', '#7fe0a5')}` : ''}
+  ${hl === 's' ? `<path d="M100 108H150" stroke="#e8c26a" stroke-width="1" stroke-dasharray="2 3" fill="none"/>${[118, 128, 138].map((x, k) => `<circle cx="${x}" cy="108" r="3.4" fill="#0a1222" stroke="#e8c26a" stroke-width=".9"/><text x="${x}" y="109.8" text-anchor="middle" font-size="5" font-weight="800" fill="#e8c26a" font-family="system-ui">${k + 1}</text>`).join('')}${walk('M96 108H154', 4, 6)}${tag(127, 126, 'Salam, puis un pas à droite', '#e8c26a')}` : ''}
+  ${hl === 'm' ? `${walk('M100 150L100 98', 5, 4)}${tag(100, 128, 'Pied droit en entrant', '#3dd6c0')}` : ''}
+  ${hl === '' ? `${umb(48, 116, 1.3, 0)}${umb(152, 116, 1.3, .2)}${umb(26, 142, 1.7, .4)}${umb(76, 142, 1.7, .6)}${umb(124, 142, 1.7, .8)}${umb(174, 142, 1.7, 1)}` : `${umb(22, 142, 1.5, 0)}${umb(178, 142, 1.5, .3)}`}
+</svg>`;
+}
+function madinaMap(stage) {
+  const P = { mosq: [104, 74], quba: [80, 124], baqi: [138, 70], uhud: [98, 26] }; const LB = { mosq: [0, 17, 'middle'], quba: [14, 3, 'start'], baqi: [12, 3, 'start'], uhud: [0, -14, 'middle'] };
+  const tgt = stage === 'Quba' ? 'quba' : stage === 'Baqî‘' ? 'baqi' : stage === 'Uhud' ? 'uhud' : '';
+  const info = { quba: ['Quba', '≈ 3 km au sud', '#3dd6c0'], baqi: ['Al-Baqî‘', 'Juste à l’est, ≈ 500 m', '#c98cff'], uhud: ['Uhud', '≈ 4 km au nord', '#e8a66a'] };
+  const [mx, my] = P.mosq; let route = '';
+  if (tgt) { const [tx, ty] = P[tgt]; const cx = (mx + tx) / 2 + (ty - my) * 0.18, cy = (my + ty) / 2 - (tx - mx) * 0.18; route = `<path d="M${mx} ${my}Q${cx} ${cy} ${tx} ${ty}" stroke="${info[tgt][2]}" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-dasharray="4 5" class="mroute"/><circle r="2.4" fill="#fff"><animateMotion dur="3.2s" repeatCount="indefinite" path="M${mx} ${my}Q${cx} ${cy} ${tx} ${ty}"/></circle>`; }
+  const pin = (k, label, body) => { const [x, y] = P[k]; const on = k === tgt; const c = on ? info[k][2] : '#7d8bb0'; return `<g opacity="${tgt && !on && k !== 'mosq' ? .55 : 1}">${on ? `<circle cx="${x}" cy="${y}" r="10" fill="${c}" opacity=".18" class="mpulse"/><circle cx="${x}" cy="${y}" r="6" fill="none" stroke="${c}" stroke-width="1" class="mring"/>` : ''}${body(x, y, c)} <text x="${x + LB[k][0]}" y="${y + LB[k][1]}" text-anchor="${LB[k][2]}" font-size="${on ? 8 : 6.5}" font-weight="800" fill="${on ? c : '#c7d0e6'}" font-family="system-ui">${label}</text></g>`; };
+  const t = tgt ? info[tgt] : null;
+  return `<svg class="kaaba3d madinamap" viewBox="0 0 200 150" role="img" aria-label="Plan de Médine">
+  <defs><radialGradient id="gT" cx=".5" cy=".5" r=".6"><stop offset="0" stop-color="#26324f"/><stop offset="1" stop-color="#0d1426" stop-opacity="0"/></radialGradient>
+  <linearGradient id="gU" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9965a"/><stop offset="1" stop-color="#7a4a2a"/></linearGradient>
+  <radialGradient id="gD" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#7fe0a5"/><stop offset="1" stop-color="#14663a"/></radialGradient></defs>
+  <ellipse cx="104" cy="78" rx="98" ry="74" fill="url(#gT)"/>
+  ${[22, 40, 60].map((r) => `<ellipse cx="104" cy="74" rx="${r * 1.35}" ry="${r}" fill="none" stroke="#3a4a72" stroke-width=".7" stroke-dasharray="1.5 3" opacity=".7"/>`).join('')}
+  <path d="M104 74L104 4M104 74L190 74M104 74L22 74M104 74L60 146" stroke="#2c3a5c" stroke-width="1.1"/>
+   <text x="194" y="12" text-anchor="end" font-size="7" font-weight="800" fill="#7d8bb0" font-family="system-ui">N ↑</text>
+  ${route}
+  ${pin('uhud', 'Uhud', (x, y, c) => `<path d="M${x - 34} ${y + 6}L${x - 18} ${y - 6}L${x - 8} ${y}L${x + 4} ${y - 10}L${x + 18} ${y - 2}L${x + 34} ${y + 6}Z" fill="url(#gU)" opacity=".95"/><path d="M${x - 18} ${y - 6}L${x - 12} ${y + 6}M${x + 4} ${y - 10}L${x + 8} ${y + 6}" stroke="#f2c08d" stroke-width=".6" opacity=".6"/>`)}
+  ${pin('quba', 'Quba', (x, y, c) => `<rect x="${x - 9}" y="${y - 3}" width="18" height="7" fill="#efe6cf"/>${[-5, 0, 5].map((d) => `<path d="M${x + d - 2.6} ${y - 3}a2.6 2.6 0 0 1 5.2 0Z" fill="#fff"/>`).join('')}<rect x="${x + 9}" y="${y - 12}" width="2" height="16" fill="#efe6cf"/>`)}
+  ${pin('baqi', 'Al-Baqî‘', (x, y, c) => `<rect x="${x - 8}" y="${y - 5}" width="16" height="10" rx="2" fill="none" stroke="${c}" stroke-width=".9"/>${[[-4, -2], [0, -2], [4, -2], [-4, 2], [0, 2], [4, 2]].map(([a, b]) => `<rect x="${x + a - .6}" y="${y + b - 1}" width="1.2" height="2" fill="${c}"/>`).join('')}`)}
+  ${pin('mosq', 'Mosquée du Prophète ﷺ', (x, y) => `<circle cx="${x}" cy="${y}" r="9" fill="#2fae62" opacity=".2"/><rect x="${x - 7}" y="${y - 1}" width="14" height="6" fill="#efe6cf"/><path d="M${x - 3.5} ${y - 1}Q${x - 3.5} ${y - 8} ${x} ${y - 9}Q${x + 3.5} ${y - 8} ${x + 3.5} ${y - 1}Z" fill="url(#gD)"/><rect x="${x - 9}" y="${y - 9}" width="1.6" height="14" fill="#efe6cf"/><rect x="${x + 7.4}" y="${y - 9}" width="1.6" height="14" fill="#efe6cf"/>`)}
+  ${t ? `<g class="mtag"><rect x="4" y="128" width="${t[1].length * 4 + 16}" height="18" rx="9" fill="rgba(10,16,30,.85)" stroke="${t[2]}" stroke-width=".7"/><text x="12" y="139.5" font-size="7.2" font-weight="800" fill="${t[2]}" font-family="system-ui">${t[1]}</text></g>` : ''}
+</svg>`;
+}
 function omraMap(st) {
+  if (['Médine', 'Mosquée', 'Rawdah', 'Salam', 'Fin'].includes(st.st) && st.mz) return madinaScene(st.st);
+  if (['Quba', 'Baqî‘', 'Uhud'].includes(st.st)) return madinaMap(st.st);
+  if (st.st === 'Médine' || st.st === 'Mosquée' || st.st === 'Rawdah' || st.st === 'Salam') return madinaScene(st.st);
   if (st.dots && st.dots[0] === 't') {
     const t = st.t.startsWith('Ligne') ? 0 : st.t.startsWith('Côtés') ? 0.42 : 0.82; const tour = st.dots[1] || 1;
     const cx = 100, cy = 122, rx = 88, ry = 34; const P = (u) => { const th = ((90 - 360 * u) * Math.PI) / 180; return [cx + rx * Math.cos(th), cy + ry * Math.sin(th)]; };
@@ -2436,6 +2764,9 @@ async function viewOmra() {
       <a class="srow" href="#/omra/run?m=t"><span class="num" style="color:var(--gold);background:rgba(232,194,106,.14)"><span>7</span></span><span class="mid"><b>Tawaf hors omra</b><small>${pt ? `Reprendre : ${esc(D3.t[pt].k)}` : 'Tawaf surérogatoire, 7 tours puis 2 rak\'at'}</small></span></a>
       <a class="srow" href="#/douas/perso"><span class="num" style="color:var(--gold);background:rgba(232,194,106,.14)"><span>${SEC_ICON.perso}</span></span><span class="mid"><b>Mes douas</b><small>À relire pendant le tawaf et le sa'i</small></span></a>
       <a class="srow" href="#/douas/c/1001"><span class="num"><span>${SEC_ICON.coran}</span></span><span class="mid"><b>Douas du Coran</b><small>58 douas, avec audio</small></span></a>
+      <a class="srow" href="#/omra/run?m=m"><span class="num"><span>${plIcon('porte', 20)}</span></span><span class="mid"><b>Ma visite à Médine</b><small>${store.get('omra.pos.m', 0) ? `Reprendre : ${esc(D3.m[store.get('omra.pos.m', 0)].t)}` : 'Mosquée du Prophète ﷺ, Rawdah, salam, Quba, Baqî‘'}</small></span></a>
+      <a class="srow" href="#/depart"><span class="num" style="color:#5ab0ff;background:rgba(90,176,255,.14)"><span>${CHECK}</span></span><span class="mid"><b>Avant le départ</b><small>La checklist : papiers, ihram, fauteuil, Nour prêt</small></span></a>
+      <a class="srow" href="#/traduire"><span class="num" style="color:#3dd6c0;background:rgba(61,214,192,.14)"><span style="font:800 15px system-ui">ع⇄</span></span><span class="mid"><b>Traduire</b><small>Parler avec le personnel, un chauffeur, un pèlerin</small></span></a>
       <a class="srow" href="#/reperes"><span class="num"><span>${plIcon('rdv', 20)}</span></span><span class="mid"><b>Me repérer</b><small>Mes lieux, boussole, itinéraire, je suis perdu</small></span></a>
       ${po || pt ? '<button class="ghost" id="oreset">Recommencer depuis le début</button>' : ''}
     </div>
@@ -2447,22 +2778,23 @@ async function viewOmraRun(m) {
   let i = Math.min(store.get(key, 0), seq.length - 1);
   document.body.classList.add('reading'); keepAwake(true);
   const draw = () => {
-    const st = seq[i]; const col = PH_COL[st.st] || 'var(--gold)'; const fm = st.fm; const phIdx = PHASES.indexOf(st.st);
-    const prog = m === 'o' ? PHASES.map((p, k) => `<i style="background:${k < phIdx ? 'var(--gold)' : k === phIdx ? `linear-gradient(90deg,var(--gold) ${Math.round(100 * (seq.slice(0, i + 1).filter((x) => x.st === p).length / Math.max(1, seq.filter((x) => x.st === p).length)))}%,#24304d 0)` : '#24304d'}"></i>`).join('') : `<i style="background:linear-gradient(90deg,var(--gold) ${Math.round((100 * (i + 1)) / seq.length)}%,#24304d 0);grid-column:1/-1"></i>`;
+    const st = seq[i]; const col = PH_COL[st.st] || 'var(--gold)'; const fm = st.fm; const PHX = m === 'm' ? MPHASES : PHASES; const phIdx = PHX.indexOf(st.st);
+    const prog = m !== 't' ? PHX.map((p, k) => `<i style="background:${k < phIdx ? 'var(--gold)' : k === phIdx ? `linear-gradient(90deg,var(--gold) ${Math.round(100 * (seq.slice(0, i + 1).filter((x) => x.st === p).length / Math.max(1, seq.filter((x) => x.st === p).length)))}%,#24304d 0)` : '#24304d'}"></i>`).join('') : `<i style="background:linear-gradient(90deg,var(--gold) ${Math.round((100 * (i + 1)) / seq.length)}%,#24304d 0);grid-column:1/-1"></i>`;
     const dots = st.dots ? `<div class="odots">${Array.from({ length: 7 }, (_, k) => `<span class="${k + 1 < st.dots[1] || (st.dots[2] === 'd') ? 'ok' : k + 1 === st.dots[1] ? 'cur' : ''}" style="--c:${col}"></span>`).join('')}</div>` : '';
     const map = omraMap(st);
     $('#view').innerHTML = `
-      <div class="otop"><a class="icon-btn" href="#/omra" aria-label="Fermer">${I.close}</a><div class="oprog" style="grid-template-columns:repeat(${m === 'o' ? PHASES.length : 1},minmax(0,1fr))">${prog}</div>
+      <div class="otop"><a class="icon-btn" href="#/omra" aria-label="Fermer">${I.close}</a><div class="oprog" style="grid-template-columns:repeat(${m !== 't' ? PHX.length : 1},minmax(0,1fr))">${prog}</div>
         <button class="icon-btn" id="ofaq" aria-label="Imprévus et questions" style="font:800 19px system-ui;color:var(--teal)">?</button>
         <button class="icon-btn" id="oar" aria-pressed="${S.ar}" aria-label="Afficher l'arabe" style="font:700 23px system-ui,sans-serif;line-height:1;${S.ar ? 'background:var(--gold);color:#14120c' : ''}">ع</button></div>
       <div class="ohead ${map ? 'otaw' : ''}">${map ? `<div class="omap">${map}</div>` : ''}<div style="flex:1;min-width:0"><span class="kicker" style="color:${col}">${esc(st.st)} · ${esc(st.k)}</span>${dots}</div></div>
       <div class="obody">
         <h1 class="otitle">${esc(st.t)}</h1>
         ${st.l && st.l.length ? `<ul class="olines">${st.l.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
-        ${fm ? `<div class="ofm" style="--c:${col}"><div class="ofm-top"><span class="kicker">Dis</span>${fm.au ? `<button class="oplay" id="oplay" aria-label="Écouter">${I.play}</button>` : ''}</div>
+        ${fm ? `<div class="ofm" style="--c:${col}"><div class="ofm-top"><span class="kicker">Dis</span>${fm.au || fm.aup ? `<button class="oplay" id="oplay" aria-label="Écouter">${I.play}</button>` : ''}</div>
           ${S.ar && fm.ar ? `<div class="ar" lang="ar" style="font-size:26px">${esc(fm.ar)}</div>` : ''}
           <div class="oph">${esc(fm.ph)}</div><div class="ofr">${esc(fm.fr)}</div>
           ${fm.n ? `<p class="dnote" style="margin-top:4px">${esc(fm.n)}</p>` : ''}<span class="dref">${esc(fm.src || '')}</span></div>` : ''}
+        ${st.go ? `<a class="ogo" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(st.go[1])}" target="_blank" rel="noopener"><span class="olico">${plIcon('rdv', 20)}</span><span style="flex:1;min-width:0"><b>${esc(st.go[0])}</b><small>Itinéraire dans Google Maps</small></span><span class="olgo">${I.back.replace('M15 5l-7 7 7 7', 'M9 5l7 7-7 7')}</span></a>` : ''}
         ${st.sub ? `<div class="ofm sub"><span class="kicker" style="color:var(--mute)">Puis</span><div class="oph" style="font-size:19px">${esc(st.sub.ph)}</div><span class="dref">${esc(st.sub.src || '')}</span></div>` : ''}
         ${st.lib ? `<a class="olib2" href="#/continu?b=${encodeURIComponent(location.hash)}"><span class="olico">${I.play}</span><span style="flex:1;min-width:0"><b>Mes douas en continu</b><small>Tes douas, les douas du Coran et de la Sunna, l’une après l’autre</small></span><span class="olgo">${I.back.replace('M15 5l-7 7 7 7', 'M9 5l7 7-7 7')}</span></a>` : ''}
       </div>
@@ -2472,11 +2804,11 @@ async function viewOmraRun(m) {
     $('#oback').onclick = () => { if (i) { i--; store.set(key, i); stopAudio(); draw(); window.scrollTo(0, 0); } };
     $('#onext').onclick = () => {
       stopAudio(); try { navigator.vibrate && navigator.vibrate(12); } catch {}
-      if (st.end || i >= seq.length - 1) { store.set(key, 0); keepAwake(false); toast(m === 'o' ? 'Omra accomplie, qu’Allah l’accepte' : 'Tawaf terminé, qu’Allah l’accepte'); location.hash = '#/omra'; return; }
+      if (st.end || i >= seq.length - 1) { store.set(key, 0); keepAwake(false); toast(m === 'o' ? 'Omra accomplie, qu’Allah l’accepte' : m === 'm' ? 'Visite accomplie, qu’Allah l’accepte' : 'Tawaf terminé, qu’Allah l’accepte'); location.hash = '#/omra'; return; }
       i++; store.set(key, i); draw(); window.scrollTo(0, 0);
     };
     $('#oar').onclick = () => { S.ar = !S.ar; save(); draw(); };
-    const pl = $('#oplay'); if (pl) pl.onclick = () => D.play(`audio/g/${fm.au}.mp3`, pl);
+    const pl = $('#oplay'); if (pl) pl.onclick = () => D.play(fm.aup || `audio/g/${fm.au}.mp3`, pl);
   };
   draw();
 }
