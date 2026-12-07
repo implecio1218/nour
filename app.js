@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '79';
+const APP_V = '80';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -492,6 +492,7 @@ async function go() {
   else if (p[0] === 'nawawi') { route = { name: 'nawawi' }; await viewNawawi(p[1] ? +p[1] : null); window.scrollTo(0, 0); }
   else if (p[0] === 'acte') { history.replaceState(null, '', '#/'); route = { name: 'home' }; await viewHome(); await deeds(); if (DEEDS.byId.get(+p[1])) deedSheet(+p[1]); }
   else if (p[0] === 'depart') { route = { name: 'depart' }; await viewDepart(); window.scrollTo(0, 0); }
+  else if (p[0] === 'fajr') { route = { name: 'fajr' }; await viewFajr(); window.scrollTo(0, 0); }
   else if (p[0] === 'bienvenue') { route = { name: 'bienvenue' }; await viewBienvenue(); }
   else if (p[0] === 'explorer') { route = { name: 'explorer' }; await viewExplorer(); window.scrollTo(0, 0); }
   else if (p[0] === 'kaaba') { route = { name: 'kaaba' }; await viewKaaba(); window.scrollTo(0, 0); }
@@ -652,6 +653,7 @@ async function viewHome() {
     </section>
 ${!inKSA() && (S.goal === 'prepa' || S.goal === 'omra') ? `<a class="gomra" href="${S.goal === 'prepa' ? '#/depart' : '#/omra/run?m=o'}"><span class="gok">${S.goal === 'prepa' ? 'Je prépare ma omra' : 'Ma omra'}</span><b>${S.goal === 'prepa' ? 'Avant le départ : la checklist' : store.get('omra.pos.o', 0) ? 'Reprendre ma omra' : 'Commencer ma omra'}</b><small>${S.goal === 'prepa' ? 'Papiers, ihram, téléphone, douas à préparer' : 'Une étape par écran, jusqu’à la fin'}</small><span class="chev">›</span></a>` : ''}
 ${inKSA() ? `<div class="trip"><span class="kicker" style="color:#7ff0dd">En voyage</span><div class="tripr"><a href="#/traduire"><span class="trhg"><b>ع</b></span><b>Traduire</b></a><a href="#/reperes"><span class="trpi">${plIcon('rdv', 20)}</span><b>Me repérer</b></a><a href="#/omra"><span class="trpi">${TABS[2][2].replace(/width="25" height="25"/, 'width="20" height="20"')}</span><b>Ma omra</b></a></div></div>` : ''}
+    <div id="hfajr"></div>
     <div id="hday" class="hday"><div class="dayc skel"></div></div>
     <div id="hprayer" style="padding:14px 16px 0"></div>
     <div id="hinstall"></div>
@@ -667,7 +669,7 @@ ${inKSA() ? `<div class="trip"><span class="kicker" style="color:#7ff0dd">En voy
     </div>
     <a class="xall" href="#/explorer"><span>${NOUR_ICON(20)}</span><b>Tout ce que fait Nour</b><small>Chaque fonction en une ligne, avec recherche</small><span class="chev">›</span></a>
     <div id="homex" class="homex"></div>`;
-  homeExtras(); homePrayer(); homeDay(); homeRem();
+  homeExtras(); homePrayer(); homeDay(); homeRem(); try { homeFajr(); fajrSync().then(() => route.name === 'home' && homeFajr()); } catch {}
   $('#askbar').onclick = () => openNour();
   homeInstall();
 }
@@ -2542,7 +2544,7 @@ async function audioCount() { return (await audioIndex()).total; }
 /* ---------- rappels (notifications) ---------- */
 const PUSH_URL = 'https://nour-push.h-bilal.workers.dev';
 const VAPID_PUB = 'BAFSxgkIJn5IS7DGF0XehhOAzEpyENY5mp0aCvLwO5cS4z-1J0NBMEavUTnRiIz_iHAfeUaX4_4beYOPY2YeQ30';
-const remPrefs = () => ({ matin: true, soir: true, coran: '20:30', conseil: '12:30', ...(S.rem || {}) });
+const remPrefs = () => ({ matin: true, soir: true, coran: '20:30', conseil: '12:30', fajr: true, midi: true, dodo: '22:30', ...(S.rem || {}) });
 const pushOK = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 function pushId() { let id = store.get('pushid', null); if (!id) { id = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join(''); store.set('pushid', id); } return id; }
 function b64uBytes(s) { const b = atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)); return Uint8Array.from(b, (c) => c.charCodeAt(0)); }
@@ -2557,7 +2559,7 @@ async function pushSync(opts = {}) {
   const id = pushId();
   try { const c = await caches.open('nour-push-cfg'); await c.put('/push-cfg', new Response(JSON.stringify({ id, base: PUSH_URL }), { headers: { 'content-type': 'application/json' } })); } catch {}
   const body = { id, sub: sub.toJSON(), tz: Intl.DateTimeFormat().resolvedOptions().timeZone, method: pos ? S.ptm || autoMethod(pos) : S.ptm || 'mwl', hanafi: !!S.hanafi,
-    prefs: { matin: !!R.matin, soir: !!R.soir, coran: R.coranOn === false ? '' : R.coran, conseil: R.conseilOn === false ? '' : R.conseil, pr: R.pr || 0 } };
+    prefs: { matin: !!R.matin, soir: !!R.soir, coran: R.coranOn === false ? '' : R.coran, conseil: R.conseilOn === false ? '' : R.conseil, pr: R.pr || 0, fajr: R.fajr !== false, midi: R.midi !== false, dodo: R.dodoOn === false ? false : R.dodo } };
   if (pos) { body.lat = pos.lat; body.lng = pos.lng; }
   const r = await fetch(PUSH_URL + '/subscribe', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
   if (!r.ok) throw new Error('serveur ' + r.status);
@@ -2574,10 +2576,14 @@ function remSection() {
   const row = (k, t, sub, time) => `<div class="remrow"><label class="remsw"><input type="checkbox" data-rk="${k}" ${(time ? R[k + 'On'] !== false : R[k]) ? 'checked' : ''}><i></i></label><span class="remt"><b>${t}</b><small class="muted">${sub}</small></span>${time ? `<input type="time" class="remtime" data-rt="${k}" value="${R[k]}">` : ''}</div>`;
   return `<section class="rset" id="remset"><h3>${IC.bell} Rappels</h3>
     ${R.on && Notification.permission === 'granted' ? `<div class="keyok"><span>✓ Rappels activés</span></div>
+      <p class="remsec">Ta journée, sans en faire trop : 5 rappels au plus</p>
+      ${row('fajr', 'Fajr, jusqu’à ce que tu pries', 'À l’heure, 15 min après, puis 20 min avant le lever. « J’ai prié » arrête tout')}
       ${row('matin', 'Adhkar du matin', '15 min après Fajr, selon l’endroit où tu es')}
       ${row('soir', 'Adhkar du soir', '15 min après le ‘Asr')}
       <div class="remrow rempr"><label class="remsw"><input type="checkbox" id="remprc" ${R.pr ? 'checked' : ''}><i></i></label><span class="remt"><b>Avant chaque prière</b><small class="muted">Les 5 prières, calculées là où tu es</small></span></div>
       ${R.pr ? `<div class="remchips" role="radiogroup" aria-label="Combien de temps avant">${[10, 15, 20, 30, 45].map((n) => `<button role="radio" aria-checked="${R.pr === n}" data-pr="${n}" class="${R.pr === n ? 'on' : ''}">${n}<small>min</small></button>`).join('')}</div>` : ''}
+      ${row('midi', 'Une parole, une récompense', 'L’après-midi : un dhikr léger et son mérite, avec sa source')}
+      ${row('dodo', 'Avant de dormir', 'Une sunna du coucher, et l’heure de Fajr pour ton réveil', true)}
       ${row('coran', 'Ma part de Coran', 'À l’heure de ton choix', true)}
       ${row('conseil', 'Une bonne action du jour', 'Une action sourcée pour gagner des hassanates', true)}
       <div class="rrow2"><button class="act" id="remtest">Envoyer un essai</button><button class="act" id="remoff" style="color:#ff9c7a">Désactiver</button></div>`
@@ -2598,7 +2604,7 @@ function remBind() {
     } catch (e) { m('Impossible d’activer : ' + (e.message || e) + '. Vérifie la connexion et réessaie.', false); on.disabled = false; }
   };
   const save2 = async () => { try { await pushSync({ force: true }); m('Enregistré', true); } catch { m('Pas de réseau : ce sera enregistré à la prochaine ouverture.', false); store.set('pushsig', ''); } };
-  document.querySelectorAll('[data-rk]').forEach((c) => (c.onchange = () => { const k = c.dataset.rk; const R = remPrefs(); if (k === 'conseil' || k === 'coran') R[k + 'On'] = c.checked; else R[k] = c.checked; S.rem = R; save(); save2(); }));
+  document.querySelectorAll('[data-rk]').forEach((c) => (c.onchange = () => { const k = c.dataset.rk; const R = remPrefs(); if (k === 'conseil' || k === 'coran' || k === 'dodo') R[k + 'On'] = c.checked; else R[k] = c.checked; S.rem = R; save(); save2(); }));
   document.querySelectorAll('[data-rt]').forEach((c) => (c.onchange = () => { if (!c.value) return; S.rem = { ...remPrefs(), [c.dataset.rt]: c.value }; save(); save2(); }));
   const prc = $('#remprc'); if (prc) prc.onchange = async () => { S.rem = { ...remPrefs(), pr: prc.checked ? (remPrefs().prLast || 15) : 0 }; save(); await save2(); await viewReglages(); document.getElementById('remset')?.scrollIntoView({ block: 'center' }); };
   document.querySelectorAll('[data-pr]').forEach((b) => (b.onclick = () => { const n = +b.dataset.pr; S.rem = { ...remPrefs(), pr: n, prLast: n }; save(); document.querySelectorAll('[data-pr]').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', x === b); }); try { navigator.vibrate && navigator.vibrate(8); } catch {} save2(); }));
@@ -3053,6 +3059,87 @@ const NAV = { pos: null, head: null, watch: null, ori: null };
   document.addEventListener('pointermove', (e) => { if (e.buttons || e.pointerType === 'touch') { if (document.querySelector('.tilting')) tilt(e); } }, { passive: true });
   ['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) => document.addEventListener(ev, untilt, { passive: true }));
 })();
+/* ---------- Fajr : ne plus le manquer ---------- */
+const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+function fajrDays() { return new Set(store.get('fajr.days', [])); }
+function fajrSave(set) { store.set('fajr.days', [...set].sort().slice(-400)); }
+async function fajrSync() {
+  const set = fajrDays(); const n0 = set.size;
+  try { const k = await caches.open('nour-fajr'); const o = await k.match('/fajr'); if (o) for (const d of await o.json()) set.add(d); } catch {}
+  try { if (remPrefs().on && navigator.onLine) { const r = await fetch(PUSH_URL + '/acks?id=' + pushId(), { cache: 'no-store' }); if (r.ok) for (const d of (await r.json()).days || []) set.add(d); } } catch {}
+  if (set.size !== n0) fajrSave(set); return set;
+}
+function fajrTimes() {
+  const pos = store.get('pos', null); if (!pos) return null;
+  const m = S.ptm || autoMethod(pos), hf = !!S.hanafi, now = new Date();
+  const T = prayerTimes(now, pos.lat, pos.lng, m, hf); const d1 = new Date(now); d1.setDate(d1.getDate() + 1); const T1 = prayerTimes(d1, pos.lat, pos.lng, m, hf);
+  const mode = now < T.fajr ? 'avant' : now < T.sunrise ? 'maintenant' : 'apres';
+  return { now, T, T1, mode, next: mode === 'apres' ? T1.fajr : T.fajr, sunrise: mode === 'apres' ? T1.sunrise : T.sunrise };
+}
+function fajrStats(set) {
+  const today = dayKey(); const d = new Date(); let cur = 0;
+  if (!set.has(today)) d.setDate(d.getDate() - 1);
+  while (set.has(dayKey(d))) { cur++; d.setDate(d.getDate() - 1); }
+  const all = [...set].sort(); let best = 0, run = 0, prev = null;
+  for (const k of all) { const t = new Date(k + 'T12:00'); run = prev && (t - prev) / 864e5 < 1.5 ? run + 1 : 1; best = Math.max(best, run); prev = t; }
+  const ym = today.slice(0, 7); const month = all.filter((k) => k.startsWith(ym)).length;
+  return { cur, best, month, dayOfMonth: new Date().getDate() };
+}
+function fajrLog() {
+  const set = fajrDays(); const k = dayKey(); if (set.has(k)) return false; set.add(k); fajrSave(set);
+  try { if (remPrefs().on) fetch(PUSH_URL + '/ack', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: pushId(), day: k }) }).catch(() => {}); } catch {}
+  buzz([60, 40, 60, 40, 160]); return true;
+}
+const isAndroid = () => /Android/i.test(navigator.userAgent);
+function alarmUrl(d, msg = 'Fajr · Nour') { return `intent:#Intent;action=android.intent.action.SET_ALARM;i.android.intent.extra.alarm.HOUR=${d.getHours()};i.android.intent.extra.alarm.MINUTES=${d.getMinutes()};S.android.intent.extra.alarm.MESSAGE=${encodeURIComponent(msg)};B.android.intent.extra.alarm.SKIP_UI=false;end`; }
+function alarmBtn(d, cls = '') {
+  return isAndroid() ? `<a class="falarm ${cls}" href="${alarmUrl(d)}">${IC.bell}<span><b>Programmer mon réveil</b><small>${hm(d)} dans l’horloge du téléphone</small></span></a>`
+    : `<button class="falarm ${cls}" data-alarm="${hm(d)}">${IC.bell}<span><b>Mon réveil à ${hm(d)}</b><small>Règle-le dans l’app Horloge</small></span></button>`;
+}
+function bindAlarm(root = document) { root.querySelectorAll('[data-alarm]').forEach((b) => (b.onclick = () => sheet(`<h2>Ton réveil pour Fajr</h2><p class="muted">Ouvre l’app <b>Horloge</b>, onglet <b>Alarmes</b>, touche <b>+</b> et règle <b style="color:var(--gold)">${b.dataset.alarm}</b>. Pense à vérifier que le volume de la sonnerie est monté.</p><p class="muted" style="font-size:13px">Sur iPhone, une appli web ne peut pas régler le réveil à ta place.</p>`))); }
+function fajrWeek(set) {
+  const out = []; const d = new Date(); d.setDate(d.getDate() - 6);
+  for (let i = 0; i < 7; i++) { const k = dayKey(d); out.push(`<div class="fwd ${set.has(k) ? 'ok' : ''} ${i === 6 ? 'today' : ''}"><i>${set.has(k) ? '✓' : ''}</i><small>${'DLMMJVS'[d.getDay()]}</small></div>`); d.setDate(d.getDate() + 1); }
+  return out.join('');
+}
+async function viewFajr() {
+  const F = fajrTimes(); const set = await fajrSync(); const st = fajrStats(set); const done = set.has(dayKey());
+  if (!F) { location.replace('#/prieres'); return; }
+  const left = Math.max(0, Math.round((F.T.sunrise - F.now) / 60000));
+  const head = F.mode === 'maintenant' ? (done ? { k: 'Qu’Allah l’accepte', t: 'Fajr prié ✓', s: `Le soleil se lève à ${hm(F.T.sunrise)}.` } : { k: 'C’est maintenant', t: 'L’heure de Fajr', s: `Encore ${left >= 60 ? Math.floor(left / 60) + ' h ' : ''}${left % 60} min avant le lever du soleil (${hm(F.T.sunrise)}).` })
+    : F.mode === 'avant' ? { k: 'Cette nuit', t: `Fajr à ${hm(F.T.fajr)}`, s: `Lever du soleil à ${hm(F.T.sunrise)}.` }
+    : { k: done ? 'Aujourd’hui : prié ✓' : 'Demain', t: `Fajr à ${hm(F.T1.fajr)}`, s: `Lever du soleil à ${hm(F.T1.sunrise)}. Prépare ton réveil dès ce soir.` };
+  $('#view').innerHTML = `<section class="fhero ${F.mode === 'maintenant' ? 'now' : ''}"><div class="fsky"></div><div class="fstars"></div><div class="fsun"></div><svg class="fhorizon" viewBox="0 0 400 90" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path fill="#0b1020" d="M0 90V70h40v-6h8v6h22V58c0-10 10-18 22-20 12 2 22 10 22 20v12h14V30l3-8 3 8v40h20V52c0-16 14-28 30-30 16 2 30 14 30 30v18h20V30l3-8 3 8v40h14V60c0-8 8-14 16-15 8 1 16 7 16 15v10h30v-8h8v8h56v20z"/><path fill="#0b1020" opacity=".55" d="M0 90V78h400v12z"/></svg>
+      <a class="icon-btn fback" href="#/" aria-label="Retour">${I.back}</a>
+      <div class="fhtx"><span class="kicker">${head.k}</span><h1>${head.t}</h1><p>${head.s}</p></div></section>
+    <div class="fbody">
+      ${F.mode === 'maintenant' && !done ? `<button class="fpray" id="fpray"><span class="fpi">✓</span><span><b>J’ai prié Fajr</b><small>Qu’Allah l’accepte</small></span></button>` : ''}
+      <div class="fstreak"><div class="fflame"><b>${st.cur}</b><small>jour${st.cur > 1 ? 's' : ''} d’affilée</small></div>
+        <div class="fsts"><div><b>${st.month}</b><small>ce mois-ci</small></div><div><b>${st.best}</b><small>record</small></div></div></div>
+      <div class="fweek">${fajrWeek(set)}</div>
+      ${st.cur === 0 && st.month > 0 ? `<p class="fmsg">${st.month} Fajr à l’heure ce mois-ci. Reprends dès demain, ta série repart.</p>` : ''}
+      ${alarmBtn(F.mode === 'avant' ? F.T.fajr : F.T1.fajr)}
+      <div class="fhad"><span class="kicker">La récompense</span><p>« Celui qui prie les deux prières fraîches (‘Asr et Fajr) entrera au Paradis. »</p><span class="dref">Al-Bukhârî n° 574</span>
+        <p>« Celui qui accomplit la prière du matin en groupe est sous la protection d’Allah. »</p><span class="dref">Muslim n° 657</span></div>
+      <a class="srow" href="#/reglages?r=1"><span class="num">${IC.bell}</span><span class="mid"><b>Relances le matin</b><small>${remPrefs().on && remPrefs().fajr !== false ? 'Activées : à l’heure, puis jusqu’à ce que tu confirmes' : 'Active les rappels pour être relancé jusqu’à la prière'}</small></span><span class="chev">›</span></a>
+    </div>`;
+  bindAlarm($('#view'));
+  const b = $('#fpray'); if (b) b.onclick = () => { if (fajrLog()) { b.classList.add('done'); toast('Qu’Allah accepte ton Fajr'); setTimeout(viewFajr, 700); } };
+}
+function homeFajr() {
+  const F = fajrTimes(); const el = $('#hfajr'); if (!el) return; if (!F) { el.innerHTML = ''; return; }
+  const set = fajrDays(); const st = fajrStats(set); const done = set.has(dayKey());
+  const isha = F.T.isha; const night = F.now >= isha || F.mode === 'avant';
+  if (F.mode === 'maintenant' && !done) {
+    el.innerHTML = `<div class="hfj now"><a href="#/fajr" class="hfjm"><span class="kicker">C’est l’heure de Fajr</span><b>Jusqu’à ${hm(F.T.sunrise)}</b><small>${st.cur ? `Série : ${st.cur} jour${st.cur > 1 ? 's' : ''}, garde-la` : 'Commence ta série aujourd’hui'}</small></a><button class="hfjb" id="hfjb">J’ai prié ✓</button></div>`;
+    $('#hfjb').onclick = () => { fajrLog(); toast('Qu’Allah accepte ton Fajr'); homeFajr(); };
+  } else if (night) {
+    const next = F.mode === 'avant' ? F.T.fajr : F.T1.fajr;
+    el.innerHTML = `<div class="hfj"><a href="#/fajr" class="hfjm"><span class="kicker">Ce soir</span><b>Fajr à ${hm(next)}</b><small>${st.cur ? `${st.cur} jour${st.cur > 1 ? 's' : ''} d’affilée · ` : ''}Dors tôt, ton réveil est prêt ?</small></a>${alarmBtn(next, 'mini')}</div>`;
+    bindAlarm(el);
+  } else el.innerHTML = '';
+}
+
 /* ---------- Compteur automatique tawaf / sa'i (boussole, sans GPS ni Bluetooth) ---------- */
 // Tawaf : la Kaaba à gauche, on tourne dans le sens inverse des aiguilles d'une montre ; un tour complet = le cap a tourné de 360°.
 // Sa'i : à Ṣafâ et à Marwa on fait demi-tour ; un trajet est fini quand le cap s'est inversé durablement.
