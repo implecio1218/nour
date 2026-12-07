@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '48';
+const APP_V = '49';
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 const save = () => store.set('settings', S);
 if (S.nom === undefined && (S.last || Object.keys(store.get('jours', {})).length || (S.perso && S.perso.length))) { S.nom = 'Hafid'; save(); }
@@ -1584,9 +1584,10 @@ function drawNour() {
     <div class="nbody showall" id="nbody">${NOUR_LOG.length ? NOUR_LOG.join('') : `<div class="nwelcome">${NOUR_ICON(54)}<h2>Que cherches-tu ?</h2><p>Décris ta situation, je te montre les douas et les actes de la Sunna qui s'y rapportent, avec leurs sources.</p>
       <div class="nsug">${['J’ai peur pour mes enfants', 'Doua pour une dette', 'Hadiths sur la colère', 'Avant de prendre une décision', 'Contre le mauvais œil', 'Que faire le vendredi ?'].map((x) => `<button>${x}</button>`).join('')}</div></div>`}</div>
     <form class="nbar" id="nform"><input id="nq" placeholder="Écris ou dicte ta question…" autocomplete="off" aria-label="Ta question">
-      <button type="button" class="nmic" id="nmic" aria-label="Dicter">${'<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg>'}</button>
+      <button type="button" class="nmic" id="ncam" aria-label="Je suis perdu : photo"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button><button type="button" class="nmic" id="nmic" aria-label="Dicter">${'<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg>'}</button>
       <button class="nsend" aria-label="Envoyer"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>`;
   panel.querySelector('#nclose').onclick = closeNour;
+  panel.querySelector('#ncam').onclick = lostFlow;
   panel.querySelector('#nform').onsubmit = (e) => { e.preventDefault(); askNour(); };
   panel.querySelectorAll('.nsug button').forEach((b) => (b.onclick = () => { panel.querySelector('#nq').value = b.textContent; askNour(); }));
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -2212,10 +2213,58 @@ async function keepAwake(on) {
   try { if (on && 'wakeLock' in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => (wakeLock = null)); } if (!on && wakeLock) { await wakeLock.release(); wakeLock = null; } } catch {}
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && (route.name === 'omrarun' || route.name === 'continu')) keepAwake(true); });
+
+/* ---------- « Je suis perdu » : repérage par photo ---------- */
+const LOST_SYS = `Tu aides un pèlerin francophone qui s'est perdu dans la Mosquée sacrée de La Mecque (Al-Masjid al-Harâm) ou dans la Mosquée du Prophète à Médine. Il pousse peut-être une personne âgée en fauteuil roulant.
+Règles absolues :
+1. Tu te fondes UNIQUEMENT sur ce qui est visible sur la photo : panneaux, numéros et noms de portes, étages, flèches, inscriptions en arabe ou en anglais, éléments reconnaissables (Kaaba, mataf, Safa, Marwa, lumières vertes du Mas'â, escalators, ascenseurs, fontaines de Zamzam).
+2. Tu lis et tu traduis en français les panneaux visibles, mot pour mot. Tu n'inventes jamais un numéro de porte, un nom, un étage ou une direction qui ne se voit pas sur la photo.
+3. Tu dis clairement ce dont tu es sûr et ce dont tu n'es pas sûr. Si la photo ne permet pas de savoir où il est, dis-le et demande une photo d'un panneau ou d'un numéro de porte.
+4. Tu donnes une consigne simple et immédiate pour aller vers son objectif, seulement si un panneau ou un repère visible le permet. Sinon, conseille de demander à un agent ou à un volontaire de la mosquée en lui montrant sa destination.
+5. Rappelle-lui son point de repère s'il en a indiqué un.
+6. Français simple, phrases courtes, 120 mots au maximum. Commence par « Je vois : » puis « À faire : ».`;
+async function lostShrink(file) {
+  const bmp = await createImageBitmap(file); const k = Math.min(1, 1280 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k); c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.82);
+}
+function lostFlow() {
+  const goals = ['Aller au mataf (tawaf)', 'Aller au Mas’â (sa’i)', 'Retrouver ma porte de sortie', 'Trouver les toilettes et ablutions', 'Trouver de l’eau de Zamzam', 'Trouver un ascenseur'];
+  let goal = S.lostGoal || goals[0];
+  sheet(`<span class="kicker" style="color:var(--teal)">Je suis perdu</span><h2 style="margin-top:6px">Montre-moi où tu es</h2>
+    <p class="muted" style="line-height:1.5;margin:4px 0 10px">Prends en photo un panneau, un numéro de porte ou ce qui t’entoure. Nour lit les panneaux et t’indique quoi faire.</p>
+    <div class="lgoals">${goals.map((g) => `<button class="${g === goal ? 'on' : ''}">${esc(g)}</button>`).join('')}</div>
+    <label class="flabel" style="margin-top:12px">Mon point de repère (facultatif)<input id="lrep" class="nomin" style="font-size:15px" value="${esc(S.repere || '')}" placeholder="Ex. : porte 79 du roi Fahd, hôtel en face"></label>
+    <button class="act primary" id="lgo" style="margin-top:12px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span style="flex:1">Prendre la photo</span></button>
+    <input type="file" id="lfile" accept="image/*" capture="environment" hidden>
+    <div id="lres"></div>
+    <p class="muted" style="font-size:12px;line-height:1.5;margin-top:10px">Nécessite internet et ta clé Claude. La photo est envoyée uniquement pour cette réponse et n’est pas gardée. En cas de doute, demande toujours à un agent de la mosquée.</p>`, (p) => {
+    p.querySelectorAll('.lgoals button').forEach((b) => (b.onclick = () => { p.querySelectorAll('.lgoals button').forEach((x) => x.classList.remove('on')); b.classList.add('on'); goal = b.textContent; S.lostGoal = goal; save(); }));
+    p.querySelector('#lrep').onchange = (e) => { S.repere = e.target.value.trim(); save(); };
+    p.querySelector('#lgo').onclick = () => {
+      if (!S.key) { p.querySelector('#lres').innerHTML = `<div class="nwarn" style="margin-top:12px">Ajoute d’abord ta clé Claude dans les Réglages : c’est elle qui permet à Nour de lire la photo.</div>`; return; }
+      if (!navigator.onLine) { p.querySelector('#lres').innerHTML = `<div class="nwarn" style="margin-top:12px">Pas de connexion pour l’instant. Approche-toi d’une zone avec du réseau, ou demande à un agent de la mosquée.</div>`; return; }
+      p.querySelector('#lfile').click();
+    };
+    p.querySelector('#lfile').onchange = async (e) => {
+      const f = e.target.files[0]; if (!f) return; const out = p.querySelector('#lres');
+      out.innerHTML = `<div class="lshot"><span class="ndots"><i></i><i></i><i></i></span> Nour regarde ta photo…</div>`;
+      try {
+        const url = await lostShrink(f); const b64 = url.split(',')[1];
+        const txt = `Mon objectif : ${goal}.${S.repere ? ` Mon point de repère : ${S.repere}.` : ''} Où suis-je et que dois-je faire ?`;
+        const t = await callClaude(LOST_SYS, [{ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: b64 } }, { type: 'text', text: txt }], 600);
+        out.innerHTML = `<div class="lshot"><img src="${url}" alt="Ta photo"><div class="lans">${aiHtml(t)}</div></div><button class="act" id="lagain">Reprendre une photo</button>`;
+        out.querySelector('#lagain').onclick = () => p.querySelector('#lfile').click();
+      } catch (err) { out.innerHTML = `<div class="nwarn" style="margin-top:12px">${esc(err.message || 'Réponse impossible')}. Demande à un agent de la mosquée.</div>`; }
+      e.target.value = '';
+    };
+  });
+}
 function omraFaq(D) {
   sheet(`<span class="kicker" style="color:var(--teal)">Guide · imprévus</span><h2 style="margin-top:6px">Une question sur place ?</h2>
+    <button class="lostbtn" id="lostgo"><span class="lsi"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span><span style="flex:1;min-width:0"><b>Je suis perdu</b><small>Prends une photo, Nour lit les panneaux et te guide</small></span></button>
     <div class="faq">${(D.faq || []).map((f, k) => `<details${k ? '' : ' open'}><summary>${esc(f.q)}</summary><p>${esc(f.r)}</p><span class="dref">${esc(f.s)}</span></details>`).join('')}</div>
-    <p class="muted" style="font-size:12.5px;line-height:1.5;margin-top:12px">Réponses de savants reconnus, avec leur source. Pour un cas particulier, demande à un savant sur place : des imams répondent en plusieurs langues dans la mosquée.</p>`);
+    <p class="muted" style="font-size:12.5px;line-height:1.5;margin-top:12px">Réponses de savants reconnus, avec leur source. Pour un cas particulier, demande à un savant de confiance.</p>`, (p) => { p.querySelector('#lostgo').onclick = lostFlow; });
 }
 function omraMap(st) {
   if (st.dots && st.dots[0] === 't') {
