@@ -1149,3 +1149,76 @@ background:radial-gradient(60px 18px at 18% 30%,rgba(255,255,255,.28),transparen
 animation:hcl 60s linear infinite alternate}
 @keyframes hcl{to{background-position:40px 0}}
 @media (prefers-reduced-motion:reduce){.hero .hsun .hrays,.hero .hcloud{animation:none}}
+/* ===== Bienvenue ===== */
+body[data-r="bienvenue"] .tabs,body[data-r="bienvenue"] #nourfab,body[data-r="explorer"] #nourfab{display:none!important}
+.welc{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;padding:calc(20px + var(--safe-t)) 22px calc(24px + var(--safe-b,0px));background:radial-gradient(120% 60% at 80% 0%,rgba(227,180,255,.16),transparent 60%),radial-gradient(100% 60% at 0% 100%,rgba(232,194,106,.12),transparent 60%)}
+.wdots{display:flex;gap:6px;justify-content:center;margin-bottom:10px}
+.wdots i{width:22px;height:5px;border-radius:3px;background:#24304d}.wdots i.ok{background:rgba(232,194,106,.5)}.wdots i.on{background:var(--gold);width:34px}
+.wcard{flex:1;display:flex;flex-direction:column;justify-content:center;animation:wIn .35s ease}
+@keyframes wIn{from{opacity:0;translate:24px 0}to{opacity:1;translate:0 0}}
+.wcard h1{font-size:30px;line-height:1.1;margin:10px 0 10px}.wcard>p{color:var(--mute);font-size:16px;line-height:1.5;margin:0 0 16px}
+.wbig{display:grid;place-items:center;width:120px;height:120px;border-radius:36px;background:rgba(255,255,255,.05);box-shadow:0 6px 0 rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.08);color:var(--gold);margin-bottom:8px}
+.wlist{list-style:none;padding:0;margin:0;display:grid;gap:10px}.wlist li{padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.05);font-size:15px;color:var(--mute)}.wlist b{color:var(--ink)}
+.wgoals{display:grid;gap:10px}
+.wgoals button{text-align:left;padding:16px;border-radius:18px;border:1.5px solid rgba(255,255,255,.1);background:rgba(255,255,255,.05);color:var(--ink);box-shadow:0 4px 0 rgba(0,0,0,.35)}
+.wgoals button[aria-pressed="true"]{border-color:var(--gold);background:rgba(232,194,106,.14)}
+.wgoals b{display:block;font-size:17px}.wgoals small{color:var(--mute);font-size:13px}
+.wsteps{display:grid;gap:12px}.wsteps>div{display:flex;gap:14px;align-items:flex-start;padding:14px;border-radius:18px;background:rgba(255,255,255,.05)}
+.wsteps b{display:block;font-size:16px}.wsteps small{color:var(--mute);font-size:13.5px;line-height:1.4}
+.wn{flex:none;width:40px;height:40px;border-radius:13px;display:grid;place-items:center;background:var(--gold);color:#14120c;font:800 18px system-ui}
+.wn.wnour{background:rgba(227,180,255,.16)}.wn.wtr{background:linear-gradient(160deg,#5ff0d8,#1fae9a);color:#032;font-size:22px}
+.wpos{margin-top:8px}
+.wnav{display:flex;gap:10px;align-items:center}.wnav .ghost{flex:none;padding:0 16px}.wnav .bigbtn{flex:1;margin:0}
+/* ===== Tout ce que fait Nour ===== */
+.xlist{padding:4px 16px 120px;display:grid;gap:8px}
+.xh{margin:14px 4px 2px;font:800 12px system-ui;letter-spacing:.08em;text-transform:uppercase;color:var(--gold)}
+.xlist .chev,.xall .chev,.gomra .chev{margin-left:auto;font-size:24px;color:var(--mute)}
+.xall{display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:auto auto;column-gap:12px;align-items:center;margin:14px 16px 4px;padding:14px 16px;border-radius:18px;text-decoration:none;color:var(--ink);background:linear-gradient(150deg,rgba(227,180,255,.12),rgba(232,194,106,.08));border:1px solid rgba(227,180,255,.25);box-shadow:0 4px 0 rgba(0,0,0,.35)}
+.xall>span:first-child{grid-row:1/3}.xall b{font-size:15.5px}.xall small{grid-column:2;color:var(--mute);font-size:12.5px}.xall .chev{grid-row:1/3;grid-column:3}
+.xall:active{translate:0 3px;box-shadow:0 1px 0 rgba(0,0,0,.35)}
+/* carte omra selon l'objectif */
+.gomra{display:grid;grid-template-columns:1fr auto;margin:14px 16px 0;padding:16px;border-radius:20px;text-decoration:none;color:var(--ink);background:linear-gradient(150deg,#2a2412,#1a1a26);border:1px solid rgba(232,194,106,.35);box-shadow:0 5px 0 rgba(0,0,0,.4)}
+.gomra .gok{font:800 11px system-ui;letter-spacing:.08em;text-transform:uppercase;color:var(--gold)}.gomra b{font-size:18px;grid-column:1}.gomra small{grid-column:1;color:var(--mute);font-size:13px}.gomra .chev{grid-row:1/4;grid-column:2;align-self:center}
+.gomra:active{translate:0 3px;box-shadow:0 2px 0 rgba(0,0,0,.4)}
+/* astuces */
+.tipbar{display:flex;align-items:center;gap:10px;margin:10px 16px;padding:11px 12px;border-radius:16px;background:rgba(232,194,106,.1);border:1px solid rgba(232,194,106,.3);font-size:13.5px;line-height:1.4;animation:wIn .3s ease;transition:opacity .25s,translate .25s}
+.tipbar.out{opacity:0;translate:0 -8px}
+.tipbar button{flex:none;border:0;border-radius:11px;padding:8px 11px;background:var(--gold);color:#14120c;font:800 12.5px system-ui}
+.tipi{font-size:18px}
+/* Prières sans position */
+.phero{position:relative;overflow:hidden;padding:calc(28px + var(--safe-t)) 20px 24px;border-radius:0 0 28px 28px;background:linear-gradient(165deg,#3a2a12,#1d2140 70%)}
+.phero .pat{position:absolute;inset:0;opacity:.12}
+.phero>*{position:relative}
+.pcomp{width:120px;height:120px;border-radius:50%;display:grid;place-items:center;color:var(--gold);background:radial-gradient(circle,rgba(232,194,106,.2),transparent 70%);margin-bottom:6px;animation:hmf 7s ease-in-out infinite}
+.phero h1{font-size:28px;line-height:1.1;margin:6px 0 8px}.phero p{color:#d8cfbf;margin:0;font-size:15px;line-height:1.5}
+.pbens{display:grid;gap:8px;padding:16px}
+.pbens div{padding:12px 14px;border-radius:16px;background:var(--card);box-shadow:0 4px 0 rgba(0,0,0,.35)}
+.pbens b{display:block;font-size:15px}.pbens small{color:var(--mute);font-size:12.5px}
+/* Routine vide */
+.rstart{padding:18px;border-radius:22px;background:linear-gradient(160deg,rgba(43,182,115,.16),rgba(255,255,255,.03));border:1px solid rgba(43,182,115,.35);box-shadow:0 5px 0 rgba(0,0,0,.4)}
+.rstart>b{display:block;font-size:19px;margin:4px 0 8px}
+.rstart ul{margin:0 0 14px;padding:0;list-style:none;display:grid;gap:6px}
+.rstart li{padding:9px 12px;border-radius:12px;background:rgba(255,255,255,.05);font-size:14.5px}
+.rstart li::before{content:"✓";color:#5fdc9a;font-weight:800;margin-right:8px}
+.rstart .bigbtn{margin:0 0 8px}.rstart small{display:block;text-align:center;font-size:12.5px}
+/* Note hadiths repliée */
+.hnote{margin:14px 6px 0;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.04)}
+.hnote summary{cursor:pointer;font:700 13px system-ui;color:var(--mute)}
+.hnote p{font-size:12.5px;line-height:1.55;color:var(--mute);margin:8px 0 0}
+/* Réglages avancés */
+.radv{margin:0 16px 14px;border-radius:20px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08)}
+.radv>summary{list-style:none;cursor:pointer;padding:16px;display:grid;gap:2px;position:relative}
+.radv>summary::-webkit-details-marker{display:none}
+.radv>summary::after{content:"▾";position:absolute;right:16px;top:18px;color:var(--mute);transition:transform .2s}
+.radv[open]>summary::after{transform:rotate(180deg)}
+.radv>summary b{font-size:16px}.radv>summary small{color:var(--mute);font-size:12.5px}
+.radv .rset{margin-left:0;margin-right:0}
+/* Mode voiture */
+.carhero{display:grid;justify-items:center;text-align:center;gap:4px;margin-bottom:6px}
+.carhero b{font-size:21px;margin-top:6px}.carhero small{color:var(--mute);font-size:13.5px;max-width:300px}
+.carroad{display:flex;gap:10px;margin-top:4px}.carroad i{width:26px;height:4px;border-radius:2px;background:var(--c);opacity:.5;animation:croad 1.2s linear infinite}
+.carroad i:nth-child(2){animation-delay:.4s}.carroad i:nth-child(3){animation-delay:.8s}
+@keyframes croad{0%{opacity:.15;transform:translateX(-6px)}50%{opacity:.8}100%{opacity:.15;transform:translateX(6px)}}
+body[data-r="bienvenue"] #tabs{display:none!important}
+.phero~div .bigbtn,.rstart .bigbtn{display:flex!important;flex-direction:row!important;width:100%;justify-content:center;align-items:center;gap:8px}
+.phero~div .bigbtn svg,.rstart .bigbtn svg{width:20px;height:20px}

@@ -41,8 +41,10 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '78';
+const APP_V = '79';
+const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
+if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
 const save = () => store.set('settings', S);
 if (S.acc === undefined) { S.acc = S.nom === 'Hafid'; save(); }
 if (S.nom) { delete S.nom; save(); }
@@ -440,6 +442,7 @@ function renderTabs() {
 }
 async function go() {
   const h = location.hash || '#/';
+  if (!S.welcomed && !h.startsWith('#/bienvenue') && !h.startsWith('#restore=') && !h.startsWith('#import=')) { location.replace('#/bienvenue'); return; }
   if (window.__nourUpdate && (h === '#/' || h === '#')) { location.reload(); return; }
   if (h.startsWith('#restore=')) {
     try { const b = JSON.parse(await zip(unb64u(h.slice(9)), true)); if (b.app !== 'nour') throw 0; history.replaceState(null, '', '#/'); route = { name: 'home' }; await viewHome(); renderTabs(); bakAsk(b); }
@@ -489,17 +492,121 @@ async function go() {
   else if (p[0] === 'nawawi') { route = { name: 'nawawi' }; await viewNawawi(p[1] ? +p[1] : null); window.scrollTo(0, 0); }
   else if (p[0] === 'acte') { history.replaceState(null, '', '#/'); route = { name: 'home' }; await viewHome(); await deeds(); if (DEEDS.byId.get(+p[1])) deedSheet(+p[1]); }
   else if (p[0] === 'depart') { route = { name: 'depart' }; await viewDepart(); window.scrollTo(0, 0); }
+  else if (p[0] === 'bienvenue') { route = { name: 'bienvenue' }; await viewBienvenue(); }
+  else if (p[0] === 'explorer') { route = { name: 'explorer' }; await viewExplorer(); window.scrollTo(0, 0); }
   else if (p[0] === 'kaaba') { route = { name: 'kaaba' }; await viewKaaba(); window.scrollTo(0, 0); }
   else if (p[0] === 'traduire') { route = { name: 'traduire' }; await viewTraduire(); }
   else if (p[0] === 'reperes') { route = { name: 'reperes' }; await viewReperes(); window.scrollTo(0, 0); }
-  else if (p[0] === 'reglages') { route = { name: 'reglages' }; await viewReglages(); if (q.get('r')) $('#remset')?.scrollIntoView({ block: 'center' }); if (q.get('n')) $('#nomin')?.focus(); }
+  else if (p[0] === 'reglages') { route = { name: 'reglages' }; if (q.get('n')) S.radvOpen = true; await viewReglages(); if (q.get('r')) $('#remset')?.scrollIntoView({ block: 'center' }); if (q.get('n')) $('#nomin')?.focus(); }
   else if (p[0] === 'prieres') { route = { name: 'prieres' }; await viewPrieres(); }
   else if (p[0] === 'routine') { route = { name: 'routine' }; await viewRoutine(p, q); }
   else if (!p[0]) { route = { name: 'home' }; await viewHome(); }
   else { route = { name: p[0] }; viewSoon(p[0]); }
-  renderTabs(); renderPlayer();
+  renderTabs(); renderPlayer(); try { showTip(); } catch {}
 }
 window.addEventListener('hashchange', go);
+
+/* ---------- Prise en main : bienvenue, index de tout ce que fait Nour, astuces au premier passage ---------- */
+const WGOALS = [
+  ['prepa', 'Je prépare ma omra', 'Checklist, guide à réviser, douas à préparer'],
+  ['omra', 'Je suis en omra', 'Le pas-à-pas, les repères, le traducteur'],
+  ['jour', 'Ma pratique de chaque jour', 'Coran, adhkar, prières, routine'],
+];
+async function viewBienvenue() {
+  let k = 0;
+  const draw = () => {
+    const S1 = [
+      `<div class="wbig">${NOUR_ICON(84)}</div><h1>As-salâmou ‘alaykoum</h1><p>Nour t’accompagne pour ta omra et ta pratique de chaque jour.</p>
+       <ul class="wlist"><li><b>Coran et Sunna authentique</b>, chaque texte cite sa source</li><li><b>Sans internet</b> : tout reste sur ton téléphone</li><li><b>Gratuit</b>, sans compte, sans publicité</li></ul>`,
+      `<h1>Qu’est-ce qui t’amène&nbsp;?</h1><p>L’accueil s’adapte. Tu gardes accès à tout, et tu peux changer dans les réglages.</p>
+       <div class="wgoals">${WGOALS.map(([id, t, s]) => `<button data-g="${id}" aria-pressed="${S.goal === id}"><b>${t}</b><small>${s}</small></button>`).join('')}</div>`,
+      `<h1>Trois gestes suffisent</h1>
+       <div class="wsteps"><div><span class="wn">1</span><span><b>Le gros bouton en bas</b><small>Dans les guides pas à pas, il te fait avancer. Tu n’as rien d’autre à chercher.</small></span></div>
+       <div><span class="wn wnour">${NOUR_ICON(24)}</span><span><b>Demande à Nour</b><small>Une doua, un acte, une situation : écris comme tu parles, Nour t’ouvre le bon écran.</small></span></div>
+       <div><span class="wn wtr" lang="ar">ع</span><span><b>Traduire</b><small>En haut de l’accueil : parler avec un chauffeur, le personnel, un pèlerin.</small></span></div></div>`,
+      `<div class="wbig">${IC.compass.replace(/width="24" height="24"/, 'width="74" height="74"')}</div><h1>Horaires de prière et qibla</h1><p>Calculés sur ton téléphone, selon le lieu où tu es. Ta position ne quitte jamais l’appareil.</p>
+       <button class="act primary wpos" id="wpos">${IC.compass}<span style="flex:1">Activer ma position</span></button>`,
+    ][k];
+    $('#view').innerHTML = `<div class="welc"><div class="wdots">${[0, 1, 2, 3].map((n) => `<i class="${n === k ? 'on' : n < k ? 'ok' : ''}"></i>`).join('')}</div>
+      <div class="wcard" key="${k}">${S1}</div>
+      <div class="wnav">${k ? '<button class="ghost" id="wprev">Retour</button>' : '<button class="ghost" id="wskip">Passer</button>'}<button class="bigbtn" id="wnext">${k === 3 ? 'C’est parti' : 'Suivant'}</button></div></div>`;
+    document.querySelectorAll('[data-g]').forEach((b) => (b.onclick = () => { S.goal = b.dataset.g; save(); document.querySelectorAll('[data-g]').forEach((x) => x.setAttribute('aria-pressed', x === b)); buzz(10); }));
+    const done = () => { S.welcomed = true; if (!S.goal) S.goal = 'jour'; save(); location.replace(S.goal === 'prepa' ? '#/depart' : '#/'); };
+    $('#wnext').onclick = () => { if (k === 1 && !S.goal) { toast('Choisis une option, tu pourras changer plus tard'); return; } if (k < 3) { k++; draw(); } else done(); };
+    const p = $('#wprev'); if (p) p.onclick = () => { k--; draw(); };
+    const s = $('#wskip'); if (s) s.onclick = done;
+    const w = $('#wpos'); if (w) w.onclick = async () => { w.querySelector('span').textContent = 'Recherche…'; const pos = await getPos(); w.querySelector('span').textContent = pos ? 'Position activée ✓' : 'Pas maintenant, plus tard dans Prières'; };
+  };
+  draw();
+}
+const FEATS = [
+  ['Omra', [
+    ['#/omra/run?m=o', 'Guide de la omra pas à pas', 'De l’ihram à la coupe des cheveux, une étape par écran'],
+    ['#/kaaba', 'Me situer autour de la Kaaba', 'Repères du tawaf, ta position avec la boussole'],
+    ['#/omra/run?m=t', 'Tawaf hors omra', '7 tours, compteur automatique'],
+    ['#/omra/run?m=m', 'Visite de Médine', 'Mosquée du Prophète ﷺ, Rawdah, salam, Quba, Baqî‘'],
+    ['#/depart', 'Avant le départ', 'La checklist : papiers, ihram, téléphone'],
+    ['#/continu', 'Douas en continu', 'Pour le tawaf et le sa’i, l’une après l’autre'],
+    ['#/reperes', 'Me repérer', 'Mes lieux, boussole, itinéraire, « je suis perdu »'],
+    ['#/traduire', 'Traduire', 'Arabe, anglais, ourdou… à voix haute'],
+  ]],
+  ['Chaque jour', [
+    ['#/adhkar', 'Adhkar du matin et du soir', 'Avec compteur et audio'],
+    ['#/voiture', 'Mode voiture', 'Les adhkar récités à voix haute, sans toucher l’écran'],
+    ['#/prieres', 'Prières et qibla', 'Horaires selon ton lieu, boussole'],
+    ['#/tasbih', 'Tasbih', 'Compteurs, chacun avec sa source'],
+    ['#/routine', 'Ma routine', 'Des actions régulières, suivies jour par jour'],
+  ]],
+  ['Coran', [
+    ['#/coran', 'Lire le Coran', 'Arabe, phonétique, français, audio, tafsir'],
+    ['#/coran/cherche', 'Chercher dans le Coran', 'Par mot ou par sens'],
+    ['#/hifz', 'Mémoriser', 'Verset par verset, avec répétition'],
+  ]],
+  ['Douas et protection', [
+    ['#/douas', 'Toutes les douas', 'La Citadelle du musulman, Coran et Sunna'],
+    ['#/douas/perso', 'Mes douas', 'Tes douas personnelles, en français'],
+    ['#/roqya', 'Roqya légiférée', 'Séance guidée selon la situation'],
+  ]],
+  ['Apprendre', [
+    ['#/hadiths', 'Recueils de hadiths', 'Les 6 grands recueils, hors ligne'],
+    ['#/nawawi', 'Les 40 hadiths de Nawawi', 'Un par jour'],
+    ['#/noms', 'Les 99 noms d’Allah', 'Chaque nom avec sa preuve'],
+    ['#/apprendre', 'Quiz et révisions', 'Pour retenir'],
+  ]],
+  ['Réglages', [['#/reglages', 'Réglages', 'Rappels, voix, accompagnement, sauvegarde']]],
+];
+async function viewExplorer() {
+  $('#view').innerHTML = `<div class="top"><div style="display:flex;align-items:center;gap:10px"><a class="icon-btn" href="#/" aria-label="Retour">${I.back}</a><div style="flex:1"><h1>Tout ce que fait Nour</h1><small class="muted">Chaque fonction, en une ligne</small></div></div>
+    <div class="search" style="margin-top:12px"><input id="xq" type="search" placeholder="Chercher une fonction : tawaf, qibla, mémoriser…" autocomplete="off"></div></div>
+    <div id="xl" class="xlist"></div>`;
+  const draw = (q) => {
+    const n = nrm(q || '');
+    $('#xl').innerHTML = FEATS.map(([g, L]) => { const M = L.filter(([, t, s]) => !n || nrm(t + ' ' + s).includes(n)); return M.length ? `<h3 class="xh">${g}</h3>${M.map(([h, t, s]) => `<a class="srow" href="${h}"><span class="mid"><b>${t}</b><small>${s}</small></span><span class="chev">›</span></a>`).join('')}` : ''; }).join('')
+      || `<div class="empty">Rien trouvé.<br><button class="ghost" id="xnour">Demander à Nour</button></div>`;
+    const xn = $('#xnour'); if (xn) xn.onclick = () => openNour();
+  };
+  draw(''); $('#xq').oninput = (e) => draw(e.target.value);
+}
+const TIPS = {
+  home: 'Astuce : la barre « Demande à Nour » ouvre n’importe quelle fonction. Tout est aussi listé dans « Tout ce que fait Nour », en bas.',
+  coran: 'Astuce : touche un verset pour l’écouter, le marquer ou lire son explication.',
+  douas: 'Astuce : « Douas en continu » enchaîne les douas pendant le tawaf et le sa’i, sans rien toucher.',
+  omra: 'Astuce : « Commencer ma omra » suffit. Ensuite, le gros bouton en bas te guide jusqu’à la fin.',
+  routine: 'Astuce : commence par 2 ou 3 actions. Peu, mais régulièrement.',
+  tasbih: 'Astuce : touche n’importe où sur le grand cercle pour compter ; le téléphone vibre à chaque fois.',
+  adhkar: 'Astuce : touche la carte pour compter. Elle passe seule au dhikr suivant.',
+  reperes: 'Astuce : enregistre ton hôtel et ta porte de sortie dès ton arrivée. La flèche te ramène même sans internet.',
+  traduire: 'Astuce : appuie sur le micro et parle français, Nour traduit et lit la phrase à voix haute.',
+  kaaba: 'Astuce : la Kaaba est toujours à ta gauche pendant le tawaf ; si la boussole hésite, touche le repère que tu vois.',
+};
+function showTip() {
+  const n = route && route.name; const t = TIPS[n]; S.tips = S.tips || {};
+  if (!t || S.tips[n] || !S.welcomed) return;
+  const v = $('#view'); if (!v || v.querySelector('.tipbar')) return;
+  const el = document.createElement('div'); el.className = 'tipbar'; el.innerHTML = `<span class="tipi">💡</span><span style="flex:1">${esc(t)}</span><button aria-label="Compris">Compris</button>`;
+  const first = v.firstElementChild; if (first && first.nextSibling) v.insertBefore(el, first.nextSibling); else v.appendChild(el);
+  el.querySelector('button').onclick = () => { S.tips[n] = 1; save(); el.classList.add('out'); setTimeout(() => el.remove(), 250); };
+}
 
 /* ---------- views ---------- */
 function hijri() {
@@ -543,6 +650,7 @@ async function viewHome() {
       <span style="font-size:14px;color:#d9cfe6">Que ta journée soit bénie.</span>
       <button class="askbar" id="askbar">${NOUR_ICON(22)}<span>Demande à Nour : une doua, un acte, une situation…</span></button>
     </section>
+${!inKSA() && (S.goal === 'prepa' || S.goal === 'omra') ? `<a class="gomra" href="${S.goal === 'prepa' ? '#/depart' : '#/omra/run?m=o'}"><span class="gok">${S.goal === 'prepa' ? 'Je prépare ma omra' : 'Ma omra'}</span><b>${S.goal === 'prepa' ? 'Avant le départ : la checklist' : store.get('omra.pos.o', 0) ? 'Reprendre ma omra' : 'Commencer ma omra'}</b><small>${S.goal === 'prepa' ? 'Papiers, ihram, téléphone, douas à préparer' : 'Une étape par écran, jusqu’à la fin'}</small><span class="chev">›</span></a>` : ''}
 ${inKSA() ? `<div class="trip"><span class="kicker" style="color:#7ff0dd">En voyage</span><div class="tripr"><a href="#/traduire"><span class="trhg"><b>ع</b></span><b>Traduire</b></a><a href="#/reperes"><span class="trpi">${plIcon('rdv', 20)}</span><b>Me repérer</b></a><a href="#/omra"><span class="trpi">${TABS[2][2].replace(/width="25" height="25"/, 'width="20" height="20"')}</span><b>Ma omra</b></a></div></div>` : ''}
     <div id="hday" class="hday"><div class="dayc skel"></div></div>
     <div id="hprayer" style="padding:14px 16px 0"></div>
@@ -557,6 +665,7 @@ ${inKSA() ? `<div class="trip"><span class="kicker" style="color:#7ff0dd">En voy
       <a class="t3" href="#/roqya" style="--c:#3dd6c0"><span class="t3i">${SEC_ICON.protec}</span><b>Roqya</b><small>Légiférée</small></a>
       <a class="t3" href="#/apprendre" style="--c:#c98cff"><span class="t3i">${I.book}</span><b>Apprendre</b><small>Noms, hadiths</small></a>
     </div>
+    <a class="xall" href="#/explorer"><span>${NOUR_ICON(20)}</span><b>Tout ce que fait Nour</b><small>Chaque fonction en une ligne, avec recherche</small><span class="chev">›</span></a>
     <div id="homex" class="homex"></div>`;
   homeExtras(); homePrayer(); homeDay(); homeRem();
   $('#askbar').onclick = () => openNour();
@@ -1102,7 +1211,7 @@ async function viewHadiths(p, q) {
   mb.onclick = more; res.after(mb); more();
 }
 const hadTips = () => `<div class="htips"><b>Pour chercher</b><span>Un ou plusieurs mots : <em>prière nuit</em> (les hadiths qui contiennent les deux)</span><span>Une phrase exacte entre guillemets : <em>"le sourire"</em></span><span>Un numéro : <em>527</em> ou <em>Muslim 2702</em></span><span>En arabe aussi : <em>الصلاة على وقتها</em></span></div>`;
-const hadNote = () => `<p class="muted" style="font-size:12.5px;line-height:1.55;padding:12px 6px 0">Textes arabes et traduction française collective (projet hadith-api), sans valeur d’édition officielle : en cas de doute, le texte arabe fait foi. Al-Bukhârî et Muslim sont authentiques ; pour les Sunan, le jugement affiché est celui d’Al-Albânî. Numérotation habituelle (Muslim : celle de Fouad ‘Abd al-Bâqî). Le bouton « Explication » apparaît sur les hadiths expliqués par l’Encyclopédie HadeethEnc (explications rédigées et relues par des savants).</p>`;
+const hadNote = () => `<details class="hnote"><summary>À propos des textes et des traductions</summary><p>Textes arabes et traduction française collective (projet hadith-api), sans valeur d’édition officielle : en cas de doute, le texte arabe fait foi. Al-Bukhârî et Muslim sont authentiques ; pour les Sunan, le jugement affiché est celui d’Al-Albânî. Numérotation habituelle (Muslim : celle de Fouad ‘Abd al-Bâqî). Le bouton « Explication » apparaît sur les hadiths expliqués par l’Encyclopédie HadeethEnc (explications rédigées et relues par des savants).</p></details>`;
 async function hadOpenRef(txt) {
   const m = txt.match(/(Al-Bukh[âa]r[îi]|Bukh[âa]r[îi]|Muslim|Abou Daoud|Ab[ûu] D[âa]w[ûu]d|An-Nas[âa][’']?[îi]|Nas[âa][’']?[îi]|Ibn M[âa]jah|At-Tirmidh[îi]|Tirmidh[îi])\s*(?:n°\s*)?(\d{1,5})(?!\s*\/|\d)/i);
   if (!m) return false;
@@ -1360,7 +1469,7 @@ async function viewCar(mode, started) {
     carStop();
     const full = S.carFull !== false;
     view.innerHTML = `<div class="otop"><a class="icon-btn" href="#/adhkar?m=${mode}" aria-label="Retour">${I.back}</a><span style="flex:1"><b style="display:block">Mode voiture</b><small class="muted">Adhkar du ${matin ? 'matin' : 'soir'} en audio, sans toucher l’écran</small></span></div>
-      <div class="carstart" style="--c:${col}"><div class="carico">${matin ? IC.sun : IC.moon}</div>
+      <div class="carstart" style="--c:${col}"><div class="carhero"><div class="carico">${matin ? IC.sun : IC.moon}</div><div class="carroad"><i></i><i></i><i></i></div><b>Les adhkar en roulant</b><small>Mains sur le volant, yeux sur la route : tu écoutes et tu répètes.</small></div>
         <div class="seg" style="grid-template-columns:repeat(2,minmax(0,1fr));--acc:${col}"><button data-m="matin" aria-pressed="${matin}">Matin</button><button data-m="soir" aria-pressed="${!matin}">Soir</button></div>
         <p>Nour récite chaque dhikr à voix haute, autant de fois qu’il faut le dire, puis passe seul au suivant. Répète avec lui.</p>
         <div class="seg" style="grid-template-columns:repeat(2,minmax(0,1fr));--acc:${col}"><button data-f="1" aria-pressed="${full}">Toutes les répétitions</button><button data-f="0" aria-pressed="${!full}">10 au maximum</button></div>
@@ -1559,14 +1668,14 @@ async function viewRoutine(p, q) {
       <div class="week">${week.map((d, i) => { const ts = ids.filter((id) => scheduled(id, d)); const dn = ts.filter((id) => doneOn(id, d)).length; const isSel = dkey(d) === dkey(day); return `<a href="#/routine?j=${i}" class="wd ${isSel ? 'sel' : ''} ${dkey(d) === dkey(now) ? 'now' : ''}" aria-label="${DAYS_L[d.getDay()]} : ${dn} sur ${ts.length}"><span>${DAYS[d.getDay()]}</span><b>${d.getDate()}</b><i style="--p:${ts.length ? dn / ts.length : 0}"></i></a>`; }).join('')}</div>
     </section>
     <div class="rlist">
-      ${todays.length ? todays.map((id) => row(id, day, 'd')).join('') : `<div class="empty">Aucune action prévue ${isToday ? "aujourd'hui" : 'ce jour-là'}.<br>Mieux vaut peu, mais régulièrement.</div>`}
+      ${todays.length ? todays.map((id) => row(id, day, 'd')).join('') : (ids.length ? `<div class="empty">Aucune action prévue ${isToday ? "aujourd'hui" : 'ce jour-là'}.<br>Mieux vaut peu, mais régulièrement.</div>` : `<div class="rstart"><span class="kicker" style="color:#9fe7c4">Pour commencer</span><b>5 actions simples pour démarrer</b><ul><li>Prier à l’heure</li><li>Le dhikr du matin et du soir</li><li>Lire le Coran chaque jour</li><li>Sourate Al-Moulk chaque soir</li><li>Demander pardon 100 fois par jour</li></ul><button class="bigbtn" id="starter2" style="background:var(--green);color:#06130d">${PLUS} Les ajouter</button><small class="muted">Tu peux les modifier ou en choisir d’autres dans le catalogue.</small></div>`)}
       ${monthly.length ? `<h3 class="rh">Ce mois-ci</h3>${monthly.map((id) => row(id, now, 'm')).join('')}` : ''}
       ${other.length ? `<h3 class="rh">Dans l'année et à l'occasion</h3>${other.map((id) => row(id, now, 'o')).join('')}` : ''}
     </div>
     <p class="rquote">« L'action la plus aimée d'Allah est celle qui est faite régulièrement, même si elle est petite. » <span>Al-Bukhârî n° 6464</span></p>
     <div class="rcta">
       <a class="bigbtn" href="#/routine/cat" style="background:var(--green);color:#06130d">${PLUS} Catalogue des bonnes actions</a>
-      ${!ids.length ? '<button class="ghost" id="starter">Commencer avec 5 actions simples</button>' : ''}
+      ${!ids.length ? '<button class="ghost" id="starter" hidden>Commencer avec 5 actions simples</button>' : ''}
     </div>`;
   view.querySelectorAll('.rrow').forEach((r) => {
     const id = +r.dataset.id; const k = r.dataset.k;
@@ -1578,7 +1687,7 @@ async function viewRoutine(p, q) {
       viewRoutine(p, q);
     };
   });
-  const st = $('#starter');
+  const st = $('#starter'); const st2 = $('#starter2'); if (st2 && st) st2.onclick = () => st.click();
   if (st) st.onclick = () => { for (const id of [1, 40, 30, 33, 46]) S.routine[id] = { d: [0, 1, 2, 3, 4, 5, 6], t: Date.now() }; save(); toast('5 actions ajoutées : tu peux les modifier'); viewRoutine(p, q); };
 }
 
@@ -2510,8 +2619,12 @@ async function viewReglages() {
   let est = ''; try { const e = await navigator.storage.estimate(); est = `${(e.usage / 1e9).toFixed(2).replace('.', ',')} Go utilisés sur ${(e.quota / 1e9).toFixed(0)} Go disponibles`; } catch {}
   const masked = S.key ? `${S.key.slice(0, 10)}…${S.key.slice(-4)}` : '';
   $('#view').innerHTML = `<div class="top"><div style="display:flex;align-items:center;gap:10px"><a class="icon-btn" href="#/" aria-label="Retour">${I.back}</a><div style="flex:1"><h1>Réglages</h1><small class="muted">Tout reste sur ton téléphone</small></div></div></div>
+    <section class="rset" id="goalset"><h3>🧭 Mon accueil</h3><p class="muted">L’accueil met en avant ce qui t’est utile maintenant. Tout reste accessible.</p>
+      <div class="seg" style="grid-template-columns:repeat(3,1fr)">${WGOALS.map(([id, t]) => `<button data-sg="${id}" aria-selected="${(S.goal || 'jour') === id}">${t.replace('Je prépare ma omra', 'Je prépare').replace('Je suis en omra', 'En omra').replace('Ma pratique de chaque jour', 'Au quotidien')}</button>`).join('')}</div>
+      <a class="ghost" href="#/bienvenue" style="display:block;text-align:center;margin-top:10px">Revoir la présentation</a></section>
     <section class="rset" id="accset"><h3>♿ Accompagnement</h3><p class="muted">Si tu accompagnes une personne en fauteuil roulant, le guide de la omra, la checklist et le traducteur ajoutent les conseils pratiques (ascenseurs, couloirs, prière assise).</p><label class="trauto" style="margin-top:6px"><input type="checkbox" id="accin" ${S.acc ? 'checked' : ''}> J’accompagne une personne en fauteuil roulant</label></section>
     ${remSection()}
+    <details class="radv" ${S.radvOpen ? 'open' : ''}><summary><b>Options avancées</b><small>Voix naturelle du traducteur, assistant Nour en ligne</small></summary>
     <section class="rset" id="azset"><h3>🎙️ Voix naturelle du traducteur</h3>
       <p class="muted">Avec une clé Microsoft Azure Speech (gratuite jusqu’à 500 000 caractères par mois), le traducteur parle avec de vraies voix d’homme très naturelles : Hamed en arabe, Henri en français, Guy en anglais… Sans clé, il utilise les voix du téléphone.</p>
       ${S.azKey ? `<div class="keyok"><span>✓ Voix naturelle activée (${esc(S.azReg || '')})</span></div><div class="rrow2"><button class="act" id="aztest">Écouter un essai</button><button class="act" id="azdel" style="color:#ff9c7a">Retirer la clé</button></div>`
@@ -2527,6 +2640,7 @@ async function viewReglages() {
         <p class="muted" style="font-size:12.5px">Où la trouver : console Claude, menu « Clés API ». Colle-la ici une seule fois.</p>`}
       <p class="muted" id="kmsg" style="font-size:13px"></p>
     </section>
+    </details>
     <section class="rset">
       <h3>${I.dl} Audio du Coran hors ligne</h3>
       <button class="act" id="recpick" style="margin-top:4px">${I.play}<span style="flex:1;min-width:0"><b style="display:block">${esc(RECITERS[recK()].n)}</b><small class="muted" style="font-weight:500">Changer de récitateur</small></span></button>
@@ -2574,6 +2688,8 @@ async function viewReglages() {
     const dl = $('#azdel'); if (dl) dl.onclick = () => { delete S.azKey; save(); viewReglages().then(() => document.getElementById('azset')?.scrollIntoView({ block: 'center' })); };
   }
 
+  const rdv = $('.radv'); if (rdv) rdv.ontoggle = () => { S.radvOpen = rdv.open; save(); };
+  document.querySelectorAll('[data-sg]').forEach((b) => (b.onclick = () => { S.goal = b.dataset.sg; save(); document.querySelectorAll('[data-sg]').forEach((x) => x.setAttribute('aria-selected', x === b)); toast('Accueil adapté'); }));
   $('#accin').onchange = (e) => { S.acc = e.target.checked; save(); toast(S.acc ? 'Conseils fauteuil activés' : 'Conseils fauteuil désactivés'); };
   $('#recpick').onclick = () => recSheet(() => viewReglages());
   $('#forceupd').onclick = async () => {
@@ -2790,7 +2906,10 @@ async function viewPrieres() {
   view.innerHTML = `<div class="empty" style="padding-top:80px">Recherche de ta position…</div>`;
   const pos = await getPos();
   if (!pos) {
-    view.innerHTML = `<div class="soonpage"><h1>Position nécessaire</h1><p class="muted">Autorise la localisation pour calculer les horaires et la qibla. Tout est calculé sur ton téléphone, sans internet.</p><button class="bigbtn" id="retry">Autoriser la localisation</button></div>`;
+    view.innerHTML = `<section class="phero"><div class="pat"></div><div class="pcomp">${IC.compass.replace(/width="24" height="24"/, 'width="92" height="92"')}</div>
+      <span class="kicker" style="color:#f2d68c">Prières et qibla</span><h1>Horaires exacts, où que tu sois</h1><p>Il me faut ta position une fois. Tout est calculé sur ton téléphone : elle n’est envoyée nulle part.</p></section>
+      <div class="pbens"><div><b>5 prières + lever du soleil</b><small>Méthode adaptée au pays, réglable</small></div><div><b>Direction de la qibla</b><small>Avec la boussole du téléphone</small></div><div><b>Rappels à l’heure</b><small>Si tu les actives dans les réglages</small></div></div>
+      <div style="padding:0 16px"><button class="bigbtn" id="retry">${IC.compass}Autoriser la localisation</button><p class="muted" style="font-size:12.5px;text-align:center">Refusé par erreur ? Réglages du téléphone, puis le navigateur ou Nour, puis Localisation.</p></div>`;
     $('#retry').onclick = () => viewPrieres(); return;
   }
   const method = S.ptm || autoMethod(pos); const hanafi = !!S.hanafi;
