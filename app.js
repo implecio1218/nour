@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '67';
+const APP_V = '69';
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 const save = () => store.set('settings', S);
 if (S.nom === undefined && (S.last || Object.keys(store.get('jours', {})).length || (S.perso && S.perso.length))) { S.nom = 'Hafid'; save(); }
@@ -454,7 +454,7 @@ async function go() {
     location.replace('#/douas/perso'); return;
   }
   const p = h.slice(2).split('?')[0].split('/');
-  document.body.dataset.r = p[0] === 'coran' && p[1] === 'cherche' ? 'qsearch' : p[0] === 'coran' && p[1] ? 'read' : (p[0] || 'home');
+  document.body.dataset.r = p[0] === 'douas' && p[1] === 'perso' ? 'perso' : p[0] === 'coran' && p[1] === 'cherche' ? 'qsearch' : p[0] === 'coran' && p[1] ? 'read' : (p[0] || 'home');
   const q = new URLSearchParams(h.split('?')[1] || '');
   document.body.classList.remove('reading'); if (route.name === 'continu') keepAwake(false);
   D.stop(); if (P.queue) { P.el.pause(); P.queue = null; }
@@ -2965,7 +2965,7 @@ async function viewRoqya(p) {
     R.seanceCur = STEPS; const col = cfg.col || 'var(--teal)';
     const draw = async () => {
       const st = STEPS[i];
-      view.innerHTML = `<div class="otop"><a class="icon-btn" href="#/roqya" aria-label="Fermer">${I.close}</a><div class="oprog" style="grid-template-columns:repeat(${STEPS.length},minmax(0,1fr))">${STEPS.map((_, k) => `<i style="background:${k < i ? col : k === i ? '#f5f1e6' : '#24304d'}"></i>`).join('')}</div><button class="icon-btn" id="rar" aria-label="Afficher l'arabe" style="font:700 22px Quran,serif;${S.ar ? 'background:${col};color:#06201c' : ''}">ع</button></div>
+      view.innerHTML = `<div class="otop"><a class="icon-btn" href="#/roqya" aria-label="Fermer">${I.close}</a><div class="oprog" style="grid-template-columns:repeat(${STEPS.length},minmax(0,1fr))">${STEPS.map((_, k) => `<i style="background:${k < i ? col : k === i ? '#f5f1e6' : '#24304d'}"></i>`).join('')}</div><button class="icon-btn" id="rar" aria-label="Afficher l'arabe" style="font:700 23px system-ui,sans-serif;line-height:1;${S.ar ? `background:${col};color:#06201c` : ''}">ع</button></div>
         <div class="obody"><span class="kicker" style="color:${col}">Étape ${i + 1} sur ${STEPS.length}${st.n > 1 ? ` · ${st.n} fois` : ''}</span><h1 class="otitle">${esc(st.t)}</h1><span class="rcfg">${esc(cfg.t)}</span><p class="rhow">${esc(st.how || '')}</p>${st.link ? `<a class="act" href="${st.link[0]}" style="margin:0 0 10px">${I.play}${esc(st.link[1])}</a>` : ''}
           ${await roqItemHtml(st)}${(st.srcs || []).length ? `<details class="rsrc"><summary>La preuve</summary>${st.srcs.map(srcBlock).join('')}</details>` : ''}</div>
         <div class="odock"><button class="oback" id="oback" ${i ? '' : 'disabled'} aria-label="Étape précédente">${I.back}</button><button class="onext" id="onext" style="--c:${col}">${st.end ? 'Terminer la séance' : 'Fait, étape suivante'}<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></button></div>`;
@@ -3050,6 +3050,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeSheet(); closeNour(); } });
 document.body.insertAdjacentHTML('beforeend', `<button id="nourfab" aria-label="Ouvrir l'assistant Nour">${NOUR_ICON(28)}</button><section id="nour" hidden role="dialog" aria-label="Assistant Nour"></section>`);
 $('#nourfab').onclick = () => openNour();
+{ let ly = 0, tk = null; addEventListener('scroll', () => { const y = scrollY; const f = document.getElementById('nourfab'); if (!f) return; if (y > ly + 6 && y > 120) f.classList.add('fhide'); else if (y < ly - 6 || y < 120) f.classList.remove('fhide'); ly = y; }, { passive: true }); }
 window.__t = { nourAnswer, hisn: () => HISN, P };
 applyShow();
 go();
