@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '75';
+const APP_V = '76';
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 const save = () => store.set('settings', S);
 if (S.acc === undefined) { S.acc = S.nom === 'Hafid'; save(); }
@@ -2882,13 +2882,24 @@ const NAV = { pos: null, head: null, watch: null, ori: null };
 /* ---------- Relief 3D : inclinaison du téléphone + appui ---------- */
 (() => {
   const RM = matchMedia('(prefers-reduced-motion: reduce)');
-  const root = document.documentElement; let tx = 0, ty = 0, gx = 0, gy = 0, raf = 0, on = false, b0 = null;
-  const tick = () => { tx += (gx - tx) * 0.12; ty += (gy - ty) * 0.12; root.style.setProperty('--tx', tx.toFixed(3)); root.style.setProperty('--ty', ty.toFixed(3)); raf = Math.abs(gx - tx) + Math.abs(gy - ty) > 0.002 ? requestAnimationFrame(tick) : 0; };
+  const root = document.documentElement; let tx = 0, ty = 0, gx = 0, gy = 0, on = false, b0 = null, lastOri = 0;
+  // boucle : suit le téléphone ; sans capteur (ou téléphone immobile), l'accueil « respire » doucement pour montrer la profondeur
+  const loop = (t) => {
+    if (!RM.matches && document.body.dataset.r === 'home') {
+      let x = gx, y = gy;
+      if (Date.now() - lastOri > 1500) { x = Math.sin(t / 2600) * 0.55; y = Math.cos(t / 3400) * 0.4; }
+      tx += (x - tx) * 0.08; ty += (y - ty) * 0.08;
+      root.style.setProperty('--tx', tx.toFixed(3)); root.style.setProperty('--ty', ty.toFixed(3));
+    }
+    requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
   const ori = (e) => {
-    if (RM.matches || e.beta == null) return; if (b0 == null) b0 = e.beta;
-    b0 += (e.beta - b0) * 0.01; // la position de repos suit lentement la main
-    gx = Math.max(-1, Math.min(1, (e.gamma || 0) / 25)); gy = Math.max(-1, Math.min(1, (e.beta - b0) / 25));
-    if (!raf) raf = requestAnimationFrame(tick);
+    if (e.beta == null) return; if (b0 == null) b0 = e.beta;
+    b0 += (e.beta - b0) * 0.008;
+    const nx = Math.max(-1, Math.min(1, (e.gamma || 0) / 18)), ny = Math.max(-1, Math.min(1, (e.beta - b0) / 18));
+    if (Math.abs(nx - gx) + Math.abs(ny - gy) > 0.01) lastOri = Date.now();
+    gx = nx; gy = ny;
   };
   const start = () => { if (on) return; on = true; window.addEventListener('deviceorientation', ori); };
   if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) {
@@ -2896,7 +2907,13 @@ const NAV = { pos: null, head: null, watch: null, ori: null };
     document.addEventListener('click', ask, true);
   } else if (typeof DeviceOrientationEvent !== 'undefined') start();
   const PRESS = '.t3,.srow,.act,.tile,.sec,.ncard,.learnc,.cta,.daynext,.dchip,.kbtaps button,.kbbtn,.hgear,.btn3d';
-  document.addEventListener('pointerdown', (e) => { if (e.target.closest && e.target.closest(PRESS)) { try { navigator.vibrate && navigator.vibrate(8); } catch {} } }, { passive: true });
+  const TILT = '.t3,.dayc,.cta,.daynext,.learnc,.ncard';
+  // au doigt : la carte penche vers l'endroit où on appuie
+  const tilt = (e) => { const c = e.target.closest && e.target.closest(TILT); if (!c || RM.matches) return; const r = c.getBoundingClientRect(); c.style.setProperty('--px', (((e.clientX - r.left) / r.width) * 2 - 1).toFixed(2)); c.style.setProperty('--py', (((e.clientY - r.top) / r.height) * 2 - 1).toFixed(2)); c.classList.add('tilting'); };
+  const untilt = (e) => { document.querySelectorAll('.tilting').forEach((c) => { c.classList.remove('tilting'); c.style.removeProperty('--px'); c.style.removeProperty('--py'); }); };
+  document.addEventListener('pointerdown', (e) => { if (e.target.closest && e.target.closest(PRESS)) { try { navigator.vibrate && navigator.vibrate(8); } catch {} } tilt(e); }, { passive: true });
+  document.addEventListener('pointermove', (e) => { if (e.buttons || e.pointerType === 'touch') { if (document.querySelector('.tilting')) tilt(e); } }, { passive: true });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) => document.addEventListener(ev, untilt, { passive: true }));
 })();
 /* ---------- Compteur automatique tawaf / sa'i (boussole, sans GPS ni Bluetooth) ---------- */
 // Tawaf : la Kaaba à gauche, on tourne dans le sens inverse des aiguilles d'une montre ; un tour complet = le cap a tourné de 360°.
