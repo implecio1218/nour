@@ -6,7 +6,7 @@ const store = {
   set(k, v) { try { localStorage.setItem('nour.' + k, JSON.stringify(v)); } catch {} },
 };
 
-const IC = {"sun": "<svg aria-hidden=\"true\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><circle cx=\"12\" cy=\"12\" r=\"4.2\"/><path d=\"M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6\"/></svg>", "moon": "<svg aria-hidden=\"true\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z\"/></svg>", "beads": "<svg aria-hidden=\"true\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><circle cx=\"12\" cy=\"4.5\" r=\"1.8\"/><circle cx=\"17.3\" cy=\"6.7\" r=\"1.8\"/><circle cx=\"19.5\" cy=\"12\" r=\"1.8\"/><circle cx=\"17.3\" cy=\"17.3\" r=\"1.8\"/><circle cx=\"6.7\" cy=\"6.7\" r=\"1.8\"/><circle cx=\"4.5\" cy=\"12\" r=\"1.8\"/><circle cx=\"6.7\" cy=\"17.3\" r=\"1.8\"/><path d=\"M12 19.5v2.5\"/></svg>", "compass": "<svg aria-hidden=\"true\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 6.5l2.6 5.5h-5.2z\" fill=\"currentColor\"/><path d=\"M12 17.5l-2.6-5.5h5.2z\" opacity=\".4\"/></svg>", "quran": "<svg aria-hidden=\"true\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 6.5C10 5 7 4.5 4 5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5zM12 6.5V19\"/></svg>", "hands": "<svg aria-hidden=\"true\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M10.5 21H6.8L3 16.5V9.5a1.5 1.5 0 0 1 3 0V14\"/><path d=\"M6 14l2.8-4.6a1.6 1.6 0 0 1 2.7 1.7L10.5 13v8\"/><path d=\"M13.5 21h3.7l3.8-4.5V9.5a1.5 1.5 0 0 0-3 0V14\"/><path d=\"M18 14l-2.8-4.6a1.6 1.6 0 0 0-2.7 1.7l1 1.9v8\"/></svg>", "sprout": "<svg aria-hidden=\"true\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 21v-9\"/><path d=\"M12 12c0-4 3-7 8-7 0 4-3 7-8 7z\"/><path d=\"M12 14c0-3-2.5-5.5-7-5.5 0 3 2.5 5.5 7 5.5z\"/></svg>"};
+const IC = {"bell": "<svg aria-hidden=\"true\" width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z\"/><path d=\"M10 20.5a2 2 0 0 0 4 0\"/></svg>", "sun": "<svg aria-hidden=\"true\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><circle cx=\"12\" cy=\"12\" r=\"4.2\"/><path d=\"M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6\"/></svg>", "moon": "<svg aria-hidden=\"true\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z\"/></svg>", "beads": "<svg aria-hidden=\"true\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><circle cx=\"12\" cy=\"4.5\" r=\"1.8\"/><circle cx=\"17.3\" cy=\"6.7\" r=\"1.8\"/><circle cx=\"19.5\" cy=\"12\" r=\"1.8\"/><circle cx=\"17.3\" cy=\"17.3\" r=\"1.8\"/><circle cx=\"6.7\" cy=\"6.7\" r=\"1.8\"/><circle cx=\"4.5\" cy=\"12\" r=\"1.8\"/><circle cx=\"6.7\" cy=\"17.3\" r=\"1.8\"/><path d=\"M12 19.5v2.5\"/></svg>", "compass": "<svg aria-hidden=\"true\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 6.5l2.6 5.5h-5.2z\" fill=\"currentColor\"/><path d=\"M12 17.5l-2.6-5.5h5.2z\" opacity=\".4\"/></svg>", "quran": "<svg aria-hidden=\"true\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 6.5C10 5 7 4.5 4 5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5zM12 6.5V19\"/></svg>", "hands": "<svg aria-hidden=\"true\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M10.5 21H6.8L3 16.5V9.5a1.5 1.5 0 0 1 3 0V14\"/><path d=\"M6 14l2.8-4.6a1.6 1.6 0 0 1 2.7 1.7L10.5 13v8\"/><path d=\"M13.5 21h3.7l3.8-4.5V9.5a1.5 1.5 0 0 0-3 0V14\"/><path d=\"M18 14l-2.8-4.6a1.6 1.6 0 0 0-2.7 1.7l1 1.9v8\"/></svg>", "sprout": "<svg aria-hidden=\"true\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 21v-9\"/><path d=\"M12 12c0-4 3-7 8-7 0 4-3 7-8 7z\"/><path d=\"M12 14c0-3-2.5-5.5-7-5.5 0 3 2.5 5.5 7 5.5z\"/></svg>"};
 const I = {
   book: '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5C10 5 7 4.5 4 5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5zM12 6.5V19"/></svg>',
   target: '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/></svg>',
@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '34';
+const APP_V = '35';
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 const save = () => store.set('settings', S);
 function applySize() {
@@ -241,7 +241,8 @@ async function go() {
   else if (p[0] === 'apprendre') { route = { name: 'apprendre' }; await viewApprendre(); }
   else if (p[0] === 'noms') { route = { name: 'noms' }; await viewNoms(p[1] ? +p[1] : null); window.scrollTo(0, 0); }
   else if (p[0] === 'nawawi') { route = { name: 'nawawi' }; await viewNawawi(p[1] ? +p[1] : null); window.scrollTo(0, 0); }
-  else if (p[0] === 'reglages') { route = { name: 'reglages' }; await viewReglages(); }
+  else if (p[0] === 'acte') { history.replaceState(null, '', '#/'); route = { name: 'home' }; await viewHome(); await deeds(); if (DEEDS.byId.get(+p[1])) deedSheet(+p[1]); }
+  else if (p[0] === 'reglages') { route = { name: 'reglages' }; await viewReglages(); if (q.get('r')) $('#remset')?.scrollIntoView({ block: 'center' }); }
   else if (p[0] === 'prieres') { route = { name: 'prieres' }; await viewPrieres(); }
   else if (p[0] === 'routine') { route = { name: 'routine' }; await viewRoutine(p, q); }
   else if (!p[0]) { route = { name: 'home' }; await viewHome(); }
@@ -287,7 +288,7 @@ async function viewHome() {
       <a class="t3" href="#/apprendre" style="--c:#c98cff"><span class="t3i">${I.book}</span><b>Apprendre</b><small>Noms, hadiths</small></a>
     </div>
     <div id="homex" class="homex"></div>`;
-  homeExtras(); homePrayer(); homeDay();
+  homeExtras(); homePrayer(); homeDay(); homeRem();
   $('#askbar').onclick = () => openNour();
   homeInstall();
 }
@@ -1410,12 +1411,83 @@ function homeInstall() {
   document.getElementById('instx').onclick = () => { store.set('noinstall', 1); homeInstall(); };
 }
 async function audioCount() { return (await audioIndex()).total; }
+/* ---------- rappels (notifications) ---------- */
+const PUSH_URL = 'https://nour-push.h-bilal.workers.dev';
+const VAPID_PUB = 'BAFSxgkIJn5IS7DGF0XehhOAzEpyENY5mp0aCvLwO5cS4z-1J0NBMEavUTnRiIz_iHAfeUaX4_4beYOPY2YeQ30';
+const remPrefs = () => ({ matin: true, soir: true, coran: '20:30', conseil: '12:30', ...(S.rem || {}) });
+const pushOK = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+function pushId() { let id = store.get('pushid', null); if (!id) { id = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join(''); store.set('pushid', id); } return id; }
+function b64uBytes(s) { const b = atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)); return Uint8Array.from(b, (c) => c.charCodeAt(0)); }
+async function pushSync(opts = {}) {
+  const R = remPrefs(); if (!R.on || !pushOK() || Notification.permission !== 'granted') return false;
+  const day = new Date().toDateString(); const pos = store.get('pos', null);
+  const sig = JSON.stringify([R, pos && [pos.lat.toFixed(1), pos.lng.toFixed(1)], S.ptm, !!S.hanafi, day]);
+  if (!opts.force && store.get('pushsig', '') === sig) return true;
+  const reg = await navigator.serviceWorker.ready;
+  let sub = await reg.pushManager.getSubscription();
+  if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uBytes(VAPID_PUB) });
+  const id = pushId();
+  try { const c = await caches.open('nour-push-cfg'); await c.put('/push-cfg', new Response(JSON.stringify({ id, base: PUSH_URL }), { headers: { 'content-type': 'application/json' } })); } catch {}
+  const body = { id, sub: sub.toJSON(), tz: Intl.DateTimeFormat().resolvedOptions().timeZone, method: pos ? S.ptm || autoMethod(pos) : S.ptm || 'mwl', hanafi: !!S.hanafi,
+    prefs: { matin: !!R.matin, soir: !!R.soir, coran: R.coranOn === false ? '' : R.coran, conseil: R.conseilOn === false ? '' : R.conseil } };
+  if (pos) { body.lat = pos.lat; body.lng = pos.lng; }
+  const r = await fetch(PUSH_URL + '/subscribe', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  if (!r.ok) throw new Error('serveur ' + r.status);
+  store.set('pushsig', sig); return true;
+}
+async function pushOff() {
+  S.rem = { ...remPrefs(), on: false }; save(); store.set('pushsig', '');
+  try { const reg = await navigator.serviceWorker.ready; const sub = await reg.pushManager.getSubscription(); if (sub) await sub.unsubscribe(); } catch {}
+  try { await fetch(PUSH_URL + '/unsubscribe', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: pushId() }) }); } catch {}
+}
+function remSection() {
+  if (!pushOK()) return `<section class="rset"><h3>${IC.bell} Rappels</h3><p class="muted">Ce navigateur ne permet pas les rappels. Installe Nour depuis Chrome (menu ⋮, « Installer l’application ») puis reviens ici.</p></section>`;
+  const R = remPrefs(); const den = Notification.permission === 'denied';
+  const row = (k, t, sub, time) => `<div class="remrow"><label class="remsw"><input type="checkbox" data-rk="${k}" ${(time ? R[k + 'On'] !== false : R[k]) ? 'checked' : ''}><i></i></label><span class="remt"><b>${t}</b><small class="muted">${sub}</small></span>${time ? `<input type="time" class="remtime" data-rt="${k}" value="${R[k]}">` : ''}</div>`;
+  return `<section class="rset" id="remset"><h3>${IC.bell} Rappels</h3>
+    ${R.on && Notification.permission === 'granted' ? `<div class="keyok"><span>✓ Rappels activés</span></div>
+      ${row('matin', 'Adhkar du matin', '15 min après Fajr, selon l’endroit où tu es')}
+      ${row('soir', 'Adhkar du soir', '15 min après le ‘Asr')}
+      ${row('coran', 'Ma part de Coran', 'À l’heure de ton choix', true)}
+      ${row('conseil', 'Une bonne action du jour', 'Une action sourcée pour gagner des hassanates', true)}
+      <div class="rrow2"><button class="act" id="remtest">Envoyer un essai</button><button class="act" id="remoff" style="color:#ff9c7a">Désactiver</button></div>`
+    : `<p class="muted">Un rappel discret pour les adhkar du matin et du soir (calés sur les heures de prière du lieu où tu es), ta part de Coran et une bonne action sourcée chaque jour.</p>
+      ${den ? `<p class="muted" style="color:#ff9c7a">Les notifications sont bloquées pour Nour. Ouvre les réglages du téléphone : Applis, Nour, Notifications, puis autorise-les.</p>` : `<button class="act primary" id="remon" style="background:var(--gold);color:#14120c">${CHECK} Activer les rappels</button>`}`}
+    <p class="muted" id="remmsg" style="font-size:13px"></p></section>`;
+}
+function remBind() {
+  const m = (t, ok) => { const e = $('#remmsg'); if (e) { e.textContent = t; e.style.color = ok ? 'var(--green)' : ok === false ? '#ff9c7a' : ''; } };
+  const on = $('#remon'); if (on) on.onclick = async () => {
+    on.disabled = true; m('Autorise les notifications quand le téléphone te le demande…');
+    try {
+      if (!store.get('pos', null)) await getPos();
+      const perm = await Notification.requestPermission(); if (perm !== 'granted') { m('Sans ton autorisation, Nour ne peut pas t’envoyer de rappels.', false); on.disabled = false; return; }
+      S.rem = { ...remPrefs(), on: true }; save(); await pushSync({ force: true });
+      await fetch(PUSH_URL + '/test', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: pushId() }) });
+      await viewReglages(); toast('Rappels activés'); document.getElementById('remset')?.scrollIntoView({ block: 'center' });
+    } catch (e) { m('Impossible d’activer : ' + (e.message || e) + '. Vérifie la connexion et réessaie.', false); on.disabled = false; }
+  };
+  const save2 = async () => { try { await pushSync({ force: true }); m('Enregistré', true); } catch { m('Pas de réseau : ce sera enregistré à la prochaine ouverture.', false); store.set('pushsig', ''); } };
+  document.querySelectorAll('[data-rk]').forEach((c) => (c.onchange = () => { const k = c.dataset.rk; const R = remPrefs(); if (k === 'conseil' || k === 'coran') R[k + 'On'] = c.checked; else R[k] = c.checked; S.rem = R; save(); save2(); }));
+  document.querySelectorAll('[data-rt]').forEach((c) => (c.onchange = () => { if (!c.value) return; S.rem = { ...remPrefs(), [c.dataset.rt]: c.value }; save(); save2(); }));
+  const t = $('#remtest'); if (t) t.onclick = async () => { t.disabled = true; try { await pushSync({ force: true }); const r = await (await fetch(PUSH_URL + '/test', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: pushId() }) })).json(); m(r.ok ? 'Essai envoyé : la notification arrive dans quelques secondes.' : 'Le serveur n’a pas pu joindre ton téléphone. Touche Désactiver puis Activer.', !!r.ok); } catch { m('Pas de réseau pour l’instant.', false); } t.disabled = false; };
+  const off = $('#remoff'); if (off) off.onclick = async () => { await pushOff(); await viewReglages(); toast('Rappels désactivés'); };
+}
+
+function homeRem() {
+  const el = $('#hinstall'); if (!el || !pushOK() || remPrefs().on || store.get('remno', 0) > Date.now() || Notification.permission === 'denied') return;
+  const box = document.createElement('div'); box.className = 'remcta';
+  box.innerHTML = `<a href="#/reglages?r=1" class="remcl"><span class="remi">${IC.bell}</span><span style="flex:1;min-width:0"><b>Active tes rappels</b><small>Adhkar matin et soir, ta part de Coran, une bonne action par jour</small></span></a><button class="remx" aria-label="Plus tard">×</button>`;
+  box.querySelector('.remx').onclick = () => { store.set('remno', Date.now() + 7 * 864e5); box.remove(); };
+  el.after(box);
+}
 async function viewReglages() {
   const ss = await surahs(); const totalV = ss.reduce((a, x) => a + x.v, 0);
   const have = await audioCount(); const tafN = await tafCount();
   let est = ''; try { const e = await navigator.storage.estimate(); est = `${(e.usage / 1e9).toFixed(2).replace('.', ',')} Go utilisés sur ${(e.quota / 1e9).toFixed(0)} Go disponibles`; } catch {}
   const masked = S.key ? `${S.key.slice(0, 10)}…${S.key.slice(-4)}` : '';
   $('#view').innerHTML = `<div class="top"><div style="display:flex;align-items:center;gap:10px"><a class="icon-btn" href="#/" aria-label="Retour">${I.back}</a><div style="flex:1"><h1>Réglages</h1><small class="muted">Tout reste sur ton téléphone</small></div></div></div>
+    ${remSection()}
     <section class="rset">
       <h3>${NOUR_ICON(20)} Assistant en ligne</h3>
       <p class="muted">Avec ta clé, Nour explique en plus la réponse avec ses propres mots, en citant les textes de l'appli. Sans clé ou sans réseau, il répond hors ligne. Coût indicatif : 1 à 2 centimes par question.</p>
@@ -1461,6 +1533,7 @@ async function viewReglages() {
   const ks = $('#ksave'); if (ks) ks.onclick = () => { const v = $('#kin').value.trim(); if (!/^sk-ant-/.test(v)) { msg('Ce n’est pas une clé Claude : elle commence par sk-ant-', false); return; } S.key = v; save(); viewReglages().then(() => $('#ktest').click()); };
   const kt = $('#ktest'); if (kt) kt.onclick = async () => { kt.disabled = true; msg('Test en cours…'); try { const r = await callClaude('Réponds par un seul mot.', 'Dis : salam', 10); msg(`Clé valide, Nour est en ligne (${r}).`, true); } catch (e) { msg(e.message, false); } kt.disabled = false; };
   const kd = $('#kdel'); if (kd) kd.onclick = () => { if (kd.dataset.ok) { delete S.key; save(); viewReglages(); toast('Clé supprimée'); } else { kd.dataset.ok = 1; kd.textContent = 'Touche encore pour confirmer'; } };
+  remBind();
   $('#recpick').onclick = () => recSheet(() => viewReglages());
   $('#forceupd').onclick = async () => { toast('Recherche…'); try { const r = await navigator.serviceWorker.getRegistration(); await r?.update(); } catch {} setTimeout(() => location.reload(), 1200); };
   $('#tdl').onclick = async (e) => { const b = e.currentTarget; b.disabled = true; await tafDownload(b); if (route.name === 'reglages') viewReglages(); };
@@ -1928,4 +2001,5 @@ $('#nourfab').onclick = () => openNour();
 window.__t = { nourAnswer, hisn: () => HISN, P };
 applyShow();
 go();
+setTimeout(() => pushSync().catch(() => {}), 4000);
 (window.requestIdleCallback || ((f) => setTimeout(f, 600)))(() => { surahs().then(pagesData).catch(() => {}); hisn().catch(() => {}); deeds().catch(() => {}); setTimeout(() => audioIndex(), 1500); });
