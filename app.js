@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '40';
+const APP_V = '41';
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 const save = () => store.set('settings', S);
 function applySize() {
@@ -736,7 +736,7 @@ function hadCard(d, i, rx) {
   return `<article class="hcard" data-b="${d.b}" data-i="${i}"><div class="htop"><span class="kicker">${esc(HSHORT[d.b])} · ${n ? 'n° ' + hNum(n) : 'Introduction'}</span>${grade ? `<span class="hgrade ${hGradeCls(grade)}">${esc(grade)}</span>` : ''}</div>
     <small class="hsec">${esc(d.s[sec] || '')}</small>
     ${fr ? `<p class="hfr">${mark(fr, true)}</p>${rx && fr.length > 700 ? '<button class="hall" data-h="all">Lire le hadith en entier</button>' : ''}<details class="har"><summary>Texte arabe</summary><p lang="ar">${mark(ar)}</p></details>` : `<p class="hfr" lang="ar" dir="rtl" style="font-family:Quran,serif;font-size:21px;line-height:1.9">${mark(ar)}</p><small class="muted">Pas de traduction française disponible pour ce recueil.</small>`}
-    <div class="dfoot"><span class="dref">${esc(HSHORT[d.b])} n° ${hNum(n)}</span><button class="hexp" data-h="exp" aria-label="Expliquer avec Nour">${NOUR_ICON(16)}Expliquer</button><button class="dfav" data-h="copy" aria-label="Copier">⧉</button><button class="dfav ${fav ? 'on' : ''}" data-h="fav" aria-label="Favori">${fav ? STAR : STARO}</button></div></article>`;
+    <div class="dfoot"><span class="dref">${esc(HSHORT[d.b])} n° ${hNum(n)}</span>${HEM && HEM[`${d.b}:${Math.floor(n)}`] ? `<button class="hexp" data-h="exp" aria-label="Explication des savants">${I.book}Explication</button>` : ''}<button class="dfav" data-h="copy" aria-label="Copier">⧉</button><button class="dfav ${fav ? 'on' : ''}" data-h="fav" aria-label="Favori">${fav ? STAR : STARO}</button></div></article>`;
 }
 function hadBind(root) {
   root.onclick = async (e) => {
@@ -784,7 +784,7 @@ async function hadDownload(btn, list) {
   return true;
 }
 async function viewHadiths(p, q) {
-  const meta = await hadMeta(); const have = await hadHave(); const view = $('#view');
+  const meta = await hadMeta(); const have = await hadHave(); const view = $('#view'); await heMap();
   const top = (title, sub, back) => `<div class="top"><div style="display:flex;align-items:center;gap:10px"><a class="icon-btn" href="${back}" aria-label="Retour">${I.back}</a><div style="flex:1;min-width:0"><h1>${esc(title)}</h1>${sub ? `<small class="muted">${esc(sub)}</small>` : ''}</div></div>
     <form id="hsf" class="search" role="search">${I.search}<input id="hq" type="search" enterkeyhint="search" placeholder="Mots ou phrase : intention, « sourire », 527…" value="${esc(q || '')}" autocomplete="off" aria-label="Chercher dans les hadiths"></form></div>`;
   const bindSearch = () => { $('#hsf').onsubmit = (e) => { e.preventDefault(); const v = $('#hq').value.trim(); if (v) location.hash = `#/hadiths?q=${encodeURIComponent(v)}`; }; };
@@ -812,8 +812,10 @@ async function viewHadiths(p, q) {
     view.innerHTML = top('Recueils de hadiths', `${meta.filter((m) => have.has(m.b)).reduce((t, m) => t + m.n, 0).toLocaleString('fr-FR')} hadiths hors ligne`, '#/apprendre') + `<div class="list">
       ${(S.hfav || []).length ? `<a class="hbook fav" href="#/hadiths/fav"><span class="hbi">${STAR}</span><span style="flex:1"><b>Mes hadiths favoris</b><small class="muted">${S.hfav.length} hadith${S.hfav.length > 1 ? 's' : ''}</small></span></a>` : ''}
       ${meta.map((m) => `<a class="hbook ${have.has(m.b) ? '' : 'off'}" href="#/hadiths/${m.b}"><span class="hbi">${esc(HSHORT[m.b].replace(/^(Al-|An-|At-)/, '').slice(0, 2))}</span><span style="flex:1;min-width:0"><b>${esc(m.t)}</b><small class="muted">${m.n.toLocaleString('fr-FR')} hadiths${m.fr ? '' : ' · arabe seulement'}${have.has(m.b) ? '' : ' · non téléchargé'}</small></span>${I.back.replace('<svg', '<svg style="transform:scaleX(-1)"')}</a>`).join('')}
+      ${!store.get('heAll', 0) ? `<button class="act" id="hedl">${I.dl}<span>Télécharger les explications des savants (≈ 1 800 hadiths, hors ligne)</span></button>` : ''}
       ${miss.length ? `<button class="act" id="hdlmiss">${I.dl}<span>Télécharger les ${miss.length} recueils manquants</span></button>` : ''}
       ${hadTips()}${hadNote()}</div>`;
+    const hd = $('#hedl'); if (hd) hd.onclick = async (e) => { const bt = e.currentTarget; bt.disabled = true; await heDownloadAll(bt); toast('Explications disponibles hors ligne'); viewHadiths(p, q); };
     bindSearch(); const dm = $('#hdlmiss'); if (dm) dm.onclick = async (e) => { e.currentTarget.disabled = true; if (await hadDownload(e.currentTarget, miss.map((m) => m.b))) viewHadiths(p, q); };
     return;
   }
@@ -837,12 +839,12 @@ async function viewHadiths(p, q) {
   mb.onclick = more; res.after(mb); more();
 }
 const hadTips = () => `<div class="htips"><b>Pour chercher</b><span>Un ou plusieurs mots : <em>prière nuit</em> (les hadiths qui contiennent les deux)</span><span>Une phrase exacte entre guillemets : <em>"le sourire"</em></span><span>Un numéro : <em>527</em> ou <em>Muslim 2702</em></span><span>En arabe aussi : <em>الصلاة على وقتها</em></span></div>`;
-const hadNote = () => `<p class="muted" style="font-size:12.5px;line-height:1.55;padding:12px 6px 0">Textes arabes et traduction française collective (projet hadith-api), sans valeur d’édition officielle : en cas de doute, le texte arabe fait foi. Al-Bukhârî et Muslim sont authentiques ; pour les Sunan, le jugement affiché est celui d’Al-Albânî. Numérotation habituelle (Muslim : celle de Fouad ‘Abd al-Bâqî).</p>`;
+const hadNote = () => `<p class="muted" style="font-size:12.5px;line-height:1.55;padding:12px 6px 0">Textes arabes et traduction française collective (projet hadith-api), sans valeur d’édition officielle : en cas de doute, le texte arabe fait foi. Al-Bukhârî et Muslim sont authentiques ; pour les Sunan, le jugement affiché est celui d’Al-Albânî. Numérotation habituelle (Muslim : celle de Fouad ‘Abd al-Bâqî). Le bouton « Explication » apparaît sur les hadiths expliqués par l’Encyclopédie HadeethEnc (explications rédigées et relues par des savants).</p>`;
 async function hadOpenRef(txt) {
   const m = txt.match(/(Al-Bukh[âa]r[îi]|Bukh[âa]r[îi]|Muslim|Abou Daoud|Ab[ûu] D[âa]w[ûu]d|An-Nas[âa][’']?[îi]|Nas[âa][’']?[îi]|Ibn M[âa]jah|At-Tirmidh[îi]|Tirmidh[îi])\s*(?:n°\s*)?(\d{1,5})(?!\s*\/|\d)/i);
   if (!m) return false;
   const k = norm(m[1]); const b = k.includes('bukh') ? 'bukhari' : k.includes('muslim') ? 'muslim' : k.includes('daoud') || k.includes('dawud') ? 'abudawud' : k.includes('nas') ? 'nasai' : k.includes('majah') ? 'ibnmajah' : 'tirmidhi';
-  const d = await hadBook(b); if (!d) { toast('Télécharge les recueils dans Apprendre › Hadiths pour lire la source'); return true; }
+  const d = await hadBook(b); await heMap(); if (!d) { toast('Télécharge les recueils dans Apprendre › Hadiths pour lire la source'); return true; }
   const i = d.h.findIndex((x) => Math.floor(x[0]) === +m[2]); if (i < 0) return false;
   sheet(`<div id="hsh">${hadCard(d, i)}</div>`, (pn) => hadBind(pn.querySelector('#hsh'))); return true;
 }
@@ -1602,7 +1604,7 @@ async function askNour() {
   const nq2 = norm2(q); const note = NOTES.find(([a, b]) => a.test(nq2) && b.test(nq2));
   if (note) { r.guide = r.guide || ' '; if (note[4]) { r.duas = []; r.deeds = []; } }
   const wantH = /hadith|hadis|proph[eè]te|messager|sunna/i.test(q) || !r.duas.length;
-  const hf = wantH ? await hadFind(q, /hadith|hadis/i.test(q) ? 4 : 2) : null;
+  const hf = wantH ? await hadFind(q, /hadith|hadis/i.test(q) ? 4 : 2) : null; if (hf) await heMap();
   r.had = hf && hf.hits.length ? hf : null;
   if (r.had && /hadith|hadis/i.test(q) && !r.duas.length) { r.deeds = r.deeds.slice(0, 1); }
   const online = S.key && navigator.onLine;
@@ -1640,28 +1642,42 @@ async function hadFind(q, limit = 4) {
 }
 const hadRefTxt = (d, i) => `${HSHORT[d.b]} n° ${hNum(d.h[i][0])}`;
 const hadExcerpt = (d, i) => { const x = d.h[i]; const g = x[4] || (['bukhari', 'muslim'].includes(d.b) ? 'Authentique' : ''); return `Hadith — ${hadRefTxt(d, i)}${g ? ` (${g})` : ''}, livre « ${d.s[x[1]]} » : ${(x[3] || x[2]).slice(0, 1500)}`; };
-const AI_SYS_H = `Tu es Nour, l'assistant d'une application musulmane sunnite francophone. On te demande d'expliquer un hadith dont le texte t'est fourni avec sa référence et son degré d'authenticité.
-Règles absolues :
-1. Tu pars du texte fourni. Tu expliques son sens apparent, le contexte s'il figure dans le texte, et les enseignements qui en découlent directement.
-2. Tu peux mentionner l'explication d'un grand commentateur reconnu (Ibn Hajar dans Fath al-Bârî, An-Nawawî dans son commentaire de Muslim, Ibn Rajab, Ibn ‘Uthaymîn) UNIQUEMENT si tu es certain qu'elle vient de lui ; dans le moindre doute, tu ne cites aucun savant et tu présentes seulement le sens apparent du texte.
-3. Tu n'inventes jamais un hadith, un verset, une référence, une récompense ou un avis. Tu ne cites aucun autre hadith que celui fourni, sauf s'il est dans les extraits.
-4. Si le hadith est jugé faible, tu le dis clairement au début et tu n'en tires pas de règle.
-5. Aucun avis juridique personnel (licite, illicite, obligatoire…) : pour un cas concret, tu renvoies vers un savant de confiance.
-6. Français simple et chaleureux. Plan court : « Le sens », « Les leçons » (2 à 4 points), « À retenir » (une phrase). 220 mots au maximum.`;
+const HE_CACHE = 'nour-hadeeth-v1'; let HEM = null;
+async function heMap() {
+  if (HEM) return HEM;
+  try { const c = await caches.open(HE_CACHE); const r = await c.match('/hemap'); if (r) HEM = await r.json(); } catch {}
+  if (!HEM || !store.get('hemapT', 0) || Date.now() - store.get('hemapT', 0) > 7 * 864e5) {
+    try { const r = await fetch(PUSH_URL + '/hemap'); if (r.ok) { const t = await r.text(); HEM = JSON.parse(t); store.set('hemapT', Date.now()); try { const c = await caches.open(HE_CACHE); await c.put('/hemap', new Response(t)); } catch {} } } catch {}
+  }
+  return HEM || {};
+}
+async function heGet(id, net = true) {
+  try { const c = await caches.open(HE_CACHE); const r = await c.match(`/he/${id}`); if (r) return await r.json(); } catch {}
+  if (!net) return null;
+  const r = await fetch(`https://hadeethenc.com/api/v1/hadeeths/one/?language=fr&id=${id}`); if (!r.ok) throw new Error(r.status);
+  const j = await r.json(); const keep = { id: j.id, title: j.title, hadeeth: j.hadeeth, attribution: j.attribution, grade: j.grade, explanation: j.explanation, hints: j.hints || [] };
+  try { const c = await caches.open(HE_CACHE); await c.put(`/he/${id}`, new Response(JSON.stringify(keep))); } catch {}
+  return keep;
+}
 async function nourHadith(b, n) {
-  const d = await hadBook(b); if (!d) return; const i = d.h.findIndex((x) => String(x[0]) === String(n)); if (i < 0) return;
-  closeSheet(); openNour();
-  NOUR_LOG.push(`<div class="nme">Explique-moi ce hadith : ${esc(hadRefTxt(d, i))}</div>`);
-  NOUR_LOG.push(`<div class="nans"><div class="nhad">${hadCard(d, i)}</div></div>`);
-  if (!(S.key && navigator.onLine)) { NOUR_LOG.push(`<div class="nwarn">Pour l’explication, Nour a besoin de ta clé (Réglages) et d’internet. Le texte du hadith reste affiché ci-dessus.</div>`); drawNour(); return; }
-  const id = 'ai' + Date.now(); AI_SRC[id] = [hadExcerpt(d, i)];
-  NOUR_LOG.push(`<div class="nai" id="${id}"><span class="kicker" style="color:var(--gold)">${NOUR_ICON(16)} L'explication de Nour</span><div class="naitx"><span class="ndots"><i></i><i></i><i></i></span></div></div>`);
-  drawNour();
-  let html;
-  try { const x = d.h[i]; const t = await callClaude(AI_SYS_H, `HADITH : ${hadExcerpt(d, i)}\n\nTEXTE ARABE : ${x[2].slice(0, 2500)}\n\nExplique ce hadith.`, 900); html = aiHtml(t) + `<small class="naifoot">Explication rédigée par l'IA à partir du texte de ce hadith. Pour approfondir, réfère-toi aux commentaires des savants.</small>`; }
-  catch (e) { html = `<p class="muted">${esc(e.message)}.</p>`; }
-  const k = NOUR_LOG.findIndex((x) => x.includes(`id="${id}"`)); NOUR_LOG[k] = NOUR_LOG[k].replace(/<div class="naitx">[\s\S]*<\/div><\/div>$/, `<div class="naitx">${html}</div></div>`);
-  if (!document.getElementById('nour').hidden) drawNour();
+  const M = await heMap(); const id = M[`${b}:${Math.floor(n)}`];
+  if (!id) { sheet(`<span class="kicker" style="color:var(--gold)">Explication</span><h2 style="margin-top:6px">Pas d’explication savante pour ce hadith</h2><p class="muted" style="line-height:1.55">L’Encyclopédie HadeethEnc explique environ 1 800 hadiths parmi les plus connus ; celui-ci n’en fait pas partie. Nour ne rédige pas d’explication par lui-même, pour ne rien avancer sans source.</p>`); return; }
+  sheet(`<div id="hesh"><span class="kicker" style="color:var(--gold)">Explication</span><p class="muted">Chargement…</p></div>`);
+  let x; try { x = await heGet(id, navigator.onLine); } catch { x = null; }
+  const box = document.getElementById('hesh'); if (!box) return;
+  if (!x) { box.innerHTML = `<span class="kicker" style="color:var(--gold)">Explication</span><h2 style="margin-top:6px">Il faut internet une première fois</h2><p class="muted">Connecte-toi pour afficher l’explication, ou télécharge toutes les explications depuis « Recueils de hadiths » pour les avoir hors ligne.</p>`; return; }
+  const para = (t) => esc(t || '').split(/\n+/).filter((s) => s.trim()).map((s) => `<p>${s}</p>`).join('');
+  box.innerHTML = `<span class="kicker" style="color:var(--gold)">Explication des savants · HadeethEnc</span><h2 class="hetitle">${esc(x.title || '')}</h2>
+    <div class="hsrc hehad">${para(x.hadeeth)}<span>${esc(x.attribution || '')}${x.grade ? ` · ${esc(x.grade)}` : ''}</span></div>
+    <h3 class="heh">L’explication</h3><div class="hetx">${para(x.explanation)}</div>
+    ${x.hints && x.hints.length ? `<h3 class="heh">Les enseignements du hadith</h3><ul class="hehints">${x.hints.map((h) => `<li>${esc(h.trim())}</li>`).join('')}</ul>` : ''}
+    <p class="muted hesrc">Source : Encyclopédie des paroles prophétiques traduites (HadeethEnc.com), explication rédigée et relue par des savants. Texte reproduit sans modification.</p>`;
+}
+async function heDownloadAll(btn) {
+  const M = await heMap(); const ids = [...new Set(Object.values(M))]; let k = 0, done = 0;
+  const set = () => { if (btn) btn.querySelector('span').textContent = `Explications : ${done} / ${ids.length}…`; };
+  const work = async () => { while (k < ids.length) { const id = ids[k++]; try { await heGet(id, true); } catch {} done++; if (done % 20 === 0) set(); } };
+  set(); await Promise.all(Array.from({ length: 6 }, work)); store.set('heAll', 1); return true;
 }
 
 /* ---------- assistant Nour en ligne (Claude, clé API stockée sur le téléphone) ---------- */
@@ -1731,7 +1747,7 @@ async function onlineAsk(q, had) {
   if (had && had.hits.length) ex = [...had.hits.slice(0, 4).map(({ d, i }) => hadExcerpt(d, i)), ...ex].slice(0, 12);
   if (!ex.length) return false;
   const id = 'ai' + Date.now(); AI_SRC[id] = ex;
-  NOUR_LOG.push(`<div class="nai" id="${id}"><span class="kicker" style="color:var(--gold)">${NOUR_ICON(16)} L'explication de Nour</span><div class="naitx"><span class="ndots"><i></i><i></i><i></i></span></div></div>`);
+  NOUR_LOG.push(`<div class="nai" id="${id}"><span class="kicker" style="color:var(--gold)">${NOUR_ICON(16)} La réponse de Nour</span><div class="naitx"><span class="ndots"><i></i><i></i><i></i></span></div></div>`);
   drawNour();
   let html;
   try {
