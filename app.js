@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '65';
+const APP_V = '66';
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 const save = () => store.set('settings', S);
 if (S.nom === undefined && (S.last || Object.keys(store.get('jours', {})).length || (S.perso && S.perso.length))) { S.nom = 'Hafid'; save(); }
@@ -291,15 +291,17 @@ const trLang = () => TR_L[S.trl] || TR_L.ar;
 const trSide = (who) => (who === 'me' ? TR_FR : trLang());
 const TR_MALE = /\b(male|homme|masculin|man)\b|maged|tarik|naayf|hamed|hamdan|fahed|shakir|zayd|daniel|thomas|david|george|guy|ryan|arthur|oliver|henri|paul|mathieu|nicolas|asad|salman|ardi|ahmet|tolga|bashkar|pradeep|-arc-|-arz-|#male/i;
 const TR_FEM = /\bfemale\b|femme|feminin|woman|hoda|zariyah|salma|laila|amina|zeynep|filiz|gadis|damayanti|uzma|tanishaa|amelie|denise|julie|hortense|samantha|karen|zira|siri.?female|-ard-|#female/i;
+function trVoices(code) { try { return speechSynthesis.getVoices().filter((v) => v.lang && v.lang.toLowerCase().replace('_', '-').startsWith(code)); } catch { return []; } }
 function trVoice(code) {
-  try {
-    const vs = speechSynthesis.getVoices().filter((v) => v.lang && v.lang.toLowerCase().replace('_', '-').startsWith(code)); if (!vs.length) return null;
-    return vs.find((v) => TR_MALE.test(`${v.name} ${v.voiceURI}`) && !TR_FEM.test(v.name)) || vs.find((v) => !TR_FEM.test(`${v.name} ${v.voiceURI}`)) || vs[0];
-  } catch { return null; }
+  const vs = trVoices(code); if (!vs.length) return null;
+  const pick = (S.trVoice || {})[code]; const chosen = pick && vs.find((v) => v.voiceURI === pick); if (chosen) return chosen;
+  const net = (v) => /network|online|natural|neural|enhanced|premium/i.test(`${v.name} ${v.voiceURI}`) || v.localService === false;
+  const male = (v) => TR_MALE.test(`${v.name} ${v.voiceURI}`) && !TR_FEM.test(v.name);
+  return vs.find((v) => male(v) && net(v)) || vs.find(net) || vs.find(male) || vs[0];
 }
 function trSpeak(text, code, btn) {
   try {
-    speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); const v = trVoice(code); if (v) u.voice = v; u.lang = v ? v.lang : code; u.rate = code === 'fr' ? 1 : 0.92; u.pitch = v && TR_MALE.test(`${v.name} ${v.voiceURI}`) ? 1 : 0.72;
+    speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); const v = trVoice(code); if (v) u.voice = v; u.lang = v ? v.lang : code; u.rate = code === 'fr' ? 1 : 0.92; u.pitch = 1;
     if (btn) { btn.classList.add('on'); u.onend = u.onerror = () => btn.classList.remove('on'); }
     speechSynthesis.speak(u); if (!v && code !== 'fr') toast('Voix absente du téléphone pour cette langue : montre l’écran');
   } catch { toast('Lecture vocale indisponible'); }
@@ -396,7 +398,11 @@ async function viewTraduire() {
   $('#trclear').onclick = () => { try { speechSynthesis.cancel(); } catch {} const b = $('#trlog'); b.classList.add('nwipe'); setTimeout(() => { TR_LOG = []; b.classList.remove('nwipe'); trDraw(); }, 300); };
   $('#trform').onsubmit = (e) => { e.preventDefault(); const v = $('#trin').value.trim(); if (!v || !need()) return; $('#trin').value = ''; $('#trin').blur(); trRun(v, 'me'); };
   $('#trpair').onclick = () => sheet(`<span class="kicker">Traduire vers</span><h2 style="margin:4px 0 14px">Quelle langue parle la personne ?</h2><div class="trlangs">${Object.entries(TR_L).map(([k, l]) => `<button data-l="${k}" class="${(S.trl || 'ar') === k ? 'on' : ''}"><span class="trg" dir="auto">${esc(l.g)}</span><b>${l.n}</b><small dir="auto">${esc(l.own)}</small></button>`).join('')}</div>
-    <label class="trauto"><input type="checkbox" id="trau" ${S.trAuto !== false ? 'checked' : ''}> Lire à voix haute automatiquement</label>`, (pn) => {
+    <label class="trauto"><input type="checkbox" id="trau" ${S.trAuto !== false ? 'checked' : ''}> Lire à voix haute automatiquement</label>
+    <h3 style="margin:18px 0 6px;font-size:16px">Voix en ${esc(trLang().n.toLowerCase())}</h3><p class="muted" style="margin:0 0 8px;font-size:13px">Écoute et garde celle qui sonne le plus naturel. Les voix viennent de ton téléphone.</p>
+    <div class="trvs">${(() => { const vs = trVoices(trLang().tts); const cur = trVoice(trLang().tts); return vs.length ? vs.map((v, k) => `<button class="trv ${cur && v.voiceURI === cur.voiceURI ? 'on' : ''}" data-v="${k}"><span class="trvp">${I.play}</span><span style="flex:1;min-width:0;text-align:left"><b>Voix ${k + 1}${/network|online|natural|neural/i.test(v.name + v.voiceURI) || v.localService === false ? ' · haute qualité' : ''}</b><small>${esc(v.name)}</small></span>${cur && v.voiceURI === cur.voiceURI ? '<span class="trvok">✓</span>' : ''}</button>`).join('') : '<p class="muted">Aucune voix installée pour cette langue sur le téléphone : la phrase s’affiche en grand à la place.</p>'; })()}</div>`, (pn) => {
+    const vs = trVoices(trLang().tts); const sample = { ar: 'السلام عليكم، كيف حالك؟', en: 'Hello, how are you?', ur: 'السلام علیکم، آپ کیسے ہیں؟', id: 'Halo, apa kabar?', tr: 'Merhaba, nasılsınız?', bn: 'আসসালামু আলাইকুম, কেমন আছেন?' }[S.trl || 'ar'];
+    pn.querySelectorAll('[data-v]').forEach((b) => (b.onclick = () => { const v = vs[+b.dataset.v]; if (!v) return; S.trVoice = { ...(S.trVoice || {}), [trLang().tts]: v.voiceURI }; save(); pn.querySelectorAll('.trv').forEach((x) => { x.classList.toggle('on', x === b); x.querySelector('.trvok')?.remove(); }); b.insertAdjacentHTML('beforeend', '<span class="trvok">✓</span>'); try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(sample); u.voice = v; u.lang = v.lang; u.rate = 0.92; speechSynthesis.speak(u); } catch {} }));
     pn.querySelectorAll('[data-l]').forEach((b) => (b.onclick = () => { S.trl = b.dataset.l; save(); closeSheet(); viewTraduire(); }));
     pn.querySelector('#trau').onchange = (e) => { S.trAuto = S.trAuto2 = e.target.checked; save(); };
   });

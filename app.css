@@ -1032,3 +1032,9 @@ body[data-r="tasbih"] #nourfab{display:none}
 #tabs a[aria-current=page]::after{bottom:auto;top:3px;width:18px;height:3px}
 #tabs a:active svg{transform:scale(.88)}
 #tabs a[aria-current=page]::after{display:none}
+.trvs{display:flex;flex-direction:column;gap:8px;max-height:40vh;overflow:auto}
+.trv{display:flex;align-items:center;gap:12px;padding:11px 13px;border-radius:15px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.05);color:var(--ink);font:inherit}
+.trv b{display:block;font-size:14.5px}.trv small{display:block;color:var(--mute);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trv.on{border-color:#3dd6c0;background:rgba(61,214,192,.12)}
+.trvp{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:rgba(61,214,192,.18);color:#7ff0dd;flex:none}.trvp svg{width:15px;height:15px}
+.trvok{color:#5fdc9a;font-weight:900}
