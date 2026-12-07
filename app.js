@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '62';
+const APP_V = '63';
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 const save = () => store.set('settings', S);
 if (S.nom === undefined && (S.last || Object.keys(store.get('jours', {})).length || (S.perso && S.perso.length))) { S.nom = 'Hafid'; save(); }
@@ -2985,7 +2985,7 @@ async function viewTasbih(key) {
         ${T.steps.length > 1 ? `<div class="tassteps">${T.steps.map((x, k) => `<span class="${k < st.s ? 'ok' : k === st.s ? 'cur' : ''}"><i style="--p:${k < st.s ? 1 : k === st.s && x[2] ? Math.min(1, st.c / x[2]) : 0}"></i>${esc(x[0].split(' ').slice(0, 2).join(' '))}</span>`).join('')}</div>`
           : `<div class="chips tgoal">${[33, 99, 100, 1000, 0].map((x) => `<a href="#" data-g="${x}" class="${target === x ? 'on' : ''}" style="--c:#2bb673">${x || '∞'}</a>`).join('')}</div>`}
         <div class="tasfoot">${T.hfr ? `<button class="dinfo" id="tinfo" aria-label="Source et récompense">i</button><span class="dref">${esc(T.src)}</span>` : `<span class="dref">${T.custom ? 'Compteur personnel' : ''}</span>`}
-          ${T.custom ? '<button class="anav" id="tdel" aria-label="Supprimer ce compteur" style="width:52px">✕</button>' : ''}<button class="anav" id="treset" aria-label="Remettre à zéro" style="width:52px">↺</button></div>
+          ${T.custom ? '<button class="anav" id="tdel" aria-label="Supprimer ce compteur" style="width:52px">✕</button>' : ''}<button class="treset" id="treset" aria-label="Remettre à zéro"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>Remettre à 0</button></div>
       </div>`;
     $('#tasbtn').onclick = () => {
       if (target && st.c >= target) { if (st.s < T.steps.length - 1) { st.s++; st.c = 0; } else { st.s = 0; st.c = 0; toast('Terminé, qu’Allah l’accepte'); } store.set(`tas.${key}`, st); draw(); return; }

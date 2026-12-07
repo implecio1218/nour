@@ -1018,3 +1018,7 @@ button.acount:active{transform:scale(.95)}
 @keyframes htrpulse{0%{transform:scale(1);opacity:.9}70%{transform:scale(1.45);opacity:0}100%{opacity:0}}
 @keyframes htrbob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
 @media (prefers-reduced-motion:reduce){.hgear.htr,.htring{animation:none}}
+body[data-r="tasbih"] #nourfab{display:none}
+.tasfoot{margin-bottom:calc(120px + var(--safe-b))}
+.treset{flex:none;display:flex;align-items:center;gap:7px;height:44px;padding:0 15px;border-radius:15px;border:1px solid rgba(43,182,115,.4);background:rgba(43,182,115,.12);color:#7fe0ad;font:800 14px system-ui;cursor:pointer}
+.treset:active{transform:scale(.95)}
