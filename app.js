@@ -7,6 +7,7 @@ const store = {
 };
 
 const I = {
+  book: '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5C10 5 7 4.5 4 5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5zM12 6.5V19"/></svg>',
   target: '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/></svg>',
   gear: '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>',
   back: '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg>',
@@ -360,7 +361,7 @@ async function viewRead(n, a) {
     const k = i + 1;
     return `<article class="v" id="v${k}" data-a="${k}">
       <div class="vh"><span class="vn">VERSET ${k}${bms.has(k) ? `<span class="bm" aria-label="Marque-page">${I.bm}</span>` : ''}</span>
-        <button class="vmore" aria-label="Actions du verset ${k}">${I.more}</button></div>
+        <span style="display:flex;gap:6px;align-items:center"><button class="vtaf" aria-label="Explication du verset ${k}">${I.book}<span>Explication</span></button><button class="vmore" aria-label="Actions du verset ${k}">${I.more}</button></span></div>
       <div class="ar" lang="ar">${esc(r[0])} <span aria-hidden="true">${arNum(k)}</span></div>
       <div class="ph">${esc(r[1]).replace(/-/g, '\u2011')}</div>
       <div class="fr">${esc(r[2])}</div>
@@ -372,6 +373,7 @@ async function viewRead(n, a) {
     const art = e.target.closest('.v'); if (!art) return;
     const k = +art.dataset.a;
     if (e.target.closest('.vmore')) { verseSheet(n, k, v[k - 1]); return; }
+    if (e.target.closest('.vtaf')) { tafsirSheet(n, k); return; }
     if (P.s === n && P.a === k) P.toggle(); else P.load(n, k);
   };
   // compact header on scroll
@@ -407,10 +409,12 @@ function verseSheet(n, k, r) {
     <button class="act primary" data-k="play">${I.play}Écouter à partir d'ici</button>
     <button class="act" data-k="loop">${I.rep}Répéter ce verset en boucle</button>
     <button class="act" data-k="bm">${isBm ? I.bm : I.bmo}${isBm ? 'Retirer le marque-page' : 'Marque-page'}</button>
+    <button class="act" data-k="taf">${I.book}Explication (tafsir)</button>
     <button class="act" data-k="copy">${I.copy}Copier le verset</button>`, (p) => {
     p.onclick = async (e) => {
       const b = e.target.closest('.act'); if (!b) return;
       const k2 = b.dataset.k;
+      if (k2 === 'taf') { tafsirSheet(n, k); return; }
       if (k2 === 'play') { P.repeat = false; P.load(n, k); }
       if (k2 === 'loop') { P.repeat = true; P.load(n, k); toast('Verset en boucle'); }
       if (k2 === 'bm') {
@@ -465,6 +469,46 @@ function recSheet(after) {
     p.querySelectorAll('.recopt').forEach((b) => (b.onclick = () => { ex.pause(); S.rec = b.dataset.r; save(); closeSheet(); toast(RECITERS[S.rec].n); if (P.s) P.load(P.s, P.a, !P.el.paused); if (after) after(); }));
   });
 }
+/* ---------- tafsir Al-Mukhtasar (QuranEnc, traduction française) ---------- */
+const TAF_CACHE = 'nour-tafsir-v1';
+const TAF_KEY = 'french_mokhtasar';
+async function tafSura(n, net = true) {
+  const key = `/tafsir/${n}.json`;
+  try { const c = await caches.open(TAF_CACHE); const r = await c.match(key); if (r) return await r.json(); } catch {}
+  if (!net) return null;
+  const r = await fetch(`https://quranenc.com/api/v1/translation/sura/${TAF_KEY}/${n}`);
+  if (!r.ok) throw new Error(r.status);
+  const j = await r.json(); const list = (j.result || []).map((x) => [x.translation || '', x.footnotes || '']);
+  try { const c = await caches.open(TAF_CACHE); await c.put(key, new Response(JSON.stringify(list), { headers: { 'Content-Type': 'application/json' } })); } catch {}
+  return list;
+}
+async function tafsirSheet(n, k) {
+  const ss = await surahs(); const v = await surah(n);
+  const draw = (body) => sheet(`<span class="kicker" style="color:var(--gold)">Explication · Al-Mukhtasar</span><h2 style="margin-top:4px">${esc(ss[n - 1].tr)} ${n}:${k}</h2>
+    <div class="ar tafar" lang="ar">${esc(v[k - 1][0])}</div><p class="taffr">${esc(v[k - 1][2])}</p>
+    <div class="tafbody">${body}</div>
+    <div class="tafnav"><button class="act" id="tprev" ${k > 1 ? '' : 'disabled'}>${I.back} Verset ${k - 1 || ''}</button><button class="act" id="tnext" ${k < ss[n - 1].v ? '' : 'disabled'}>Verset ${k < ss[n - 1].v ? k + 1 : ''} ${I.back.replace('M15 5l-7 7 7 7', 'M9 5l7 7-7 7')}</button></div>
+    <p class="muted tafsrc">Source : « Al-Mukhtasar fî tafsîr al-Qur’ân al-Karîm », Markaz Tafsîr (Riyad), traduction française publiée par QuranEnc.com. Une aide pour comprendre : le texte arabe du Coran fait foi.</p>`, (p) => {
+    p.querySelector('#tprev').onclick = () => tafsirSheet(n, k - 1);
+    p.querySelector('#tnext').onclick = () => tafsirSheet(n, k + 1);
+  });
+  let list = await tafSura(n, false);
+  if (!list) { draw('<p class="muted"><span class="ndots"><i></i><i></i><i></i></span></p>'); try { list = await tafSura(n); } catch { draw(`<p class="muted">${navigator.onLine ? 'Explication indisponible pour le moment, réessaie.' : 'Hors ligne : télécharge le tafsir dans les Réglages pour le lire sans réseau.'}</p>`); return; } }
+  const [t, f] = list[k - 1] || ['', ''];
+  draw(`${t.split(/\n+/).map((x) => `<p>${esc(x)}</p>`).join('')}${f ? `<p class="tafnote">${esc(f)}</p>` : ''}`);
+}
+async function tafCount() { try { const c = await caches.open(TAF_CACHE); return (await c.keys()).length; } catch { return 0; } }
+async function tafDownload(btn) {
+  const c = await caches.open(TAF_CACHE); const have = new Set((await c.keys()).map((k) => new URL(k.url).pathname));
+  const todo = []; for (let n = 1; n <= 114; n++) if (!have.has(`/tafsir/${n}.json`)) todo.push(n);
+  let done = 114 - todo.length, fail = 0;
+  const upd = () => { btn.querySelector('span').textContent = `Téléchargement… ${done} / 114 sourates`; };
+  upd();
+  const w = async () => { while (todo.length) { const n = todo.shift(); try { await tafSura(n); } catch { fail++; } done++; upd(); } };
+  await Promise.all([w(), w(), w()]);
+  toast(fail ? `${fail} sourates à reprendre : touche à nouveau` : 'Tafsir disponible hors ligne');
+}
+
 let downloading = false;
 async function downloadSurahs(list, panel) {
   if (downloading) { toast('Téléchargement déjà en cours'); return; }
@@ -1145,7 +1189,7 @@ function homeInstall() {
 async function audioCount() { try { const c = await caches.open(AUDIO_CACHE); const pre = `/audio/${recK()}/`; return (await c.keys()).filter((k) => new URL(k.url).pathname.startsWith(pre)).length; } catch { return 0; } }
 async function viewReglages() {
   const ss = await surahs(); const totalV = ss.reduce((a, x) => a + x.v, 0);
-  const have = await audioCount();
+  const have = await audioCount(); const tafN = await tafCount();
   let est = ''; try { const e = await navigator.storage.estimate(); est = `${(e.usage / 1e9).toFixed(2).replace('.', ',')} Go utilisés sur ${(e.quota / 1e9).toFixed(0)} Go disponibles`; } catch {}
   const masked = S.key ? `${S.key.slice(0, 10)}…${S.key.slice(-4)}` : '';
   $('#view').innerHTML = `<div class="top"><div style="display:flex;align-items:center;gap:10px"><a class="icon-btn" href="#/" aria-label="Retour">${I.back}</a><div style="flex:1"><h1>Réglages</h1><small class="muted">Tout reste sur ton téléphone</small></div></div></div>
@@ -1170,6 +1214,11 @@ async function viewReglages() {
       <p class="muted" style="font-size:12.5px">Tu peux quitter cet écran, mais garde l'appli ouverte jusqu'à la fin. Si ça s'arrête, touche à nouveau : il reprend où il en était.</p>
     </section>
     <section class="rset">
+      <h3>${I.book} Tafsir hors ligne</h3>
+      <p class="muted">L’explication « Al-Mukhtasar » de chaque verset, en français. Touche « Explication » au-dessus d’un verset pour la lire.</p>
+      <button class="act" id="tdl" ${tafN >= 114 ? 'disabled' : ''}>${I.dl}<span style="flex:1">${tafN >= 114 ? 'Tafsir disponible hors ligne' : `Télécharger le tafsir (${tafN} / 114 sourates)`}</span></button>
+    </section>
+    <section class="rset">
       <h3>${SEC_ICON.perso} Mes douas</h3>
       <p class="muted">Copie un lien de sauvegarde de tes douas personnelles. Ouvert sur un autre téléphone, il les y réinstalle. Garde-le pour toi.</p>
       <button class="act" id="pexp">Copier mon lien de sauvegarde</button>
@@ -1187,6 +1236,7 @@ async function viewReglages() {
   const kt = $('#ktest'); if (kt) kt.onclick = async () => { kt.disabled = true; msg('Test en cours…'); try { const r = await callClaude('Réponds par un seul mot.', 'Dis : salam', 10); msg(`Clé valide, Nour est en ligne (${r}).`, true); } catch (e) { msg(e.message, false); } kt.disabled = false; };
   const kd = $('#kdel'); if (kd) kd.onclick = () => { if (kd.dataset.ok) { delete S.key; save(); viewReglages(); toast('Clé supprimée'); } else { kd.dataset.ok = 1; kd.textContent = 'Touche encore pour confirmer'; } };
   $('#recpick').onclick = () => recSheet(() => viewReglages());
+  $('#tdl').onclick = async (e) => { const b = e.currentTarget; b.disabled = true; await tafDownload(b); if (route.name === 'reglages') viewReglages(); };
   $('#adl').onclick = async (e) => { const b = e.currentTarget; b.disabled = true; await surahs(); await downloadSurahs(SURAHS.map((x) => x.n), $('#view')); if (route.name === 'reglages') viewReglages(); };
   $('#pexp').onclick = async () => {
     const list = await perso(); const b64 = btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(list)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');

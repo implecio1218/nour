@@ -469,3 +469,13 @@ a.olib{display:block;text-align:center;text-decoration:none}
 .recopt[aria-pressed=true] .cchk{background:rgba(90,176,255,.2);color:var(--blue)}
 .rtag{font-style:normal;font-size:10.5px;font-weight:800;color:var(--green);background:rgba(43,182,115,.14);padding:2px 7px;border-radius:999px;margin-left:4px;vertical-align:2px}
 .rprev{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--card2);color:var(--blue);flex:none}
+
+.vtaf{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 10px;border:0;border-radius:999px;background:rgba(232,194,106,.08);color:#cdb57a;font-size:12px;font-weight:700}
+.vtaf svg{width:14px;height:14px}
+.tafar{font-size:calc(var(--ar) * .9);margin:6px 0 2px}
+.taffr{margin:0 0 10px;color:var(--mute);font-size:14px;line-height:1.5;font-style:italic}
+.tafbody{padding:14px;border-radius:16px;background:rgba(232,194,106,.06);box-shadow:inset 0 0 0 1px rgba(232,194,106,.16)}
+.tafbody p{margin:0 0 10px;font-size:15.5px;line-height:1.65;color:var(--ink)}.tafbody p:last-child{margin-bottom:0}
+.tafnote{font-size:13px!important;color:var(--mute)!important}
+.tafnav{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tafnav .act{justify-content:center;gap:6px}.tafnav .act:disabled{opacity:.35}
+.tafsrc{font-size:12px;line-height:1.5;margin:12px 2px 0}
