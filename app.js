@@ -40,7 +40,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '26';
+const APP_V = '27';
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 const save = () => store.set('settings', S);
 function applySize() {
@@ -131,7 +131,7 @@ const P = {
     this.url = local;
     this.el.src = local || recHosts()[0](s, a);
     this.el.dataset.fallback = local ? '' : '1';
-    if (!this.queue) { S.last = { s, a }; save(); }
+    if (!this.queue) { S.last = { s, a }; save(); markRead(s, a); }
     renderPlayer(); markCurrent();
     if (autoplay) this.el.play().catch(() => { this.playing = false; renderPlayer(); });
   },
@@ -262,6 +262,7 @@ async function viewHome() {
       <span style="font-size:14px;color:#d9cfe6">Que ta journée soit bénie.</span>
       <button class="askbar" id="askbar">${NOUR_ICON(22)}<span>Demande à Nour : une doua, un acte, une situation…</span></button>
     </section>
+    <div id="hday" class="hday"><div class="dayc skel"></div></div>
     <div id="hadk" class="hadk">${adWin(new Date()).open ? '<div class="adstat skel"></div>' : ''}</div>
     <div id="hprayer" style="padding:14px 16px 0"></div>
     <div id="hinstall"></div>
@@ -279,7 +280,7 @@ async function viewHome() {
       <a class="tile" href="#/tasbih"><span class="ico" style="background:rgba(43,182,115,.16);color:var(--green)">${SEC_ICON.dhikr}</span><span><b>Tasbih</b><small>Compteurs</small></span></a>
     </div>
     <div id="homex" class="homex"></div>`;
-  homeExtras(); homePrayer();
+  homeExtras(); homePrayer(); homeDay();
   $('#askbar').onclick = () => openNour();
   homeInstall();
 }
@@ -398,7 +399,7 @@ async function viewRead(n, a) {
   markCurrent();
   // remember reading position
   const io = new IntersectionObserver((ents) => {
-    for (const en of ents) if (en.isIntersecting && !P.playing) { S.last = { s: n, a: +en.target.dataset.a }; save(); }
+    for (const en of ents) if (en.isIntersecting && !P.playing) { S.last = { s: n, a: +en.target.dataset.a }; save(); markRead(n, +en.target.dataset.a); }
   }, { rootMargin: '-45% 0px -50% 0px' });
   document.querySelectorAll('.v').forEach((el) => io.observe(el));
 }
@@ -1010,6 +1011,59 @@ function persoEdit(i) {
   });
 }
 
+/* ---------- ma journée : objectifs du jour, prochaine action, régularité ---------- */
+function markRead(s, a) { const k = `qr.${today()}`; const l = store.get(k, []); const id = s * 1000 + a; if (!l.includes(id)) { l.push(id); if (l.length < 2000) store.set(k, l); } }
+const GOALS = [['matin', 'Adhkar du matin'], ['soir', 'Adhkar du soir'], ['coran', 'Coran'], ['istighfar', '100 istighfar'], ['priere', 'Tasbih après les prières'], ['routine', 'Ma routine']];
+function adDone(H, mode, date) { const ids = H.chap.get(28).i.filter((id) => mode === 'matin' || ![1003, 1004].includes(id)); const st = store.get(`adhkar.${date}.${mode}`, { c: {} }); const n = ids.filter((id) => ((st.c || {})[id] || 0) >= H.byId.get(id).n).length; return [n, ids.length]; }
+async function dayGoals(date = today()) {
+  const H = await hisn(); await deeds(); const on = S.goals || {};
+  const G = [];
+  const add = (k, o) => { if (on[k] !== false) G.push({ k, ...o }); };
+  const W0 = adWin(new Date()); const mPast = date === today() && W0.m === 'soir';
+  const [am, at] = adDone(H, 'matin', date); add('matin', { t: 'Adhkar du matin', ico: '☀︎', done: am >= at, prog: am / at, href: '#/adhkar?m=matin', sub: am >= at ? 'Faits' : mPast && !am ? 'Demain, dès Fajr' : `${am} / ${at}` });
+  const [sm, stt] = adDone(H, 'soir', date); add('soir', { t: 'Adhkar du soir', ico: '☾', done: sm >= stt, prog: sm / stt, href: '#/adhkar?m=soir', sub: sm >= stt ? 'Faits' : `${sm} / ${stt}` });
+  const kst = typeof khState === 'function' ? khState() : null;
+  if (kst && !kst.finished) { await pagesData(); const ok = kst.done >= kst.target || (S.plan.log || {})[date]; add('coran', { t: 'Ta part de Coran', ico: '📖', done: !!ok, prog: ok ? 1 : Math.max(0, 1 - (kst.target - kst.done) / Math.max(1, Math.ceil(kst.per))), href: '#/coran', sub: ok ? 'Lue' : `${Math.max(0, kst.target - kst.done)} pages` }); }
+  else { const n = store.get(`qr.${date}`, []).length; add('coran', { t: 'Lire du Coran', ico: '📖', done: n >= 10, prog: Math.min(1, n / 10), href: S.last ? `#/coran/${S.last.s}?a=${S.last.a}` : '#/coran/1', sub: n >= 10 ? `${n} versets lus` : `${n} / 10 versets` }); }
+  const ist = ['istighfar', 'rabbighfir', 'hayyqayyoum'].reduce((a, k) => a + store.get(`tas.d.${date}.${k}`, 0), 0); add('istighfar', { t: '100 istighfar', ico: '🤲', done: ist >= 100, prog: Math.min(1, ist / 100), href: '#/tasbih/istighfar', sub: `${Math.min(ist, 100)} / 100` });
+  const pr = store.get(`tas.done.${date}.priere`, 0); add('priere', { t: 'Tasbih après les prières', ico: '📿', done: pr >= 5, prog: Math.min(1, pr / 5), href: '#/tasbih/priere', sub: `${Math.min(pr, 5)} / 5 prières` });
+  const d = new Date(date + 'T12:00'); const rids = Object.keys(S.routine).map(Number).filter((id) => scheduled(id, d));
+  if (rids.length) { const rd = rids.filter((id) => doneOn(id, d)).length; add('routine', { t: 'Ma routine', ico: '🌱', done: rd >= rids.length, prog: rd / rids.length, href: '#/routine', sub: `${rd} / ${rids.length}` }); }
+  const pct = G.length ? G.reduce((a, g) => a + (g.done ? 1 : g.prog * 0.6), 0) / G.length : 0;
+  if (date === today()) { const hist = store.get('jours', {}); hist[date] = Math.round(pct * 100); store.set('jours', hist); }
+  return { G, pct };
+}
+function dayStreak() { const h = store.get('jours', {}); let n = 0; const d = new Date(); if ((h[dkey(d)] || 0) < 50) d.setDate(d.getDate() - 1); for (let k = 0; k < 400; k++) { if ((h[dkey(d)] || 0) >= 50) n++; else break; d.setDate(d.getDate() - 1); } return n; }
+function nextAction(G) {
+  const W = adWin(new Date()); const by = (k) => G.find((g) => g.k === k && !g.done);
+  if (W.open && by(W.m)) { const tm = (W.label.match(/\((\d\d:\d\d)\)/) || [])[1]; return { g: by(W.m), why: tm ? `${W.best ? 'meilleur moment ' : ''}jusqu’à ${tm}` : '' }; }
+  const pos = store.get('pos', null);
+  if (pos && by('priere')) { const T = prayerTimes(new Date(), pos.lat, pos.lng, S.ptm || autoMethod(pos), !!S.hanafi); const now = new Date(); for (const k of ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha']) if (now >= T[k] && now - T[k] < 45 * 60000) return { g: by('priere'), why: `Juste après ${PNAMES[k]}` }; }
+  for (const k of ['coran', 'istighfar', 'routine', 'priere', 'matin', 'soir']) { const g = by(k); if (g && !(k === 'matin' && !W.open && W.m !== 'matin') && !(k === 'soir' && W.m !== 'soir')) return { g, why: '' }; }
+  return null;
+}
+async function homeDay() {
+  const box = $('#hday'); if (!box) return;
+  const { G, pct } = await dayGoals(); const na = nextAction(G); const nDone = G.filter((g) => g.done).length;
+  const hist = store.get('jours', {}); const wk = []; for (let k = 6; k >= 0; k--) { const d = new Date(); d.setDate(d.getDate() - k); wk.push([DAYS[d.getDay()][0], hist[dkey(d)] || 0, k === 0]); }
+  const stk = dayStreak();
+  box.innerHTML = `<div class="dayc">
+    <div class="daytop"><span class="dring" style="--p:${pct}"><b>${nDone}<small>/${G.length}</small></b></span>
+      <span style="flex:1;min-width:0"><span class="kicker" style="color:var(--green)">Ma journée</span><b class="daytitle">${nDone >= G.length ? 'Journée accomplie, qu’Allah l’accepte' : nDone ? 'Continue, tu avances bien' : 'Commence ta journée'}</b>
+      <span class="dayweek">${wk.map(([l, v, t]) => `<i class="${t ? 'today' : ''}" style="--v:${v / 100}" title="${v}%">${l}</i>`).join('')}${stk > 1 ? `<span class="daystk">${SPROUT} ${stk} jours</span>` : ''}</span></span>
+      <button class="icon-btn" id="dayset" aria-label="Choisir mes objectifs">${I.gear}</button></div>
+    ${na ? `<a class="daynext" href="${na.g.href}"><span class="dnico">${na.g.ico}</span><span style="flex:1;min-width:0"><span class="kicker">Maintenant${na.why ? ' · ' + esc(na.why) : ''}</span><b>${esc(na.g.t)}</b><small>${esc(na.g.sub)}</small></span><span class="dngo">${I.play}</span></a>` : `<div class="daydone">Tout est fait aujourd’hui. « L’acte le plus aimé d’Allah est le plus régulier, même s’il est petit. » <span>Al-Bukhârî n° 6464</span></div>`}
+    <div class="daychips">${G.map((g) => `<a class="dchip ${g.done ? 'ok' : ''}" href="${g.href}" style="--p:${g.prog}"><span>${g.done ? '✓' : g.ico}</span><b>${esc(g.t)}</b><small>${esc(g.sub)}</small></a>`).join('')}</div></div>`;
+  $('#dayset').onclick = () => {
+    const on = Object.assign({}, S.goals || {});
+    sheet(`<h2>Mes objectifs du jour</h2><p class="muted" style="font-size:14px;margin:4px 0 10px">Garde ce que tu veux tenir chaque jour. Peu mais régulier vaut mieux que beaucoup puis rien.</p>${GOALS.map(([k, t]) => `<button class="act ctog" data-k="${k}" aria-pressed="${on[k] !== false}"><span class="cchk">${on[k] !== false ? '✓' : ''}</span><span style="flex:1">${t}</span></button>`).join('')}<button class="act primary" id="gok" style="background:var(--green);color:#06130d">${CHECK} Valider</button>`, (p) => {
+      p.querySelectorAll('.ctog').forEach((b) => (b.onclick = () => { const k = b.dataset.k; on[k] = on[k] === false; b.setAttribute('aria-pressed', on[k] !== false); b.querySelector('.cchk').textContent = on[k] !== false ? '✓' : ''; }));
+      p.querySelector('#gok').onclick = () => { S.goals = on; save(); closeSheet(); homeDay(); };
+    });
+  };
+  if (G.length && nDone >= G.length && store.get(`fete.${today()}`) !== 1) { store.set(`fete.${today()}`, 1); setTimeout(() => sheet(`<div class="winbadge big">${CHECK}</div><h2 style="text-align:center">Journée accomplie</h2><p class="muted" style="text-align:center;font-size:15px">Tous tes objectifs du jour sont faits. Qu’Allah les accepte de toi.</p><div class="hsrc"><p>« Les actes les plus aimés d’Allah sont les plus réguliers, même s’ils sont peu nombreux. »</p><span>Al-Bukhârî n° 6464</span></div>`), 700); }
+}
+
 /* ---------- temps des adhkar (Commission permanente 24/178 ; islamqa 22765) ---------- */
 function adWin(now) {
   const pos = store.get('pos', null);
@@ -1398,8 +1452,8 @@ async function khCard() {
   }
   box.innerHTML = `<div class="khcard"><div class="khtop"><span class="khring" style="--p:${done / 604}"><b>${Math.floor((100 * done) / 604)}%</b></span><span style="flex:1"><span class="kicker" style="color:var(--gold)">Objectif : le Coran en ${KH_PRESETS.find((x) => x[0] === k.days)?.[1] || k.days + ' jours'}</span><small class="muted">${done} / 604 pages · ${per >= 1 ? `${fr1(per)} pages par jour` : `1 page tous les ${Math.round(1 / per)} jours`}</small></span><button class="icon-btn" id="khedit" aria-label="Modifier l'objectif">${I.gear}</button></div>${body}</div>`;
   $('#khedit').onclick = khSheet;
-  const d = $('#khdone'); if (d) d.onclick = () => { const to = Math.max(st.target, Math.min(604, done + Math.ceil(per))); S.plan.done = to; save(); toast(to >= 604 ? 'Khatma terminée, qu’Allah l’accepte' : 'Bien, qu’Allah te récompense'); khCard(); };
-  const l = $('#khlast'); if (l) l.onclick = () => { S.plan.done = lastP; save(); khCard(); };
+  const d = $('#khdone'); if (d) d.onclick = () => { const to = Math.max(st.target, Math.min(604, done + Math.ceil(per))); S.plan.done = to; S.plan.log = Object.assign(S.plan.log || {}, { [today()]: 1 }); save(); toast(to >= 604 ? 'Khatma terminée, qu’Allah l’accepte' : 'Bien, qu’Allah te récompense'); khCard(); };
+  const l = $('#khlast'); if (l) l.onclick = () => { S.plan.done = lastP; S.plan.log = Object.assign(S.plan.log || {}, { [today()]: 1 }); save(); khCard(); };
   const g = $('#khagain'); if (g) g.onclick = () => { S.plan = { days: k.days, start: today(), from: 1, done: 0, n: (k.n || 0) + 1 }; save(); khCard(); };
 }
 async function khSheet() {
@@ -1779,8 +1833,9 @@ async function viewTasbih(key) {
       </div>`;
     $('#tasbtn').onclick = () => {
       if (target && st.c >= target) { if (st.s < T.steps.length - 1) { st.s++; st.c = 0; } else { st.s = 0; st.c = 0; toast('Terminé, qu’Allah l’accepte'); } store.set(`tas.${key}`, st); draw(); return; }
-      st.c++; store.set(`tas.${key}`, st); store.set(`tas.total.${today()}`, tday() + 1);
-      const fin = target && st.c >= target; try { navigator.vibrate && navigator.vibrate(fin ? [40, 60, 40] : 10); } catch {}
+      st.c++; store.set(`tas.${key}`, st); store.set(`tas.total.${today()}`, tday() + 1); const dk = `tas.d.${today()}.${key}`; store.set(dk, store.get(dk, 0) + 1);
+      const fin = target && st.c >= target;
+      if (fin && st.s === T.steps.length - 1) { const ck = `tas.done.${today()}.${key}`; store.set(ck, store.get(ck, 0) + 1); if (T.hfr) setTimeout(() => sheet(`<div class="winbadge">${CHECK}</div><span class="kicker" style="color:var(--green)">Accompli · ${esc(T.t)}</span><h2 style="margin-top:4px">Ce que dit la Sunna</h2><div class="hsrc"><p>${esc(T.hfr)}</p><span>${esc(T.src)}</span></div><a class="act primary" href="#/" style="background:var(--green);color:#06130d;text-decoration:none">Voir ma journée</a>`), 500); } try { navigator.vibrate && navigator.vibrate(fin ? [40, 60, 40] : 10); } catch {}
       if (fin && st.s < T.steps.length - 1) { draw(); setTimeout(() => { if (st.c >= target) { st.s++; st.c = 0; store.set(`tas.${key}`, st); draw(); } }, 700); return; }
       draw();
     };
