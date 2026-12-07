@@ -193,6 +193,7 @@ function renderTabs() {
 }
 async function go() {
   const h = location.hash || '#/';
+  if (window.__nourUpdate && (h === '#/' || h === '#')) { location.reload(); return; }
   if (h.startsWith('#import=')) {
     try {
       const b = h.slice(8).replace(/-/g, '+').replace(/_/g, '/');
@@ -1451,7 +1452,9 @@ async function viewTasbih(key) {
 }
 /* ---------- boot ---------- */
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-  navigator.serviceWorker.register('sw.js').catch(() => {});
+  const hadCtrl = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js').then((r) => { document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update().catch(() => {}); }); }).catch(() => {});
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!hadCtrl) return; if (!route.name || route.name === 'home') location.reload(); else window.__nourUpdate = 1; });
 }
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeSheet(); closeNour(); } });
 document.body.insertAdjacentHTML('beforeend', `<button id="nourfab" aria-label="Ouvrir l'assistant Nour">${NOUR_ICON(28)}</button><section id="nour" hidden role="dialog" aria-label="Assistant Nour"></section>`);
