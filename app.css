@@ -1000,3 +1000,9 @@ button.acount:active{transform:scale(.95)}
 .trhg b:first-child{background:linear-gradient(160deg,#f3d58c,var(--gold));color:#14120c}.trhg b:last-child{background:linear-gradient(160deg,#8ff5e4,#35c7b2);color:#03211c;font-size:17px}
 .trhg i{font-style:normal;color:var(--mute);font-size:12px}
 .trhgo{color:#7ff0dd;display:grid}
+.cnav{display:flex;align-items:center;gap:8px;padding:10px 16px 0}
+.cnav span{flex:1;color:var(--mute);font-size:14px}.cnav span b{color:var(--ink);font-size:16px}
+.cnav button{display:flex;align-items:center;gap:6px;height:38px;padding:0 13px;border-radius:13px;border:1px solid rgba(232,194,106,.35);background:rgba(232,194,106,.12);color:var(--gold);font:800 13.5px system-ui;cursor:pointer}
+.cnav button sup{font-size:9px}
+.cnav button:active{transform:scale(.95)}
+.cnav #clist2{border-color:rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:var(--ink)}
