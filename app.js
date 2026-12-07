@@ -40,7 +40,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '27';
+const APP_V = '28';
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 const save = () => store.set('settings', S);
 function applySize() {
