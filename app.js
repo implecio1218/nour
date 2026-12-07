@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '66';
+const APP_V = '67';
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 const save = () => store.set('settings', S);
 if (S.nom === undefined && (S.last || Object.keys(store.get('jours', {})).length || (S.perso && S.perso.length))) { S.nom = 'Hafid'; save(); }
@@ -299,7 +299,21 @@ function trVoice(code) {
   const male = (v) => TR_MALE.test(`${v.name} ${v.voiceURI}`) && !TR_FEM.test(v.name);
   return vs.find((v) => male(v) && net(v)) || vs.find(net) || vs.find(male) || vs[0];
 }
+const AZ_VOICE = { ar: 'ar-SA-HamedNeural', fr: 'fr-FR-HenriNeural', en: 'en-US-GuyNeural', ur: 'ur-PK-AsadNeural', id: 'id-ID-ArdiNeural', tr: 'tr-TR-AhmetNeural', bn: 'bn-BD-PradeepNeural' };
+let AZ_AUDIO = null;
+async function azSpeak(text, code, btn) {
+  const r = await fetch(PUSH_URL + '/tts', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ key: S.azKey, region: S.azReg || 'westeurope', voice: AZ_VOICE[code] || AZ_VOICE.ar, text }) }).catch(() => { throw new Error('Pas de connexion internet'); });
+  if (r.status === 401) throw new Error('Clé ou région refusée par Azure : vérifie-les.');
+  if (!r.ok) throw new Error('Le service de voix ne répond pas, réessaie.');
+  const url = URL.createObjectURL(await r.blob()); try { AZ_AUDIO && AZ_AUDIO.pause(); } catch {}
+  const au = new Audio(url); AZ_AUDIO = au; if (btn) { btn.classList.add('on'); au.onended = au.onerror = au.onpause = () => btn.classList.remove('on'); }
+  await au.play();
+}
 function trSpeak(text, code, btn) {
+  if (S.azKey && navigator.onLine) { azSpeak(text, code, btn).catch(() => trSpeak2(text, code, btn)); return; }
+  trSpeak2(text, code, btn);
+}
+function trSpeak2(text, code, btn) {
   try {
     speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); const v = trVoice(code); if (v) u.voice = v; u.lang = v ? v.lang : code; u.rate = code === 'fr' ? 1 : 0.92; u.pitch = 1;
     if (btn) { btn.classList.add('on'); u.onend = u.onerror = () => btn.classList.remove('on'); }
@@ -2167,6 +2181,11 @@ async function viewReglages() {
   $('#view').innerHTML = `<div class="top"><div style="display:flex;align-items:center;gap:10px"><a class="icon-btn" href="#/" aria-label="Retour">${I.back}</a><div style="flex:1"><h1>Réglages</h1><small class="muted">Tout reste sur ton téléphone</small></div></div></div>
     <section class="rset" id="nomset"><h3>${IC.sprout} Ton prénom</h3><p class="muted">Pour que Nour t’accueille par ton prénom.</p><input id="nomin" class="nomin" value="${esc(S.nom || '')}" placeholder="Ton prénom" autocomplete="given-name" maxlength="24"></section>
     ${remSection()}
+    <section class="rset" id="azset"><h3>🎙️ Voix naturelle du traducteur</h3>
+      <p class="muted">Avec une clé Microsoft Azure Speech (gratuite jusqu’à 500 000 caractères par mois), le traducteur parle avec de vraies voix d’homme très naturelles : Hamed en arabe, Henri en français, Guy en anglais… Sans clé, il utilise les voix du téléphone.</p>
+      ${S.azKey ? `<div class="keyok"><span>✓ Voix naturelle activée (${esc(S.azReg || '')})</span></div><div class="rrow2"><button class="act" id="aztest">Écouter un essai</button><button class="act" id="azdel" style="color:#ff9c7a">Retirer la clé</button></div>`
+      : `<input id="azkey" class="nomin" placeholder="Clé 1 de la ressource Speech" autocomplete="off" style="margin-bottom:8px"><input id="azreg" class="nomin" placeholder="Région, ex. westeurope" autocomplete="off" value="westeurope"><button class="act primary" id="azsave" style="margin-top:8px">Enregistrer et tester</button>`}
+      <p class="muted" id="azmsg" style="font-size:13px"></p></section>
     <section class="rset">
       <h3>${NOUR_ICON(20)} Assistant en ligne</h3>
       <p class="muted">Avec ta clé, Nour explique en plus la réponse avec ses propres mots, en citant les textes de l'appli. Sans clé ou sans réseau, il répond hors ligne. Coût indicatif : 1 à 2 centimes par question.</p>
@@ -2217,6 +2236,13 @@ async function viewReglages() {
   const kt = $('#ktest'); if (kt) kt.onclick = async () => { kt.disabled = true; msg('Test en cours…'); try { const r = await callClaude('Réponds par un seul mot.', 'Dis : salam', 10); msg(`Clé valide, Nour est en ligne (${r}).`, true); } catch (e) { msg(e.message, false); } kt.disabled = false; };
   const kd = $('#kdel'); if (kd) kd.onclick = () => { if (kd.dataset.ok) { delete S.key; save(); viewReglages(); toast('Clé supprimée'); } else { kd.dataset.ok = 1; kd.textContent = 'Touche encore pour confirmer'; } };
   remBind();
+  { const m = (t, ok) => { const e = $('#azmsg'); if (e) { e.textContent = t; e.style.color = ok ? 'var(--green)' : ok === false ? '#ff9c7a' : ''; } };
+    const test = async () => { m('Essai en cours…'); try { await azSpeak('As-salâmou ‘alaykoum. Je suis la voix du traducteur.', 'fr'); m('Ça marche, qu’Allah facilite.', true); return true; } catch (e) { m(e.message, false); return false; } };
+    const sv = $('#azsave'); if (sv) sv.onclick = async () => { const k = $('#azkey').value.trim(), r = $('#azreg').value.trim().toLowerCase().replace(/\s+/g, ''); if (k.length < 20 || !r) { m('Colle la clé et la région de ta ressource Speech.', false); return; } S.azKey = k; S.azReg = r; save(); if (await test()) viewReglages().then(() => document.getElementById('azset')?.scrollIntoView({ block: 'center' })); else { delete S.azKey; save(); } };
+    const tb = $('#aztest'); if (tb) tb.onclick = test;
+    const dl = $('#azdel'); if (dl) dl.onclick = () => { delete S.azKey; save(); viewReglages().then(() => document.getElementById('azset')?.scrollIntoView({ block: 'center' })); };
+  }
+
   $('#nomin').onchange = (e) => { S.nom = e.target.value.trim() || undefined; if (!S.nom) delete S.nom; save(); toast(S.nom ? `Enchanté, ${S.nom}` : 'Prénom retiré'); };
   $('#recpick').onclick = () => recSheet(() => viewReglages());
   $('#forceupd').onclick = async () => {
@@ -2233,7 +2259,7 @@ async function viewReglages() {
 const BAK_SKIP = new Set(['nour.pushsig', 'nour.hemapT', 'nour.bakT', 'nour.remno']);
 function bakCollect() {
   const data = {};
-  for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!k || !k.startsWith('nour.') || BAK_SKIP.has(k)) continue; let v = localStorage.getItem(k); if (k === 'nour.settings') { try { const o = JSON.parse(v); delete o.key; v = JSON.stringify(o); } catch {} } data[k] = v; }
+  for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!k || !k.startsWith('nour.') || BAK_SKIP.has(k)) continue; let v = localStorage.getItem(k); if (k === 'nour.settings') { try { const o = JSON.parse(v); delete o.key; delete o.azKey; v = JSON.stringify(o); } catch {} } data[k] = v; }
   return { app: 'nour', v: 1, at: Date.now(), data };
 }
 const b64u = (buf) => { let s = ''; const u = new Uint8Array(buf); for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
