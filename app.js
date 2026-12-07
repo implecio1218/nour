@@ -41,9 +41,10 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '43';
+const APP_V = '44';
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 const save = () => store.set('settings', S);
+if (S.nom === undefined && (S.last || Object.keys(store.get('jours', {})).length || (S.perso && S.perso.length))) { S.nom = 'Hafid'; save(); }
 function applySize() {
   const k = S.size;
   document.documentElement.style.setProperty('--ar', `${Math.round(26 * k)}px`);
@@ -222,6 +223,7 @@ async function go() {
     location.replace('#/douas/perso'); return;
   }
   const p = h.slice(2).split('?')[0].split('/');
+  document.body.dataset.r = p[0] === 'coran' && p[1] === 'cherche' ? 'qsearch' : p[0] === 'coran' && p[1] ? 'read' : (p[0] || 'home');
   const q = new URLSearchParams(h.split('?')[1] || '');
   document.body.classList.remove('reading'); if (route.name === 'continu') keepAwake(false);
   D.stop(); if (P.queue) { P.el.pause(); P.queue = null; }
@@ -249,7 +251,7 @@ async function go() {
   else if (p[0] === 'noms') { route = { name: 'noms' }; await viewNoms(p[1] ? +p[1] : null); window.scrollTo(0, 0); }
   else if (p[0] === 'nawawi') { route = { name: 'nawawi' }; await viewNawawi(p[1] ? +p[1] : null); window.scrollTo(0, 0); }
   else if (p[0] === 'acte') { history.replaceState(null, '', '#/'); route = { name: 'home' }; await viewHome(); await deeds(); if (DEEDS.byId.get(+p[1])) deedSheet(+p[1]); }
-  else if (p[0] === 'reglages') { route = { name: 'reglages' }; await viewReglages(); if (q.get('r')) $('#remset')?.scrollIntoView({ block: 'center' }); }
+  else if (p[0] === 'reglages') { route = { name: 'reglages' }; await viewReglages(); if (q.get('r')) $('#remset')?.scrollIntoView({ block: 'center' }); if (q.get('n')) $('#nomin')?.focus(); }
   else if (p[0] === 'prieres') { route = { name: 'prieres' }; await viewPrieres(); }
   else if (p[0] === 'routine') { route = { name: 'routine' }; await viewRoutine(p, q); }
   else if (!p[0]) { route = { name: 'home' }; await viewHome(); }
@@ -276,7 +278,7 @@ async function viewHome() {
   $('#view').innerHTML = `
     <section class="hero"><div class="pat"></div>
       <span style="font-size:13px;font-weight:600;color:#d9cfe6">${esc(greg())}${hijri() ? ' · ' + esc(hijri()) : ''}</span>
-      <a class="hgear" href="#/reglages" aria-label="Réglages">${I.gear}</a><h1>Salâm, Hafid</h1>
+      <a class="hgear" href="#/reglages" aria-label="Réglages">${I.gear}</a><h1>${S.nom ? `Salâm, ${esc(S.nom)}` : 'As-salâmou ‘alaykoum'}</h1>${S.nom ? '' : '<a href="#/reglages?n=1" style="font-size:13px;font-weight:700;color:var(--gold2)">Ajoute ton prénom</a>'}
       <span style="font-size:14px;color:#d9cfe6">Que ta journée soit bénie.</span>
       <button class="askbar" id="askbar">${NOUR_ICON(22)}<span>Demande à Nour : une doua, un acte, une situation…</span></button>
     </section>
@@ -811,7 +813,7 @@ async function viewHadiths(p, q) {
     const miss = meta.filter((m) => !have.has(m.b));
     view.innerHTML = top('Recueils de hadiths', `${meta.filter((m) => have.has(m.b)).reduce((t, m) => t + m.n, 0).toLocaleString('fr-FR')} hadiths hors ligne`, '#/apprendre') + `<div class="list">
       ${(S.hfav || []).length ? `<a class="hbook fav" href="#/hadiths/fav"><span class="hbi">${STAR}</span><span style="flex:1"><b>Mes hadiths favoris</b><small class="muted">${S.hfav.length} hadith${S.hfav.length > 1 ? 's' : ''}</small></span></a>` : ''}
-      ${meta.map((m) => `<a class="hbook ${have.has(m.b) ? '' : 'off'}" href="#/hadiths/${m.b}"><span class="hbi">${esc(HSHORT[m.b].replace(/^(Al-|An-|At-)/, '').slice(0, 2))}</span><span style="flex:1;min-width:0"><b>${esc(m.t)}</b><small class="muted">${m.n.toLocaleString('fr-FR')} hadiths${m.fr ? '' : ' · arabe seulement'}${have.has(m.b) ? '' : ' · non téléchargé'}</small></span>${I.back.replace('<svg', '<svg style="transform:scaleX(-1)"')}</a>`).join('')}
+      ${meta.map((m) => `<a class="hbook ${have.has(m.b) ? '' : 'off'}" href="#/hadiths/${m.b}"><span class="hbi">${{ bukhari: 'خ', muslim: 'م', abudawud: 'د', tirmidhi: 'ت', nasai: 'س', ibnmajah: 'ق' }[m.b]}</span><span style="flex:1;min-width:0"><b>${esc(m.t)}</b><small class="muted">${m.n.toLocaleString('fr-FR')} hadiths${m.fr ? '' : ' · arabe seulement'}${have.has(m.b) ? '' : ' · non téléchargé'}</small></span>${I.back.replace('<svg', '<svg style="transform:scaleX(-1)"')}</a>`).join('')}
       ${!store.get('heAll', 0) ? `<button class="act" id="hedl">${I.dl}<span>Télécharger les explications des savants (≈ 1 800 hadiths, hors ligne)</span></button>` : ''}
       ${miss.length ? `<button class="act" id="hdlmiss">${I.dl}<span>Télécharger les ${miss.length} recueils manquants</span></button>` : ''}
       ${hadTips()}${hadNote()}</div>`;
@@ -1049,7 +1051,7 @@ async function viewAdhkar(mode) {
       <div class="abody">${duaCard(adItem(it, !matin), { kicker: `Dhikr ${st.i + 1}`, col: matin ? '#f2d68c' : '#a9b8ff', soir: !matin })}</div>
       <div class="adock">
         <button class="anav" id="prev" aria-label="Dhikr précédent" ${st.i ? '' : 'disabled'}>${I.back}</button>
-        <button class="tap ${c >= it.n ? 'full' : ''}" id="tap" style="--p:${Math.min(1, c / it.n)};--acc:${matin ? '#f2d68c' : '#a9b8ff'}" aria-label="Compter : ${c} sur ${it.n}"><i class="tring"></i><i class="tsh"></i>${c >= it.n ? `<svg class="tchk" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>` : `<b>${c}</b>`}<span>${c >= it.n ? 'Bien joué · touche pour continuer' : `sur ${it.n} · touche pour compter`}</span></button>
+        <button class="tap ${c >= it.n ? 'full' : ''}" id="tap" style="--p:${Math.min(1, c / it.n)};--acc:${matin ? '#f2d68c' : '#a9b8ff'}" aria-label="Compter : ${c} sur ${it.n}"><i class="tring"></i><i class="tsh"></i>${c >= it.n ? `<svg class="tchk" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>` : `<b>${c}</b>`}<span>${c >= it.n ? 'Al-hamdou li-Llâh · touche pour continuer' : `sur ${it.n} · touche pour compter`}</span></button>
         <button class="anav" id="next" aria-label="Dhikr suivant" style="transform:scaleX(-1)">${I.back}</button>
       </div>`;
     document.querySelectorAll('.ahead [data-m]').forEach((b) => (b.onclick = () => location.replace('#/adhkar?m=' + b.dataset.m)));
@@ -1867,6 +1869,7 @@ async function viewReglages() {
   let est = ''; try { const e = await navigator.storage.estimate(); est = `${(e.usage / 1e9).toFixed(2).replace('.', ',')} Go utilisés sur ${(e.quota / 1e9).toFixed(0)} Go disponibles`; } catch {}
   const masked = S.key ? `${S.key.slice(0, 10)}…${S.key.slice(-4)}` : '';
   $('#view').innerHTML = `<div class="top"><div style="display:flex;align-items:center;gap:10px"><a class="icon-btn" href="#/" aria-label="Retour">${I.back}</a><div style="flex:1"><h1>Réglages</h1><small class="muted">Tout reste sur ton téléphone</small></div></div></div>
+    <section class="rset" id="nomset"><h3>${IC.sprout} Ton prénom</h3><p class="muted">Pour que Nour t’accueille par ton prénom.</p><input id="nomin" class="nomin" value="${esc(S.nom || '')}" placeholder="Ton prénom" autocomplete="given-name" maxlength="24"></section>
     ${remSection()}
     <section class="rset">
       <h3>${NOUR_ICON(20)} Assistant en ligne</h3>
@@ -1914,6 +1917,7 @@ async function viewReglages() {
   const kt = $('#ktest'); if (kt) kt.onclick = async () => { kt.disabled = true; msg('Test en cours…'); try { const r = await callClaude('Réponds par un seul mot.', 'Dis : salam', 10); msg(`Clé valide, Nour est en ligne (${r}).`, true); } catch (e) { msg(e.message, false); } kt.disabled = false; };
   const kd = $('#kdel'); if (kd) kd.onclick = () => { if (kd.dataset.ok) { delete S.key; save(); viewReglages(); toast('Clé supprimée'); } else { kd.dataset.ok = 1; kd.textContent = 'Touche encore pour confirmer'; } };
   remBind();
+  $('#nomin').onchange = (e) => { S.nom = e.target.value.trim() || undefined; if (!S.nom) delete S.nom; save(); toast(S.nom ? `Enchanté, ${S.nom}` : 'Prénom retiré'); };
   $('#recpick').onclick = () => recSheet(() => viewReglages());
   $('#forceupd').onclick = async () => { toast('Recherche…'); try { const r = await navigator.serviceWorker.getRegistration(); await r?.update(); } catch {} setTimeout(() => location.reload(), 1200); };
   $('#tdl').onclick = async (e) => { const b = e.currentTarget; b.disabled = true; await tafDownload(b); if (route.name === 'reglages') viewReglages(); };
@@ -2170,7 +2174,7 @@ function omraMap(st) {
 async function viewOmra() {
   const D3 = await omraData();
   const po = store.get('omra.pos.o', 0), pt = store.get('omra.pos.t', 0);
-  $('#view').innerHTML = `<section class="ohero"><div class="pat"></div><span class="kicker" style="color:var(--gold)">Pas à pas</span><h1>Ma omra</h1><p>Une étape par écran. Tu n'as qu'à suivre le gros bouton.</p></section>
+  $('#view').innerHTML = `<section class="ohero"><div class="pat"></div><svg class="okaaba" viewBox="0 0 200 120" aria-hidden="true"><defs><linearGradient id="kg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2f3f"/><stop offset="1" stop-color="#0d1018"/></linearGradient><radialGradient id="kl" cx="50%" cy="70%" r="60%"><stop offset="0" stop-color="#3dd6c0" stop-opacity=".35"/><stop offset="1" stop-color="#3dd6c0" stop-opacity="0"/></radialGradient></defs><ellipse cx="100" cy="98" rx="96" ry="22" fill="url(#kl)"/><ellipse cx="100" cy="100" rx="78" ry="14" fill="none" stroke="#3dd6c0" stroke-opacity=".35" stroke-dasharray="2 5"/><ellipse cx="100" cy="100" rx="58" ry="10" fill="none" stroke="#3dd6c0" stroke-opacity=".5" stroke-dasharray="2 4"/><path d="M70 42l30-8 30 8v52l-30 8-30-8z" fill="url(#kg)"/><path d="M100 34v68" stroke="#000" stroke-opacity=".35"/><path d="M70 52l30-8 30 8" fill="none" stroke="#e8c26a" stroke-width="3"/><path d="M70 42l30-8 30 8" fill="none" stroke="#e8c26a" stroke-opacity=".5"/><rect x="104" y="66" width="8" height="18" rx="1" fill="#e8c26a" opacity=".8"/></svg><span class="kicker" style="color:var(--gold)">Pas à pas</span><h1>Ma omra</h1><p>Une étape par écran. Tu n'as qu'à suivre le gros bouton.</p></section>
     <div class="list" style="margin-top:14px">
       <a class="cta" style="margin:0" href="#/omra/run?m=o"><span class="play">${I.play.replace('currentColor', '#e8c26a')}</span><span style="flex:1"><b style="display:block;font-size:17px;font-weight:800">${po ? 'Reprendre ma omra' : 'Commencer ma omra'}</b><span style="font-size:13px;font-weight:600">${po ? `${esc(D3.o[po].st)} · ${esc(D3.o[po].k)}` : 'Du départ à la coupe des cheveux'}</span></span></a>
       <a class="srow" href="#/omra/run?m=t"><span class="num" style="color:var(--gold);background:rgba(232,194,106,.14)"><span>7</span></span><span class="mid"><b>Tawaf hors omra</b><small>${pt ? `Reprendre : ${esc(D3.t[pt].k)}` : 'Tawaf surérogatoire, 7 tours puis 2 rak\'at'}</small></span></a>
