@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '61';
+const APP_V = '62';
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 const save = () => store.set('settings', S);
 if (S.nom === undefined && (S.last || Object.keys(store.get('jours', {})).length || (S.perso && S.perso.length))) { S.nom = 'Hafid'; save(); }
@@ -487,7 +487,7 @@ async function viewHome() {
   $('#view').innerHTML = `
     <section class="hero"><div class="pat"></div><svg class="hmoon" viewBox="0 0 160 160" aria-hidden="true"><defs><radialGradient id="hmg" cx="40%" cy="40%" r="70%"><stop offset="0" stop-color="#fff4cf"/><stop offset="1" stop-color="#e8c26a"/></radialGradient></defs><circle cx="80" cy="80" r="74" fill="#f6dc95" opacity=".06"/><path d="M98 28a56 56 0 1 0 34 92A48 48 0 1 1 98 28z" fill="url(#hmg)" opacity=".9"/><g fill="#fff4cf"><circle cx="34" cy="38" r="1.6"/><circle cx="142" cy="30" r="1.2"/><circle cx="24" cy="112" r="1.1"/><circle cx="128" cy="140" r="1.4"/></g></svg>
       <span class="hdate" style="font-size:13px;font-weight:600;color:#d9cfe6">${esc(greg())}${hijri() ? ' · ' + esc(hijri()) : ''}</span>
-      <a class="hgear" href="#/reglages" aria-label="Réglages">${I.gear}</a><a class="hgear htr" href="#/traduire" aria-label="Traduire"><span lang="ar">ع</span></a><h1>${S.nom ? `Salâm, ${esc(S.nom)}` : 'As-salâmou ‘alaykoum'}</h1>${S.nom ? '' : '<a href="#/reglages?n=1" style="font-size:13px;font-weight:700;color:var(--gold2)">Ajoute ton prénom</a>'}
+      <a class="hgear" href="#/reglages" aria-label="Réglages">${I.gear}</a><a class="hgear htr" href="#/traduire" aria-label="Traduire"><i class="htring"></i><span lang="ar">ع</span><b class="htb">⇄</b></a><h1>${S.nom ? `Salâm, ${esc(S.nom)}` : 'As-salâmou ‘alaykoum'}</h1>${S.nom ? '' : '<a href="#/reglages?n=1" style="font-size:13px;font-weight:700;color:var(--gold2)">Ajoute ton prénom</a>'}
       <span style="font-size:14px;color:#d9cfe6">Que ta journée soit bénie.</span>
       <button class="askbar" id="askbar">${NOUR_ICON(22)}<span>Demande à Nour : une doua, un acte, une situation…</span></button>
     </section>

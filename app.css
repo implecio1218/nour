@@ -1011,3 +1011,10 @@ button.acount:active{transform:scale(.95)}
 .hgear.htr:active{transform:scale(.92)}
 .hdate{display:block;padding-right:104px}
 .hgear.htr span{font:700 25px/1 'Amiri','Noto Naskh Arabic',serif;margin-top:-4px;color:#bff7ee;text-shadow:0 0 10px rgba(127,240,221,.55)}
+.hgear.htr{overflow:visible;background:linear-gradient(150deg,#8ff5e4,#2fbfaa 55%,#178a7a);box-shadow:0 6px 18px rgba(61,214,192,.45),inset 0 1px 0 rgba(255,255,255,.55);animation:htrbob 4s ease-in-out infinite}
+.hgear.htr span{color:#03211c;text-shadow:none;font-size:27px;margin-top:-5px;position:relative;z-index:1}
+.htring{position:absolute;inset:0;border-radius:inherit;box-shadow:0 0 0 2px rgba(127,240,221,.8);animation:htrpulse 2.6s ease-out infinite;pointer-events:none}
+.htb{position:absolute;right:-6px;bottom:-6px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font:900 11px/1 system-ui;color:#14120c;background:linear-gradient(160deg,#f6dc98,#e2b65a);box-shadow:0 2px 6px rgba(0,0,0,.4),0 0 0 2px #2a2a5a}
+@keyframes htrpulse{0%{transform:scale(1);opacity:.9}70%{transform:scale(1.45);opacity:0}100%{opacity:0}}
+@keyframes htrbob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+@media (prefers-reduced-motion:reduce){.hgear.htr,.htring{animation:none}}
