@@ -1010,3 +1010,4 @@ button.acount:active{transform:scale(.95)}
 .hgear.htr svg{filter:drop-shadow(0 0 6px rgba(127,240,221,.45))}
 .hgear.htr:active{transform:scale(.92)}
 .hdate{display:block;padding-right:104px}
+.hgear.htr span{font:700 25px/1 'Amiri','Noto Naskh Arabic',serif;margin-top:-4px;color:#bff7ee;text-shadow:0 0 10px rgba(127,240,221,.55)}
