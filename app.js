@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '47';
+const APP_V = '48';
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 const save = () => store.set('settings', S);
 if (S.nom === undefined && (S.last || Object.keys(store.get('jours', {})).length || (S.perso && S.perso.length))) { S.nom = 'Hafid'; save(); }
@@ -1718,6 +1718,7 @@ async function corpus() {
   for (const it of H.items) C.push({ k: 'd' + it.id, c: it.c, x: `Doua — ${H.chap.get(it.c).t}. Phonétique : ${it.ph}. Sens : ${it.fr}.${it.n > 1 ? ` À dire ${it.n} fois.` : ''}${it.mr ? ` Mérite : ${it.mr}` : ''}${it.note ? ` Note : ${it.note}` : ''} Source : ${it.ref}` });
   for (const d of Dd.deeds) C.push({ k: 'a' + d.id, cat: d.c, x: `Bonne action — ${d.t}. ${d.s.map((z) => `${z.fr} (${z.r})`).join(' ')}` });
   const flat = (o) => (typeof o === 'string' ? o : Array.isArray(o) ? o.map(flat).join(' ') : o && typeof o === 'object' ? Object.entries(o).filter(([k]) => !['ar', 'au', 'dots', 'next', 'done', 'end'].includes(k)).map(([, v]) => flat(v)).join(' ') : '');
+  (O.faq || []).forEach((f, i) => C.push({ k: 'of' + i, om: 1, t: f.q, x: `Omra, question pratique — ${f.q} ${f.r} Source : ${f.s}` }));
   for (const m of ['o', 't']) (O[m] || []).forEach((st, i) => C.push({ k: `o${m}${i}`, om: 1, m, i, t: `${st.st || ''} · ${st.t || ''}`, x: `Omra${m === 't' ? ' (version courte)' : ''}, étape ${i + 1} — ${flat(st)}` }));
   for (const [sec, v] of Object.entries(R)) (Array.isArray(v) ? v : [v]).forEach((z, i) => C.push({ k: `r${sec}${i}`, rq: 1, sec, t: z.t || 'Roqya', x: `Roqya (${sec}) — ${flat(z)}` }));
   for (const t of T) C.push({ k: 't' + t.k, tk: t.k, t: t.t, x: `Tasbih — ${t.t}. ${t.steps.map((z) => `${z[0]} (${z[1]})${z[2] ? ` ×${z[2]}` : ''}`).join(' ; ')}. Source : ${t.src}. ${t.hfr}` });
@@ -2211,6 +2212,11 @@ async function keepAwake(on) {
   try { if (on && 'wakeLock' in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => (wakeLock = null)); } if (!on && wakeLock) { await wakeLock.release(); wakeLock = null; } } catch {}
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && (route.name === 'omrarun' || route.name === 'continu')) keepAwake(true); });
+function omraFaq(D) {
+  sheet(`<span class="kicker" style="color:var(--teal)">Guide · imprévus</span><h2 style="margin-top:6px">Une question sur place ?</h2>
+    <div class="faq">${(D.faq || []).map((f, k) => `<details${k ? '' : ' open'}><summary>${esc(f.q)}</summary><p>${esc(f.r)}</p><span class="dref">${esc(f.s)}</span></details>`).join('')}</div>
+    <p class="muted" style="font-size:12.5px;line-height:1.5;margin-top:12px">Réponses de savants reconnus, avec leur source. Pour un cas particulier, demande à un savant sur place : des imams répondent en plusieurs langues dans la mosquée.</p>`);
+}
 function omraMap(st) {
   if (st.dots && st.dots[0] === 't') {
     const t = st.t.startsWith('Ligne') ? 0 : st.t.startsWith('Côtés') ? 0.42 : 0.82; const tour = st.dots[1] || 1;
@@ -2303,6 +2309,7 @@ async function viewOmraRun(m) {
     const map = omraMap(st);
     $('#view').innerHTML = `
       <div class="otop"><a class="icon-btn" href="#/omra" aria-label="Fermer">${I.close}</a><div class="oprog" style="grid-template-columns:repeat(${m === 'o' ? PHASES.length : 1},minmax(0,1fr))">${prog}</div>
+        <button class="icon-btn" id="ofaq" aria-label="Imprévus et questions" style="font:800 19px system-ui;color:var(--teal)">?</button>
         <button class="icon-btn" id="oar" aria-pressed="${S.ar}" aria-label="Afficher l'arabe" style="font:700 23px system-ui,sans-serif;line-height:1;${S.ar ? 'background:var(--gold);color:#14120c' : ''}">ع</button></div>
       <div class="ohead ${map ? 'otaw' : ''}">${map ? `<div class="omap">${map}</div>` : ''}<div style="flex:1;min-width:0"><span class="kicker" style="color:${col}">${esc(st.st)} · ${esc(st.k)}</span>${dots}</div></div>
       <div class="obody">
@@ -2317,6 +2324,7 @@ async function viewOmraRun(m) {
       </div>
       <div class="odock"><button class="oback" id="oback" aria-label="Étape précédente" ${i ? '' : 'disabled'}>${I.back}</button>
         <button class="onext" id="onext" style="--c:${col}"><span class="onx"><b>${esc(st.end ? 'Terminer' : st.next || 'Étape suivante')}</b>${!st.end && seq[i + 1] ? `<small>Ensuite : ${esc(seq[i + 1].t)}</small>` : ''}</span><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></button></div>`;
+    $('#ofaq').onclick = () => omraFaq(D3);
     $('#oback').onclick = () => { if (i) { i--; store.set(key, i); stopAudio(); draw(); window.scrollTo(0, 0); } };
     $('#onext').onclick = () => {
       stopAudio(); try { navigator.vibrate && navigator.vibrate(12); } catch {}
