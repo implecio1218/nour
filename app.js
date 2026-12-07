@@ -40,7 +40,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '31';
+const APP_V = '32';
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 const save = () => store.set('settings', S);
 function applySize() {
@@ -1167,8 +1167,8 @@ const INTENTS = [
   [/dajjal|fitan|fitna|epreuve|fin des temps/, [89, 1104], []],
   [/protection|proteg|securite/, [1100, 49], []],
 ];
-const NOTES = [[/kaaba|ka.?ba/, /voi|voy|vue|aper|premi|regard/, 'Aucune doua particulière n’est authentiquement rapportée en voyant la Kaaba, et rien ne prouve qu’une invocation faite à ce moment soit forcément exaucée. Tu peux invoquer librement, comme à tout moment.', 'Islamqa n° 11932, cheikh Sa’d al-Humayd']];
-const INTENT_ITEMS = [[/examen|etud|reuss|apprend|memor|concours|savoir|science/, [2031, 2129, 2075, 89]]];
+const NOTES = [[/ramadan|ramadhan/, /attein|atteind|arriv|reach|balli|vivre|jusqu/, 'La formule « Allâhoumma bârik lanâ fî Rajab wa Cha‘bân wa ballighnâ Ramadân » vient d’un hadith faible : ne l’attribue pas au Prophète ﷺ. Mais demander à Allah d’atteindre Ramadan est permis, avec tes mots. Les pieux prédécesseurs disaient : « Ô Allah, préserve-moi jusqu’à Ramadan, préserve-moi Ramadan et accepte-le de moi. » (Yahyâ ibn Abî Kathîr)', 'Islamqa n° 202017', 1], [/laylat|qadr|qadar|destin.*nuit|nuit du destin/, /./, 'Le Prophète ﷺ a appris à ‘Aïcha, pour la nuit du Destin : « Allâhoumma innaka ‘afouwwoun touhibbou l-‘afwa fa‘fou ‘annî. » La voici ci-dessous.', 'At-Tirmidhî n° 3513, authentifié par Al-Albânî'], [/kaaba|ka.?ba/, /voi|voy|vue|aper|premi|regard/, 'Aucune doua particulière n’est authentiquement rapportée en voyant la Kaaba, et rien ne prouve qu’une invocation faite à ce moment soit forcément exaucée. Tu peux invoquer librement, comme à tout moment.', 'Islamqa n° 11932, cheikh Sa’d al-Humayd', 1]];
+const INTENT_ITEMS = [[/laylat|qadr|qadar|nuit du destin/, [2065]], [/examen|etud|reuss|apprend|memor|concours|savoir|science/, [2031, 2129, 2075, 89]]];
 async function nourAnswer(q) {
   const [H, Dd] = await Promise.all([hisn(), deeds()]);
   const terms = expand(q);
@@ -1239,7 +1239,7 @@ async function askNour() {
   const guide = gd.map(({ c }) => { const href = c.om ? `#/omra` : c.rq ? `#/roqya${c.sec && c.sec !== 'cond' ? '/' + c.sec : ''}` : `#/tasbih/${c.tk}`; const ex = c.x.replace(/^[^—]*—\s*/, ''); return `<a class="nguide" href="${href}"><span class="kicker" style="color:var(--teal)">${c.om ? 'Guide de la omra' : c.rq ? 'Roqya' : 'Tasbih'}</span><b>${esc(c.t || '')}</b><small>${esc(ex.length > 260 ? ex.slice(0, 260) + '…' : ex)}</small></a>`; }).join('');
   if (guide) { r.guide = guide; }
   const nq2 = norm2(q); const note = NOTES.find(([a, b]) => a.test(nq2) && b.test(nq2));
-  if (note) r.guide = r.guide || ' ';
+  if (note) { r.guide = r.guide || ' '; if (note[4]) { r.duas = []; r.deeds = []; } }
   const online = S.key && navigator.onLine;
   if (!r.duas.length && !r.deeds.length && !r.guide && online) { drawNour(); if (!(await onlineAsk(q))) { NOUR_LOG.push(`<div class="nwarn">Je ne trouve pas de texte sourcé sur ce sujet dans l'appli. Pose la question à un savant de confiance.</div>`); drawNour(); } return; }
   if (!r.duas.length && !r.deeds.length && !r.guide) NOUR_LOG.push(`<div class="nwarn">Je ne trouve pas de texte sourcé sur ce sujet dans l'appli. Essaie avec d'autres mots (peur, dette, voyage, malade…), ou tes propres mots dans « Mes douas ».</div>`);
