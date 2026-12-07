@@ -211,7 +211,7 @@ async function go() {
   closeSheet(); if (typeof closeNour === 'function' && document.getElementById('nour')) closeNour();
   if (p[0] === 'coran' && p[1]) { route = { name: 'read', s: +p[1], a: +(q.get('a') || 0) }; await viewRead(route.s, route.a); }
   else if (p[0] === 'coran') { route = { name: 'coran', tab: q.get('t') || 's' }; await viewCoran(route.tab); }
-  else if (p[0] === 'adhkar') { route = { name: 'adhkar' }; await viewAdhkar(q.get('m') || (new Date().getHours() < 14 ? 'matin' : 'soir')); }
+  else if (p[0] === 'adhkar') { route = { name: 'adhkar' }; await viewAdhkar(q.get('m') || adWin(new Date()).m); }
   else if (p[0] === 'douas' && p[1] === 'perso') { route = { name: 'douas' }; await viewPerso(); window.scrollTo(0, 0); }
   else if (p[0] === 'douas') { route = { name: 'douas' }; await viewDouas(p, q.get('q')); window.scrollTo(0, 0); }
   else if (p[0] === 'omra' && p[1] === 'run') { route = { name: 'omrarun' }; await viewOmraRun(q.get('m') || 'o'); }
@@ -243,13 +243,14 @@ async function viewHome() {
       <span style="font-size:14px;color:#d9cfe6">Que ta journée soit bénie.</span>
       <button class="askbar" id="askbar">${NOUR_ICON(22)}<span>Demande à Nour : une doua, un acte, une situation…</span></button>
     </section>
+    <div id="hadk" class="hadk"></div>
     <div id="hprayer" style="padding:14px 16px 0"></div>
     <div id="hinstall"></div>
     ${last ? `<a class="cta" href="#/coran/${S.last.s}?a=${S.last.a}"><span class="play">${I.play.replace('currentColor', '#e8c26a')}</span><span style="flex:1"><b style="display:block;font-size:17px;font-weight:800">Reprendre ma lecture</b><span style="font-size:13px;font-weight:600">${esc(last.tr)} · verset ${S.last.a}</span></span></a>`
       : `<a class="cta" href="#/coran/1"><span class="play">${I.play.replace('currentColor', '#e8c26a')}</span><span style="flex:1"><b style="display:block;font-size:17px;font-weight:800">Ouvrir le Coran</b><span style="font-size:13px;font-weight:600">Al-Fâtiha · L'Ouverture</span></span></a>`}
     <div class="tiles">
       <a class="tile" href="#/coran"><span class="ico" style="background:rgba(90,176,255,.16);color:var(--blue)">${TABS[1][2]}</span><span><b>Coran</b><small>114 sourates · audio</small></span></a>
-      <a class="tile" href="#/adhkar"><span class="ico" style="background:rgba(232,194,106,.16);color:var(--gold);font-size:20px">${new Date().getHours() < 14 ? '☀︎' : '☾'}</span><span><b>Adhkar</b><small>${new Date().getHours() < 14 ? 'du matin' : 'du soir'}</small></span></a>
+      <a class="tile" href="#/adhkar"><span class="ico" style="background:rgba(232,194,106,.16);color:var(--gold);font-size:20px">${adWin(new Date()).m === 'matin' ? '☀︎' : '☾'}</span><span><b>Adhkar</b><small>${adWin(new Date()).m === 'matin' ? 'du matin' : 'du soir'}</small></span></a>
       <a class="tile" href="#/douas"><span class="ico" style="background:rgba(201,140,255,.16);color:var(--purple)">${TABS[3][2]}</span><span><b>Douas</b><small>427 invocations</small></span></a>
       <a class="tile" href="#/routine"><span class="ico" style="background:rgba(43,182,115,.16);color:var(--green)">${TABS[4][2]}</span><span><b>Ma routine</b><small>${routineSummary()}</small></span></a>
       <a class="tile" href="#/douas/perso"><span class="ico" style="background:rgba(232,194,106,.16);color:var(--gold)">${SEC_ICON.perso}</span><span><b>Mes douas</b><small>Personnelles</small></span></a>
@@ -862,11 +863,39 @@ function persoEdit(i) {
   });
 }
 
+/* ---------- temps des adhkar (Commission permanente 24/178 ; islamqa 22765) ---------- */
+function adWin(now) {
+  const pos = store.get('pos', null);
+  if (!pos) { const h = now.getHours(); const m = h < 12 ? 'matin' : 'soir'; return { m, open: (h >= 5 && h < 12) || (h >= 15 && h < 22), label: m === 'matin' ? 'Active ta position pour l’heure exacte' : 'Active ta position pour l’heure exacte', exact: false }; }
+  const meth = S.ptm || autoMethod(pos), hf = !!S.hanafi;
+  const T = prayerTimes(now, pos.lat, pos.lng, meth, hf);
+  const d1 = new Date(now); d1.setDate(d1.getDate() + 1); const T1 = prayerTimes(d1, pos.lat, pos.lng, meth, hf);
+  const d0 = new Date(now); d0.setDate(d0.getDate() - 1); const T0 = prayerTimes(d0, pos.lat, pos.lng, meth, hf);
+  const third = (mg, fj) => new Date(+mg + (fj - mg) / 3);
+  if (now >= T.fajr && now < T.sunrise) return { m: 'matin', open: true, best: true, label: `Meilleur moment, jusqu’au lever du soleil (${hm(T.sunrise)})`, T };
+  if (now >= T.sunrise && now < T.dhuhr) return { m: 'matin', open: true, best: false, label: `Encore valable jusqu’avant Dhohr (${hm(T.dhuhr)})`, T };
+  if (now >= T.dhuhr && now < T.asr) return { m: 'soir', open: false, label: `Le meilleur moment commence à 'Asr (${hm(T.asr)})`, T };
+  if (now >= T.asr && now < T.maghrib) return { m: 'soir', open: true, best: true, label: `Meilleur moment, jusqu’au Maghrib (${hm(T.maghrib)})`, T };
+  const t3 = now >= T.maghrib ? third(T.maghrib, T1.fajr) : third(T0.maghrib, T.fajr);
+  if (now < t3) return { m: 'soir', open: true, best: false, label: `Encore valable jusqu’au 1er tiers de la nuit (${hm(t3)})`, T };
+  const nf = now >= T.maghrib ? T1.fajr : T.fajr;
+  return { m: 'matin', open: false, label: `Les adhkar du matin commencent au Fajr (${hm(nf)})`, T };
+}
+function adInfoSheet(W) {
+  sheet(`<span class="kicker" style="color:var(--gold)">Le temps des adhkar</span><h2 style="margin-top:4px">Matin et soir</h2>
+    <div class="adtl"><div><b>Matin</b><span class="best">Du Fajr au lever du soleil : le meilleur moment</span><span>Puis jusqu’avant Dhohr : encore valable</span></div>
+    <div><b>Soir</b><span class="best">De 'Asr au Maghrib : le meilleur moment</span><span>Puis jusqu’au 1er tiers de la nuit : encore valable</span></div></div>
+    <div class="hsrc"><p>Allah dit : « Célèbre Sa louange avant le lever du soleil et avant son coucher. » (Coran 20:130) Et : « Invoque ton Seigneur le matin et le soir (al-âsâl). » (Coran 7:205) Les savants expliquent que « al-âsâl » est le temps entre 'Asr et Maghrib.</p><span>Coran 20:130 · 7:205</span>
+    <p style="margin-top:10px">Ibn al-Qayyim : le moment des adhkar est entre le Fajr et le lever du soleil, et entre 'Asr et le Maghrib.</p><span>Al-Wâbil as-Sayyib</span>
+    <p style="margin-top:10px">Si on les manque, on peut dire ceux du matin jusqu’à la fin du duhâ (peu avant Dhohr), et ceux du soir jusqu’au premier tiers de la nuit.</p><span>Islamqa n° 22765, cheikh Muhammad Sâlih al-Munajjid</span>
+    <p style="margin-top:10px">La Commission permanente des savants (Ibn Bâz, Al-Fawzân…) a donné un temps plus large : le soir dès le début de Dhohr jusqu’à l’entrée de la nuit, le matin de l’aube jusqu’à Dhohr. Les deux avis s’accordent : entre 'Asr et le Maghrib, tu es dans le bon temps.</p><span>Fatâwâ al-Lajna ad-Dâ’ima 24/178</span></div>
+    ${W.exact === false ? '<p class="muted" style="font-size:13px">Active ta position (Prières et qibla) pour que l’appli calcule ces heures exactement là où tu es.</p>' : ''}`);
+}
 /* ---------- accueil enrichi ---------- */
 async function homeExtras() {
   const box = $('#homex'); if (!box) return;
   const [H, Dd] = await Promise.all([hisn(), deeds()]);
-  const now = new Date(); const h = now.getHours(); const mode = h < 14 ? 'matin' : 'soir';
+  const now = new Date(); const h = now.getHours(); const W = adWin(now); const mode = W.m;
   const ids = H.chap.get(28).i.filter((id) => mode === 'matin' || ![1003, 1004].includes(id));
   const st = store.get(`adhkar.${today()}.${mode}`, { i: 0, c: {} });
   const ad = ids.filter((id) => (st.c[id] || 0) >= H.byId.get(id).n).length;
@@ -877,9 +906,19 @@ async function homeExtras() {
   box.innerHTML = `
     ${fri ? `<div class="fricard"><span class="kicker" style="color:var(--gold)">${now.getDay() === 5 ? "C'est vendredi" : 'Ce soir commence le vendredi'}</span>
       <div class="frilinks"><a href="#/coran/18">Sourate Al-Kahf</a><a href="#/douas/c/108">Prières sur le Prophète ﷺ</a><a href="#/routine/cat?c=vendredi&f=">Sunna du vendredi</a></div></div>` : ''}
-    <a class="adstat ${mode}" href="#/adhkar?m=${mode}"><span><span class="kicker">Adhkar du ${mode}</span><b>${ad >= ids.length ? 'Terminés, qu’Allah les accepte' : ad ? `${ad} sur ${ids.length} faits` : `${ids.length} adhkar t’attendent`}</b></span><span class="adbar"><i style="width:${(100 * ad) / ids.length}%"></i></span></a>
+
     <button class="dayhad" id="dayhad"><span class="kicker" style="color:${CAT_COL[dd.c]}">Bonne action du jour · ${esc(Dd.cat.get(dd.c))}</span><b>${esc(dd.t)}</b><p>${esc(excerpt(ex.fr))}</p><small>${esc(ex.r.split(' · ')[0])}</small></button>`;
   $('#dayhad').onclick = () => deedSheet(dd.id);
+  const hk = $('#hadk'); if (hk) hk.innerHTML = `<div class="adstat ${mode}${W.open && ad < ids.length ? ' now' : ''}"><a href="#/adhkar?m=${mode}" class="adlink"><span class="adhead"><span class="kicker">${W.open && ad < ids.length ? `C’est l’heure des adhkar du ${mode}` : `Adhkar du ${mode}`}</span><button class="dinfo" id="adinfo" aria-label="Le temps des adhkar">i</button></span>
+      <b>${ad >= ids.length ? 'Terminés, qu’Allah les accepte' : W.open ? (ad ? `${ad} sur ${ids.length} faits, continue` : `${ids.length} adhkar, commence maintenant`) : W.label}</b>
+      ${W.open && ad < ids.length ? `<small class="adwhen">${W.label}</small>` : ''}<span class="adbar"><i style="width:${(100 * ad) / ids.length}%"></i></span></a></div>`;
+  $('#adinfo').onclick = (e) => { e.preventDefault(); e.stopPropagation(); adInfoSheet(W); };
+  const askKey = `adask.${today()}.${mode}`;
+  if (W.open && ad < ids.length && !store.get(askKey) && route.name === 'home' && !document.getElementById('splash')) {
+    store.set(askKey, 1);
+    setTimeout(() => { if (route.name !== 'home' || !$('#sheet').hidden) return; sheet(`<span class="kicker" style="color:${mode === 'matin' ? '#f2d68c' : '#c3ccff'}">${mode === 'matin' ? '☀︎' : '☾'} C’est l’heure</span><h2 style="margin-top:4px">Les adhkar du ${mode}</h2><p class="muted" style="font-size:14.5px;margin:4px 0 12px">${W.label}. ${ids.length - ad} adhkar, environ ${Math.max(5, Math.round((ids.length - ad) * 0.6))} minutes.</p>
+      <a class="act primary" href="#/adhkar?m=${mode}" style="background:var(--gold);color:#14120c;text-decoration:none">${I.play.replace('currentColor', '#14120c')}Commencer</a><button class="act" id="adlater">Plus tard</button>`, (p) => { p.querySelector('#adlater').onclick = closeSheet; }); }, 900);
+  }
 }
 
 

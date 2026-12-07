@@ -440,3 +440,15 @@ body.reading #nourfab,body.nouropen #nourfab{display:none}
 .khgrid button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:12px 10px;border-radius:14px;border:0;background:var(--card2);text-align:left;min-height:74px}
 .khgrid button b{font-size:15px}.khgrid button small{color:var(--mute);font-size:12px}.khgrid button i{font-style:normal;color:var(--gold);font-size:11px;line-height:1.3;margin-top:2px}
 .khgrid button.on{background:rgba(232,194,106,.18);box-shadow:inset 0 0 0 2px var(--gold)}
+
+.adstat .adlink{display:flex;flex-direction:column;gap:8px;text-decoration:none;color:inherit}
+.adstat .adhead{display:flex;align-items:center;justify-content:space-between}
+.adstat .adhead .dinfo{flex:none}
+.adstat .adwhen{color:#e8dcc4;font-size:12.5px;margin-top:-4px}.adstat.soir .adwhen{color:#c3ccff}
+.adstat.now{box-shadow:0 0 0 2px rgba(242,214,140,.55),0 10px 30px rgba(232,194,106,.18);animation:adpulse 2.6s ease-in-out infinite}
+.adstat.soir.now{box-shadow:0 0 0 2px rgba(169,184,255,.55),0 10px 30px rgba(120,140,255,.18)}
+@keyframes adpulse{50%{filter:brightness(1.12)}}
+.adtl{display:grid;gap:10px;margin:10px 0 14px}.adtl div{padding:12px 14px;border-radius:14px;background:var(--card2);display:flex;flex-direction:column;gap:4px}
+.adtl b{font-size:15px}.adtl span{font-size:13.5px;color:var(--mute)}.adtl .best{color:var(--green);font-weight:700}
+@media (prefers-reduced-motion:reduce){.adstat.now{animation:none}}
+.hadk{padding:14px 16px 0}.hadk:empty{display:none}
