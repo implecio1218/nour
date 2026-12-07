@@ -40,6 +40,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
+const APP_V = '26';
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 const save = () => store.set('settings', S);
 function applySize() {
@@ -116,6 +117,7 @@ const D = {
   stop() { this.el.pause(); if (this.btn) { this.btn.innerHTML = I.play; this.btn.setAttribute('aria-label', 'Écouter'); } this.btn = null; },
 };
 D.el.addEventListener('ended', () => D.stop());
+const stopAudio = () => { D.stop(); if (P.s) { P.el.pause(); P.queue = null; } };
 const P = {
   el: new Audio(), s: 0, a: 0, n: 0, playing: false, repeat: false, url: null, name: '', queue: null,
   playList(list) { if (!list.length) return; this.queue = list.slice(1); this.repeat = false; this.load(list[0][0], list[0][1], true, true); },
@@ -221,6 +223,7 @@ async function go() {
   const p = h.slice(2).split('?')[0].split('/');
   const q = new URLSearchParams(h.split('?')[1] || '');
   document.body.classList.remove('reading'); if (route.name === 'continu') keepAwake(false);
+  D.stop(); if (P.queue) { P.el.pause(); P.queue = null; }
   closeSheet(); if (typeof closeNour === 'function' && document.getElementById('nour')) closeNour();
   if (p[0] === 'coran' && p[1] === 'cherche') { route = { name: 'qsearch' }; await viewQSearch(q.get('q') || ''); }
   else if (p[0] === 'hifz') { route = { name: 'hifz' }; await viewHifz(+q.get('s') || 1, +q.get('a') || 1); }
@@ -742,14 +745,14 @@ async function viewAdhkar(mode) {
       </div>`;
     document.querySelectorAll('.ahead [data-m]').forEach((b) => (b.onclick = () => location.replace('#/adhkar?m=' + b.dataset.m)));
     bindCards($('.abody'));
-    $('#prev').onclick = () => { if (st.i) { st.i--; saveSt(); draw(); } };
-    $('#next').onclick = () => { st.i++; saveSt(); draw(); };
+    $('#prev').onclick = () => { if (st.i) { st.i--; stopAudio(); saveSt(); draw(); } };
+    $('#next').onclick = () => { st.i++; stopAudio(); saveSt(); draw(); };
     $('#tap').onclick = () => {
       const cur = st.c[id] || 0;
-      if (cur >= it.n) { st.i++; saveSt(); draw(); return; }
+      if (cur >= it.n) { st.i++; stopAudio(); saveSt(); draw(); return; }
       st.c[id] = cur + 1; saveSt();
       try { navigator.vibrate && navigator.vibrate(st.c[id] >= it.n ? [30, 60, 30] : 12); } catch {}
-      if (st.c[id] >= it.n) { draw(); setTimeout(() => { if (route.name === 'adhkar' && ids[st.i] === id) { st.i++; saveSt(); draw(); } }, 650); }
+      if (st.c[id] >= it.n) { draw(); setTimeout(() => { if (route.name === 'adhkar' && ids[st.i] === id) { st.i++; stopAudio(); saveSt(); draw(); } }, 650); }
       else { const t = $('#tap'); t.querySelector('b').textContent = st.c[id]; t.classList.remove('pop'); void t.offsetWidth; t.classList.add('pop'); }
     };
   };
@@ -1147,9 +1150,18 @@ function drawNour() {
   const mic = panel.querySelector('#nmic');
   if (!SR) mic.hidden = true;
   else mic.onclick = () => {
-    const r = new SR(); r.lang = 'fr-FR'; r.interimResults = false;
-    mic.classList.add('on'); r.onresult = (e) => { panel.querySelector('#nq').value = e.results[0][0].transcript; askNour(); };
-    r.onend = () => mic.classList.remove('on'); r.onerror = () => { mic.classList.remove('on'); toast('Dictée indisponible ici'); }; r.start();
+    if (window.__rec) { window.__rec.stop(); return; }
+    const inp = panel.querySelector('#nq'); const form = panel.querySelector('#nform');
+    const r = new SR(); r.lang = 'fr-FR'; r.interimResults = true; r.continuous = false; window.__rec = r;
+    let finalTxt = '', heard = false;
+    mic.classList.add('on'); form.classList.add('listening'); inp.value = ''; inp.placeholder = 'Je t’écoute… parle maintenant';
+    form.insertAdjacentHTML('beforebegin', '<div class="nlisten" id="nlisten"><span class="nwave"><i></i><i></i><i></i><i></i></span>Je t’écoute… touche le micro pour arrêter</div>');
+    try { navigator.vibrate && navigator.vibrate(15); } catch {}
+    r.onresult = (e) => { heard = true; let t = ''; for (let k = e.resultIndex; k < e.results.length; k++) { t += e.results[k][0].transcript; if (e.results[k].isFinal) finalTxt += e.results[k][0].transcript; } inp.value = finalTxt || t; };
+    const done = () => { window.__rec = null; mic.classList.remove('on'); form.classList.remove('listening'); inp.placeholder = 'Écris ou dicte ta question…'; document.getElementById('nlisten')?.remove(); };
+    r.onend = () => { done(); if (inp.value.trim()) askNour(); else if (!heard) toast('Je n’ai rien entendu, réessaie'); };
+    r.onerror = (e) => { done(); toast(e.error === 'not-allowed' || e.error === 'service-not-allowed' ? 'Autorise le micro pour Nour dans Chrome' : e.error === 'no-speech' ? 'Je n’ai rien entendu, réessaie' : e.error === 'network' ? 'La dictée a besoin d’internet' : 'Dictée indisponible ici'); };
+    try { r.start(); } catch { done(); }
   };
   bindCards(panel.querySelector('#nbody'));
   panel.querySelectorAll('[data-deed]').forEach((b) => (b.onclick = () => deedSheet(+b.dataset.deed)));
@@ -1316,6 +1328,9 @@ async function viewReglages() {
       <p class="muted">${isStandalone() ? 'Nour est installée sur ce téléphone.' : 'Dans Chrome : menu ⋮ en haut à droite, puis « Installer l’application » (ou « Ajouter à l’écran d’accueil »).'}</p>
     </section>
     <section class="rset">
+      <h3>Version ${APP_V}</h3><p class="muted" style="font-size:13px">Les mises à jour arrivent seules. Si quelque chose manque, touche ce bouton.</p><button class="act" id="forceupd">Vérifier les mises à jour</button>
+    </section>
+    <section class="rset">
       <h3>Sources</h3>
       <p class="muted" style="font-size:12.5px;line-height:1.6">Coran : mushaf de Médine (Hafs), traduction de Muhammad Hamidullah, récitation de Mishary Alafasy. Douas : La Citadelle du musulman (Hisn al-Muslim) avec ses références. Hadiths : recueils d'Al-Bukhârî, Muslim, Abou Daoud, An-Nasâ'î, Ibn Mâjah avec les jugements d'Al-Albânî. La phonétique est une aide : l'arabe fait foi.</p>
     </section>`;
@@ -1324,6 +1339,7 @@ async function viewReglages() {
   const kt = $('#ktest'); if (kt) kt.onclick = async () => { kt.disabled = true; msg('Test en cours…'); try { const r = await callClaude('Réponds par un seul mot.', 'Dis : salam', 10); msg(`Clé valide, Nour est en ligne (${r}).`, true); } catch (e) { msg(e.message, false); } kt.disabled = false; };
   const kd = $('#kdel'); if (kd) kd.onclick = () => { if (kd.dataset.ok) { delete S.key; save(); viewReglages(); toast('Clé supprimée'); } else { kd.dataset.ok = 1; kd.textContent = 'Touche encore pour confirmer'; } };
   $('#recpick').onclick = () => recSheet(() => viewReglages());
+  $('#forceupd').onclick = async () => { toast('Recherche…'); try { const r = await navigator.serviceWorker.getRegistration(); await r?.update(); } catch {} setTimeout(() => location.reload(), 1200); };
   $('#tdl').onclick = async (e) => { const b = e.currentTarget; b.disabled = true; await tafDownload(b); if (route.name === 'reglages') viewReglages(); };
   $('#adl').onclick = async (e) => { const b = e.currentTarget; b.disabled = true; await surahs(); await downloadSurahs(SURAHS.map((x) => x.n), $('#view')); if (route.name === 'reglages') viewReglages(); };
   $('#pexp').onclick = async () => {
@@ -1614,9 +1630,9 @@ async function viewOmraRun(m) {
       </div>
       <div class="odock"><button class="oback" id="oback" aria-label="Étape précédente" ${i ? '' : 'disabled'}>${I.back}</button>
         <button class="onext" id="onext" style="--c:${col}">${esc(st.end ? 'Terminer' : st.next || 'Étape suivante')}<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></button></div>`;
-    $('#oback').onclick = () => { if (i) { i--; store.set(key, i); D.stop(); draw(); window.scrollTo(0, 0); } };
+    $('#oback').onclick = () => { if (i) { i--; store.set(key, i); stopAudio(); draw(); window.scrollTo(0, 0); } };
     $('#onext').onclick = () => {
-      D.stop(); try { navigator.vibrate && navigator.vibrate(12); } catch {}
+      stopAudio(); try { navigator.vibrate && navigator.vibrate(12); } catch {}
       if (st.end || i >= seq.length - 1) { store.set(key, 0); keepAwake(false); toast(m === 'o' ? 'Omra accomplie, qu’Allah l’accepte' : 'Tawaf terminé, qu’Allah l’accepte'); location.hash = '#/omra'; return; }
       i++; store.set(key, i); draw(); window.scrollTo(0, 0);
     };
@@ -1658,7 +1674,7 @@ async function viewContinu(back) {
       <div class="contwrap" id="cw">${card}</div>
       <div class="odock"><button class="oback" id="cprev" aria-label="Doua précédente">${I.back}</button><button class="onext" id="cnext" style="--c:var(--gold)">${S.contI + 1 < n ? 'Suivante' : 'Recommencer'}<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></button></div>`;
     bindCards(view); applyShow();
-    const go2 = (d) => { S.contI = (S.contI + d + n) % n; save(); if (S.contI === 0 && d > 0) toast('Tour complet, on recommence'); draw(); view.scrollTo?.(0, 0); window.scrollTo(0, 0); try { navigator.vibrate && navigator.vibrate(8); } catch {} };
+    const go2 = (d) => { stopAudio(); S.contI = (S.contI + d + n) % n; save(); if (S.contI === 0 && d > 0) toast('Tour complet, on recommence'); draw(); view.scrollTo?.(0, 0); window.scrollTo(0, 0); try { navigator.vibrate && navigator.vibrate(8); } catch {} };
     $('#cnext').onclick = () => go2(1); $('#cprev').onclick = () => go2(-1);
     let sx = null; const cw = $('#cw');
     cw.ontouchstart = (e) => { sx = e.touches[0].clientX; }; cw.ontouchend = (e) => { if (sx == null) return; const dx = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) > 70) go2(dx < 0 ? 1 : -1); };
@@ -1706,8 +1722,8 @@ async function viewRoqya(p) {
         <div class="odock"><button class="oback" id="oback" ${i ? '' : 'disabled'} aria-label="Étape précédente">${I.back}</button><button class="onext" id="onext" style="--c:${col}">${st.end ? 'Terminer la séance' : 'Fait, étape suivante'}<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></button></div>`;
       bindRoq(view);
       $('#rar').onclick = () => { S.ar = !S.ar; save(); applyShow(); draw(); };
-      $('#oback').onclick = () => { if (i) { i--; D.stop(); draw(); window.scrollTo(0, 0); } };
-      $('#onext').onclick = () => { D.stop(); if (st.end) { toast('Qu’Allah t’accorde la guérison'); location.hash = '#/roqya'; return; } i++; draw(); window.scrollTo(0, 0); };
+      $('#oback').onclick = () => { if (i) { i--; stopAudio(); draw(); window.scrollTo(0, 0); } };
+      $('#onext').onclick = () => { stopAudio(); if (st.end) { toast('Qu’Allah t’accorde la guérison'); location.hash = '#/roqya'; return; } i++; draw(); window.scrollTo(0, 0); };
     };
     return draw();
   }
@@ -1779,7 +1795,7 @@ async function viewTasbih(key) {
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   const hadCtrl = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js').then((r) => { document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update().catch(() => {}); }); }).catch(() => {});
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!hadCtrl) return; if (!route.name || route.name === 'home') location.reload(); else window.__nourUpdate = 1; });
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!hadCtrl) return; if (!route.name || route.name === 'home') location.reload(); else { window.__nourUpdate = 1; if (!document.getElementById('updbar')) { document.body.insertAdjacentHTML('beforeend', '<button id="updbar">✨ Nouvelle version prête · toucher pour mettre à jour</button>'); document.getElementById('updbar').onclick = () => location.reload(); } } });
 }
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeSheet(); closeNour(); } });
 document.body.insertAdjacentHTML('beforeend', `<button id="nourfab" aria-label="Ouvrir l'assistant Nour">${NOUR_ICON(28)}</button><section id="nour" hidden role="dialog" aria-label="Assistant Nour"></section>`);
