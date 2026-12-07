@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '41';
+const APP_V = '42';
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 const save = () => store.set('settings', S);
 function applySize() {
@@ -973,7 +973,7 @@ function playItem(it, btn) {
 function duaCard(it, opts = {}) {
   const fav = S.favs.includes(it.id);
   const canPlay = it.au || it.q;
-  return `<article class="dcard" data-id="${it.id}">
+  return `<article class="dcard" data-id="${it.id}"${it.ev && it.ar === it.ev.ar ? ' data-soir="1"' : ''}>
     <div class="dtop"><span class="kicker" style="color:${opts.col || 'var(--purple)'}">${esc(opts.kicker || '')}</span>${it.n > 1 ? `<span class="cnt">× ${it.n}</span>` : ''}</div>
     ${it.t ? `<h3 class="dtitle">${esc(it.t)}</h3>` : ''}
     ${it.soir && opts.soir ? `<p class="dnote soir">${esc(it.soir)}</p>` : ''}
@@ -982,7 +982,7 @@ function duaCard(it, opts = {}) {
     ${it.ph ? `<div class="ph">${nbh(it.ph)}</div>` : ''}
     <div class="fr">${nl2(it.fr)}${it.frp ? ' <em class="muted">(traduction abrégée dans la source)</em>' : ''}</div>
     <div class="dfoot">
-      ${canPlay ? `<button class="dplay" data-act="play" aria-label="Écouter">${I.play}</button>` : '<span class="noau">Pas d’enregistrement</span>'}
+      ${canPlay ? `<button class="dplay" data-act="play" aria-label="Écouter">${I.play}</button>` : `<span class="noau">${it.noEvAu ? 'Pas d’enregistrement de la version du soir' : 'Pas d’enregistrement'}</span>`}
       <span class="dref">${esc(it.ref)}${it.trn ? ' · traduction : Nour' : ''}</span>
       ${it.mr ? `<button class="dinfo" data-act="merit" aria-label="Récompense mentionnée par le Prophète ﷺ">i</button>` : ''}
       <button class="dfav ${fav ? 'on' : ''}" data-act="fav" aria-label="${fav ? 'Retirer des favoris' : 'Ajouter aux favoris'}">${fav ? STAR : STARO}</button>
@@ -997,7 +997,7 @@ async function meritSheet(it) {
 function bindCards(root) {
   root.addEventListener('click', (e) => {
     const b = e.target.closest('[data-act]'); if (!b) return;
-    const id = +b.closest('.dcard').dataset.id; const it = HISN.byId.get(id);
+    const card = b.closest('.dcard'); const id = +card.dataset.id; const it = adItem(HISN.byId.get(id), card.dataset.soir === '1');
     if (b.dataset.act === 'play') playItem(it, b);
     if (b.dataset.act === 'merit') meritSheet(it);
     if (b.dataset.act === 'fav') {
@@ -1011,7 +1011,7 @@ function bindCards(root) {
 /* Adhkar du matin / du soir */
 async function viewAdhkar(mode) {
   const H = await hisn();
-  const ids = H.chap.get(28).i.filter((id) => mode === 'matin' || ![1003, 1004].includes(id));
+  const ids = adIds(H, mode);
   const key = `adhkar.${today()}.${mode}`;
   const st = Object.assign({ i: 0, c: {} }, store.get(key, {}));
   const saveSt = () => store.set(key, st);
@@ -1036,7 +1036,7 @@ async function viewAdhkar(mode) {
         <div class="seg" role="tablist" style="grid-template-columns:repeat(2,minmax(0,1fr));--acc:${matin ? '#f2d68c' : '#a9b8ff'}">
           <button role="tab" data-m="matin" aria-selected="${matin}">Matin</button><button role="tab" data-m="soir" aria-selected="${!matin}">Soir</button></div>
       </header>
-      <div class="abody">${duaCard(it, { kicker: `Dhikr ${st.i + 1}`, col: matin ? '#f2d68c' : '#a9b8ff', soir: !matin })}</div>
+      <div class="abody">${duaCard(adItem(it, !matin), { kicker: `Dhikr ${st.i + 1}`, col: matin ? '#f2d68c' : '#a9b8ff', soir: !matin })}</div>
       <div class="adock">
         <button class="anav" id="prev" aria-label="Dhikr précédent" ${st.i ? '' : 'disabled'}>${I.back}</button>
         <button class="tap ${c >= it.n ? 'full' : ''}" id="tap" aria-label="Compter : ${c} sur ${it.n}"><b>${c}</b><span>sur ${it.n} · ${c >= it.n ? 'terminé, touche pour continuer' : 'touche pour compter'}</span></button>
@@ -1069,8 +1069,9 @@ async function carUrl(u) {
 }
 async function viewCar(mode, started) {
   const H = await hisn(); const matin = mode === 'matin';
-  const ids = H.chap.get(28).i.filter((id) => (matin || ![1003, 1004].includes(id)) && (H.byId.get(id).au || H.byId.get(id).q));
-  const items = ids.map((id) => H.byId.get(id)); const col = matin ? '#f2d68c' : '#a9b8ff';
+  const ids = adIds(H, mode).filter((id) => { const x = adItem(H.byId.get(id), !matin); return x.au || x.q; });
+  const items = ids.map((id) => adItem(H.byId.get(id), !matin)); const col = matin ? '#f2d68c' : '#a9b8ff';
+  const skipped = matin ? 0 : adIds(H, mode).filter((id) => !ids.includes(id)).length;
   const view = $('#view'); document.body.classList.add('reading');
   if (!started) {
     carStop();
@@ -1115,7 +1116,7 @@ async function viewCar(mode, started) {
     if (CAR.r < reps(it) - 1) { CAR.r++; if (route.name === 'voiture') { const e = $('.carrep'); if (e) e.innerHTML = `${CAR.r + 1}<small> / ${reps(it)}</small>`; } playCur(); return; }
     finish(); CAR.r = 0; CAR.i++;
     if (CAR.i >= items.length) { carStop(); keepAwake(false); try { navigator.vibrate && navigator.vibrate([40, 80, 40]); } catch {}
-      if (route.name === 'voiture') view.innerHTML = `<div class="adone ${mode}"><div class="glow"></div><h1>Adhkar du ${matin ? 'matin' : 'soir'} terminés</h1><p>Qu’Allah les accepte de toi et te protège sur la route.</p><a class="bigbtn" href="#/">Retour à l’accueil</a></div>`; return; }
+      if (route.name === 'voiture') view.innerHTML = `<div class="adone ${mode}"><div class="glow"></div><h1>Adhkar du ${matin ? 'matin' : 'soir'} terminés</h1><p>Qu’Allah les accepte de toi et te protège sur la route.</p>${skipped ? `<p class="muted">${skipped} adhkar du soir n’ont pas d’enregistrement dans leur forme du soir : lis-les une fois arrêté.</p>` : ''}<a class="bigbtn" href="#/">Retour à l’accueil</a></div>`; return; }
     if (route.name === 'voiture') draw(); playCur();
   };
   window.carJump = (d) => { CAR.i = Math.max(0, Math.min(items.length - 1, CAR.i + d)); CAR.r = 0; CAR.p = 0; CAR.paused = false; draw(); playCur(); };
@@ -1383,7 +1384,9 @@ function persoEdit(i) {
 /* ---------- ma journée : objectifs du jour, prochaine action, régularité ---------- */
 function markRead(s, a) { const k = `qr.${today()}`; const l = store.get(k, []); const id = s * 1000 + a; if (!l.includes(id)) { l.push(id); if (l.length < 2000) store.set(k, l); } }
 const GOALS = [['matin', 'Adhkar du matin'], ['soir', 'Adhkar du soir'], ['coran', 'Coran'], ['istighfar', '100 istighfar'], ['priere', 'Tasbih après les prières'], ['routine', 'Ma routine']];
-function adDone(H, mode, date) { const ids = H.chap.get(28).i.filter((id) => mode === 'matin' || ![1003, 1004].includes(id)); const st = store.get(`adhkar.${date}.${mode}`, { c: {} }); const n = ids.filter((id) => ((st.c || {})[id] || 0) >= H.byId.get(id).n).length; return [n, ids.length]; }
+const adIds = (H, mode) => H.chap.get(28).i.filter((id) => (mode === 'matin' ? id !== 107 : ![1003, 1004].includes(id)));
+const adItem = (it, soir) => (soir && it.ev ? { ...it, ...it.ev, au: it.ev.au || null, q: null, noEvAu: !it.ev.au && !!(it.au || it.q) } : it);
+function adDone(H, mode, date) { const ids = adIds(H, mode); const st = store.get(`adhkar.${date}.${mode}`, { c: {} }); const n = ids.filter((id) => ((st.c || {})[id] || 0) >= H.byId.get(id).n).length; return [n, ids.length]; }
 async function dayGoals(date = today()) {
   const H = await hisn(); await deeds(); const on = S.goals || {};
   const G = [];
@@ -1466,7 +1469,7 @@ async function homeExtras() {
   const box = $('#homex'); if (!box) return;
   const [H, Dd] = await Promise.all([hisn(), deeds()]);
   const now = new Date(); const h = now.getHours(); const W = adWin(now); const mode = W.m;
-  const ids = H.chap.get(28).i.filter((id) => mode === 'matin' || ![1003, 1004].includes(id));
+  const ids = adIds(H, mode);
   const st = store.get(`adhkar.${today()}.${mode}`, { i: 0, c: {} });
   const ad = ids.filter((id) => (st.c[id] || 0) >= H.byId.get(id).n).length;
   const pool = Dd.deeds.filter((d) => d.f === 'j' || d.f === 'h');
