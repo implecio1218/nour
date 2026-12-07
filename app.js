@@ -949,7 +949,7 @@ function drawNour() {
   panel.innerHTML = `<div class="nhead">
       <span class="nlogo">${NOUR_ICON(26)}</span><div style="flex:1"><b>Nour</b><small>${S.key ? (navigator.onLine ? '● En ligne · explique avec les textes sourcés de l\'appli' : '● Hors ligne · textes sourcés de l\'appli') : '● Hors ligne · répond avec les textes sourcés de l\'appli'}</small></div>
       <button class="icon-btn" id="nclose" aria-label="Fermer l'assistant">${I.close}</button></div>
-    <div class="nbody" id="nbody">${NOUR_LOG.length ? NOUR_LOG.join('') : `<div class="nwelcome">${NOUR_ICON(54)}<h2>Que cherches-tu ?</h2><p>Décris ta situation, je te montre les douas et les actes de la Sunna qui s'y rapportent, avec leurs sources.</p>
+    <div class="nbody showall" id="nbody">${NOUR_LOG.length ? NOUR_LOG.join('') : `<div class="nwelcome">${NOUR_ICON(54)}<h2>Que cherches-tu ?</h2><p>Décris ta situation, je te montre les douas et les actes de la Sunna qui s'y rapportent, avec leurs sources.</p>
       <div class="nsug">${['J’ai peur pour mes enfants', 'Doua pour une dette', 'J’ai mal à la tête', 'Avant de prendre une décision', 'Contre le mauvais œil', 'Que faire le vendredi ?'].map((x) => `<button>${x}</button>`).join('')}</div></div>`}</div>
     <form class="nbar" id="nform"><input id="nq" placeholder="Écris ou dicte ta question…" autocomplete="off" aria-label="Ta question">
       <button type="button" class="nmic" id="nmic" aria-label="Dicter">${'<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg>'}</button>
