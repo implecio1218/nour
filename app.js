@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '37';
+const APP_V = '38';
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 const save = () => store.set('settings', S);
 function applySize() {
@@ -225,11 +225,13 @@ async function go() {
   const q = new URLSearchParams(h.split('?')[1] || '');
   document.body.classList.remove('reading'); if (route.name === 'continu') keepAwake(false);
   D.stop(); if (P.queue) { P.el.pause(); P.queue = null; }
+  if (CAR.on && !h.startsWith('#/voiture')) { carStop(); keepAwake(false); }
   closeSheet(); if (typeof closeNour === 'function' && document.getElementById('nour')) closeNour();
   if (p[0] === 'coran' && p[1] === 'cherche') { route = { name: 'qsearch' }; await viewQSearch(q.get('q') || ''); }
   else if (p[0] === 'hifz') { route = { name: 'hifz' }; await viewHifz(+q.get('s') || 1, +q.get('a') || 1); }
   else if (p[0] === 'coran' && p[1]) { route = { name: 'read', s: +p[1], a: +(q.get('a') || 0) }; await viewRead(route.s, route.a); }
   else if (p[0] === 'coran') { route = { name: 'coran', tab: q.get('t') || 's' }; await viewCoran(route.tab); }
+  else if (p[0] === 'voiture') { route = { name: 'voiture' }; await viewCar(q.get('m') || adWin(new Date()).m); }
   else if (p[0] === 'adhkar') { route = { name: 'adhkar' }; await viewAdhkar(q.get('m') || adWin(new Date()).m); }
   else if (p[0] === 'douas' && p[1] === 'perso') { route = { name: 'douas' }; await viewPerso(); window.scrollTo(0, 0); }
   else if (p[0] === 'douas') { route = { name: 'douas' }; await viewDouas(p, q.get('q')); window.scrollTo(0, 0); }
@@ -886,7 +888,7 @@ async function viewAdhkar(mode) {
       <header class="ahead ${mode}">
         <div class="row"><a class="icon-btn glass" href="#/" aria-label="Fermer">${I.close}</a>
           <div class="t"><b>Adhkar du ${matin ? 'matin' : 'soir'}</b><small>${matin ? "De l'aube au lever du soleil, et jusqu'au midi" : "De l'après-midi ('asr) à la nuit"}</small></div>
-          <span class="acount">${st.i + 1} / ${ids.length}</span></div>
+          <a class="carbtn" href="#/voiture?m=${mode}" aria-label="Mode voiture">${CAR_IC}</a><span class="acount">${st.i + 1} / ${ids.length}</span></div>
         <div class="segbar" aria-hidden="true">${ids.map((x, k) => `<i class="${(st.c[x] || 0) >= H.byId.get(x).n ? 'ok' : k === st.i ? 'cur' : ''}"></i>`).join('')}</div>
         <div class="seg" role="tablist" style="grid-template-columns:repeat(2,minmax(0,1fr));--acc:${matin ? '#f2d68c' : '#a9b8ff'}">
           <button role="tab" data-m="matin" aria-selected="${matin}">Matin</button><button role="tab" data-m="soir" aria-selected="${!matin}">Soir</button></div>
@@ -911,6 +913,77 @@ async function viewAdhkar(mode) {
     };
   };
   draw();
+}
+
+const CAR_IC = '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 16.5V12l1.8-4.6A2 2 0 0 1 8.7 6h6.6a2 2 0 0 1 1.9 1.4L19 12v4.5"/><path d="M4 12h16v4.5H4z"/><circle cx="7.5" cy="14.3" r=".6" fill="currentColor"/><circle cx="16.5" cy="14.3" r=".6" fill="currentColor"/><path d="M6 16.5V19M18 16.5V19"/></svg>';
+/* ---------- Mode voiture : adhkar en audio continu, sans toucher l'écran ---------- */
+const CAR = { el: null, on: false, q: [], k: 0 }; window.__car = CAR;
+function carStop() { CAR.on = false; if (CAR.el) { CAR.el.pause(); CAR.el.src = ''; } CAR.q = []; try { navigator.mediaSession.playbackState = 'none'; } catch {} }
+async function carUrl(u) {
+  if (Array.isArray(u)) { const loc = await cachedAudio(u[0], u[1]); return loc || recHosts()[0](u[0], u[1]); }
+  try { const c = await caches.open('nour-duas-audio-v2'); const r = await c.match(u, { ignoreSearch: true }); if (r) return URL.createObjectURL(await r.blob()); } catch {}
+  return u;
+}
+async function viewCar(mode, started) {
+  const H = await hisn(); const matin = mode === 'matin';
+  const ids = H.chap.get(28).i.filter((id) => (matin || ![1003, 1004].includes(id)) && (H.byId.get(id).au || H.byId.get(id).q));
+  const items = ids.map((id) => H.byId.get(id)); const col = matin ? '#f2d68c' : '#a9b8ff';
+  const view = $('#view'); document.body.classList.add('reading');
+  if (!started) {
+    carStop();
+    const full = S.carFull !== false;
+    view.innerHTML = `<div class="otop"><a class="icon-btn" href="#/adhkar?m=${mode}" aria-label="Retour">${I.back}</a><span style="flex:1"><b style="display:block">Mode voiture</b><small class="muted">Adhkar du ${matin ? 'matin' : 'soir'} en audio, sans toucher l’écran</small></span></div>
+      <div class="carstart" style="--c:${col}"><div class="carico">${matin ? IC.sun : IC.moon}</div>
+        <div class="seg" style="grid-template-columns:repeat(2,minmax(0,1fr));--acc:${col}"><button data-m="matin" aria-pressed="${matin}">Matin</button><button data-m="soir" aria-pressed="${!matin}">Soir</button></div>
+        <p>Nour récite chaque dhikr à voix haute, autant de fois qu’il faut le dire, puis passe seul au suivant. Répète avec lui.</p>
+        <div class="seg" style="grid-template-columns:repeat(2,minmax(0,1fr));--acc:${col}"><button data-f="1" aria-pressed="${full}">Toutes les répétitions</button><button data-f="0" aria-pressed="${!full}">10 au maximum</button></div>
+        <small class="muted">${items.length} adhkar · ${full ? 'environ 25 min (les « 100 fois » comptent pour beaucoup)' : 'environ 10 min'}. Les boutons du volant ou du Bluetooth (suivant, pause) fonctionnent.</small>
+        <button class="bigbtn" id="cargo" style="background:${col};color:#14120c">${I.play}Démarrer</button></div>`;
+    view.querySelectorAll('[data-m]').forEach((b) => (b.onclick = () => location.replace(`#/voiture?m=${b.dataset.m}`)));
+    view.querySelectorAll('[data-f]').forEach((b) => (b.onclick = () => { S.carFull = b.dataset.f === '1'; save(); viewCar(mode); }));
+    $('#cargo').onclick = () => viewCar(mode, true);
+    return;
+  }
+  stopAudio(); keepAwake(true);
+  const reps = (it) => (S.carFull === false ? Math.min(it.n || 1, 10) : it.n || 1);
+  const key = `adhkar.${today()}.${mode}`; const st = Object.assign({ i: 0, c: {} }, store.get(key, {}));
+  if (!CAR.el) { CAR.el = new Audio(); CAR.el.addEventListener('ended', () => CAR.on && setTimeout(() => CAR.on && carNext(), CAR.gap || 350)); }
+  CAR.on = true; CAR.i = 0; CAR.r = 0; CAR.p = 0; CAR.paused = false;
+  const draw = () => {
+    const it = items[CAR.i]; if (!it) return;
+    view.innerHTML = `<div class="carv" style="--c:${col}">
+      <div class="otop"><button class="icon-btn" id="carx" aria-label="Arrêter">${I.close}</button><span style="flex:1;text-align:center"><b>Dhikr ${CAR.i + 1} / ${items.length}</b></span><span style="width:44px"></span></div>
+      <div class="segbar" aria-hidden="true">${items.map((x, k) => `<i class="${k < CAR.i ? 'ok' : k === CAR.i ? 'cur' : ''}"></i>`).join('')}</div>
+      <div class="carbody"><span class="carrep">${CAR.r + 1}<small> / ${reps(it)}</small></span>
+        <p class="carph ${(it.ph || '').length > 180 ? 'long' : ''}">${nbh(it.ph || '')}</p>${!matin && it.soir ? `<p class="dnote soir">${esc(it.soir)}</p>` : ''}<p class="carfr">${esc(it.fr)}</p></div>
+      <div class="cardock"><button class="anav" id="carp" aria-label="Précédent">${I.back}</button><button class="carpl" id="carpp" aria-label="${CAR.paused ? 'Reprendre' : 'Pause'}">${CAR.paused ? I.play : I.pause}</button><button class="anav" id="carn" aria-label="Suivant" style="transform:scaleX(-1)">${I.back}</button></div></div>`;
+    $('#carx').onclick = () => { carStop(); keepAwake(false); location.replace(`#/adhkar?m=${mode}`); };
+    $('#carp').onclick = () => carJump(-1); $('#carn').onclick = () => carJump(1);
+    $('#carpp').onclick = () => carToggle();
+    try { navigator.mediaSession.metadata = new MediaMetadata({ title: (it.ph || '').slice(0, 80), artist: `Adhkar du ${matin ? 'matin' : 'soir'} · ${CAR.i + 1}/${items.length}`, album: 'Nour' }); } catch {}
+  };
+  const tracks = (it) => (it.au ? [it.au] : it.q.flatMap(([s, a1, a2]) => Array.from({ length: a2 - a1 + 1 }, (_, j) => [s, a1 + j])));
+  const playCur = async () => { const it = items[CAR.i]; const t = tracks(it); const u = await carUrl(t[CAR.p]); if (!CAR.on) return; CAR.gap = CAR.p < t.length - 1 ? 150 : 700; CAR.el.src = u; CAR.el.play().catch(() => { CAR.paused = true; draw(); }); try { navigator.mediaSession.playbackState = 'playing'; } catch {} };
+  const finish = () => { const it = items[CAR.i]; st.c[it.id] = Math.max(st.c[it.id] || 0, it.n || 1); st.i = Math.max(st.i, H.chap.get(28).i.indexOf(it.id) + 1); store.set(key, st); };
+  window.carNext = () => {
+    const it = items[CAR.i]; const t = tracks(it);
+    if (CAR.p < t.length - 1) { CAR.p++; playCur(); return; }
+    CAR.p = 0;
+    if (CAR.r < reps(it) - 1) { CAR.r++; if (route.name === 'voiture') { const e = $('.carrep'); if (e) e.innerHTML = `${CAR.r + 1}<small> / ${reps(it)}</small>`; } playCur(); return; }
+    finish(); CAR.r = 0; CAR.i++;
+    if (CAR.i >= items.length) { carStop(); keepAwake(false); try { navigator.vibrate && navigator.vibrate([40, 80, 40]); } catch {}
+      if (route.name === 'voiture') view.innerHTML = `<div class="adone ${mode}"><div class="glow"></div><h1>Adhkar du ${matin ? 'matin' : 'soir'} terminés</h1><p>Qu’Allah les accepte de toi et te protège sur la route.</p><a class="bigbtn" href="#/">Retour à l’accueil</a></div>`; return; }
+    if (route.name === 'voiture') draw(); playCur();
+  };
+  window.carJump = (d) => { CAR.i = Math.max(0, Math.min(items.length - 1, CAR.i + d)); CAR.r = 0; CAR.p = 0; CAR.paused = false; draw(); playCur(); };
+  window.carToggle = () => { if (CAR.el.paused) { CAR.paused = false; CAR.el.play().catch(() => {}); } else { CAR.paused = true; CAR.el.pause(); } const b = $('#carpp'); if (b) b.innerHTML = CAR.paused ? I.play : I.pause; try { navigator.mediaSession.playbackState = CAR.paused ? 'paused' : 'playing'; } catch {} };
+  try {
+    navigator.mediaSession.setActionHandler('play', () => CAR.on && carToggle());
+    navigator.mediaSession.setActionHandler('pause', () => CAR.on && carToggle());
+    navigator.mediaSession.setActionHandler('nexttrack', () => CAR.on && carJump(1));
+    navigator.mediaSession.setActionHandler('previoustrack', () => CAR.on && carJump(-1));
+  } catch {}
+  draw(); playCur();
 }
 
 /* Bibliothèque de douas */

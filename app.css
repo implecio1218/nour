@@ -628,3 +628,21 @@ a.olib{display:block;text-align:center;text-decoration:none}
 .qopt.ar{font-family:Quran,serif;font-size:28px;font-weight:400}
 .qopt.good{border-color:var(--green);background:rgba(43,182,115,.18)}.qopt.bad{border-color:#ff7a6b;background:rgba(255,122,107,.15)}
 .qend{display:flex;flex-direction:column;align-items:center;gap:12px;padding:48px 20px;text-align:center}.qend .act{width:100%}
+
+.carbtn{width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:14px;background:rgba(255,255,255,.12);color:#fff;margin-right:6px}
+.carstart{display:flex;flex-direction:column;gap:16px;padding:18px 18px 30px;text-align:center}
+.carstart p{margin:0;font-size:16px;line-height:1.55}
+.carico{width:84px;height:84px;margin:10px auto 0;border-radius:28px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 18%,transparent);color:var(--c)}
+.carico svg{width:44px;height:44px}
+.carstart .bigbtn{display:flex;align-items:center;justify-content:center;gap:10px;border:0;font:inherit;font-size:19px;font-weight:800;padding:18px;border-radius:22px;cursor:pointer}
+.carv{display:flex;flex-direction:column;height:100dvh}
+.carv .segbar{margin:6px 16px 0}
+.carbody{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:16px;padding:16px 22px}.carbody>:first-child{margin-top:auto}.carbody>:last-child{margin-bottom:auto}
+.carph.long{font-size:19px}
+.carrep{align-self:center;font-size:64px;font-weight:900;color:var(--c);line-height:1}.carrep small{font-size:24px;color:var(--mute)}
+.carph{margin:0;font-size:24px;font-weight:800;line-height:1.4;text-align:center}
+.carfr{margin:0;font-size:16px;line-height:1.5;color:var(--mute);text-align:center}
+.cardock{display:grid;grid-template-columns:1fr 1.6fr 1fr;gap:12px;padding:12px 16px calc(16px + env(safe-area-inset-bottom))}
+.cardock .anav{height:76px}
+.carpl{height:76px;border:0;border-radius:24px;background:var(--c);color:#14120c;display:grid;place-items:center;cursor:pointer}
+.carpl svg{width:34px;height:34px}
