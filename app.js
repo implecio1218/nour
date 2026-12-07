@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '80';
+const APP_V = '81';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -492,6 +492,7 @@ async function go() {
   else if (p[0] === 'nawawi') { route = { name: 'nawawi' }; await viewNawawi(p[1] ? +p[1] : null); window.scrollTo(0, 0); }
   else if (p[0] === 'acte') { history.replaceState(null, '', '#/'); route = { name: 'home' }; await viewHome(); await deeds(); if (DEEDS.byId.get(+p[1])) deedSheet(+p[1]); }
   else if (p[0] === 'depart') { route = { name: 'depart' }; await viewDepart(); window.scrollTo(0, 0); }
+  else if (p[0] === 'groupe') { route = { name: 'groupe' }; await viewGroupe(q); window.scrollTo(0, 0); }
   else if (p[0] === 'fajr') { route = { name: 'fajr' }; await viewFajr(); window.scrollTo(0, 0); }
   else if (p[0] === 'bienvenue') { route = { name: 'bienvenue' }; await viewBienvenue(); }
   else if (p[0] === 'explorer') { route = { name: 'explorer' }; await viewExplorer(); window.scrollTo(0, 0); }
@@ -550,12 +551,14 @@ const FEATS = [
     ['#/continu', 'Douas en continu', 'Pour le tawaf et le sa’i, l’une après l’autre'],
     ['#/reperes', 'Me repérer', 'Mes lieux, boussole, itinéraire, « je suis perdu »'],
     ['#/traduire', 'Traduire', 'Arabe, anglais, ourdou… à voix haute'],
+    ['#/groupe', 'Mon groupe', 'Rendez-vous, se retrouver dans la foule, qui fait quoi'],
   ]],
   ['Chaque jour', [
     ['#/adhkar', 'Adhkar du matin et du soir', 'Avec compteur et audio'],
     ['#/voiture', 'Mode voiture', 'Les adhkar récités à voix haute, sans toucher l’écran'],
     ['#/prieres', 'Prières et qibla', 'Horaires selon ton lieu, boussole'],
     ['#/tasbih', 'Tasbih', 'Compteurs, chacun avec sa source'],
+    ['#/fajr', 'Fajr', 'Ta série, ton réveil, les relances jusqu’à la prière'],
     ['#/routine', 'Ma routine', 'Des actions régulières, suivies jour par jour'],
   ]],
   ['Coran', [
@@ -598,6 +601,7 @@ const TIPS = {
   adhkar: 'Astuce : touche la carte pour compter. Elle passe seule au dhikr suivant.',
   reperes: 'Astuce : enregistre ton hôtel et ta porte de sortie dès ton arrivée. La flèche te ramène même sans internet.',
   traduire: 'Astuce : appuie sur le micro et parle français, Nour traduit et lit la phrase à voix haute.',
+  groupe: 'Astuce : invite tes proches avec « Inviter », le lien s’envoie par WhatsApp. Chacun choisit ce qu’il partage.',
   kaaba: 'Astuce : la Kaaba est toujours à ta gauche pendant le tawaf ; si la boussole hésite, touche le repère que tu vois.',
 };
 function showTip() {
@@ -653,6 +657,7 @@ async function viewHome() {
     </section>
 ${!inKSA() && (S.goal === 'prepa' || S.goal === 'omra') ? `<a class="gomra" href="${S.goal === 'prepa' ? '#/depart' : '#/omra/run?m=o'}"><span class="gok">${S.goal === 'prepa' ? 'Je prépare ma omra' : 'Ma omra'}</span><b>${S.goal === 'prepa' ? 'Avant le départ : la checklist' : store.get('omra.pos.o', 0) ? 'Reprendre ma omra' : 'Commencer ma omra'}</b><small>${S.goal === 'prepa' ? 'Papiers, ihram, téléphone, douas à préparer' : 'Une étape par écran, jusqu’à la fin'}</small><span class="chev">›</span></a>` : ''}
 ${inKSA() ? `<div class="trip"><span class="kicker" style="color:#7ff0dd">En voyage</span><div class="tripr"><a href="#/traduire"><span class="trhg"><b>ع</b></span><b>Traduire</b></a><a href="#/reperes"><span class="trpi">${plIcon('rdv', 20)}</span><b>Me repérer</b></a><a href="#/omra"><span class="trpi">${TABS[2][2].replace(/width="25" height="25"/, 'width="20" height="20"')}</span><b>Ma omra</b></a></div></div>` : ''}
+    <div id="hgrp"></div>
     <div id="hfajr"></div>
     <div id="hday" class="hday"><div class="dayc skel"></div></div>
     <div id="hprayer" style="padding:14px 16px 0"></div>
@@ -669,7 +674,7 @@ ${inKSA() ? `<div class="trip"><span class="kicker" style="color:#7ff0dd">En voy
     </div>
     <a class="xall" href="#/explorer"><span>${NOUR_ICON(20)}</span><b>Tout ce que fait Nour</b><small>Chaque fonction en une ligne, avec recherche</small><span class="chev">›</span></a>
     <div id="homex" class="homex"></div>`;
-  homeExtras(); homePrayer(); homeDay(); homeRem(); try { homeFajr(); fajrSync().then(() => route.name === 'home' && homeFajr()); } catch {}
+  homeExtras(); homePrayer(); homeDay(); homeRem(); try { homeGroupe(); } catch {} try { homeFajr(); fajrSync().then(() => route.name === 'home' && homeFajr()); } catch {}
   $('#askbar').onclick = () => openNour();
   homeInstall();
 }
@@ -3140,6 +3145,215 @@ function homeFajr() {
   } else el.innerHTML = '';
 }
 
+/* ---------- Mon groupe : communauté privée sur invitation ---------- */
+const G_COL = ['#e8c26a', '#7ff0dd', '#ff8fb1', '#a9b8ff', '#5fdc9a', '#ffb070', '#c98cff', '#5ab0ff', '#ff7a7a', '#d8f07a', '#f2a9ff', '#8fe3ff'];
+const G_ST = { dispo: ['Disponible', '🟢'], tawaf: ['Au tawaf', '🕋'], sai: ['Au sa’i', '🚶'], priere: ['Je prie', '🤲'], route: ['En route', '🧭'], hotel: ['À l’hôtel', '🏨'], repos: ['Repos', '😴'] };
+const G_PLACES = ['Porte 79 · Roi Fahd', 'Porte 1 · Roi Abdelaziz', 'Tour de l’horloge', 'Fontaines de Zamzam', 'Ṣafâ', 'Marwa', 'Mon hôtel'];
+const G = { st: null, timer: 0, share: null, last: 0 };
+const gMe = () => store.get('grp', null);
+const gAuthB = () => { const g = gMe(); return g ? { gid: g.gid, mid: g.mid, tok: g.tok } : null; };
+async function gApi(path, body = {}) {
+  const r = await fetch(PUSH_URL + '/g/' + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({ ok: false })); if (!r.ok && !j.err) j.err = 'http' + r.status; return j;
+}
+const gPushId = () => (remPrefs().on ? pushId() : '');
+const ini = (n) => (String(n || '?').trim()[0] || '?').toUpperCase();
+const ago = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'à l’instant' : m < 60 ? `il y a ${m} min` : m < 1440 ? `il y a ${Math.round(m / 60)} h` : `il y a ${Math.round(m / 1440)} j`; };
+const gAv = (m, sz = 40) => `<span class="gav" style="--c:${G_COL[m.color || 0]};--s:${sz}px" title="${esc(m.name)}">${esc(ini(m.name))}${m.st && m.st !== 'dispo' ? `<i>${G_ST[m.st] ? G_ST[m.st][1] : ''}</i>` : ''}</span>`;
+function gInviteUrl(g) { return `${location.origin}${location.pathname}#/groupe?j=${g.gid}.${g.key}`; }
+async function gShareInvite(st) {
+  const g = { ...gMe(), key: st.group.key }; const url = gInviteUrl(g);
+  const text = `Rejoins notre groupe « ${st.group.name} » sur Nour : rendez-vous, se retrouver dans la foule, savoir qui fait quoi.`;
+  try { if (navigator.share) { await navigator.share({ title: 'Nour · ' + st.group.name, text, url }); return; } } catch { return; }
+  try { await navigator.clipboard.writeText(text + ' ' + url); toast('Lien copié : colle-le dans WhatsApp'); } catch { sheet(`<h2>Lien d’invitation</h2><p class="muted">Copie-le et envoie-le :</p><input class="nomin" value="${esc(url)}" readonly onclick="this.select()">`); }
+}
+function gForm(title, sub, fields, btn, onok) {
+  const g = gMe() || {}; const col = g.color ?? Math.floor(Math.random() * 12);
+  sheet(`<h2>${title}</h2>${sub ? `<p class="muted">${sub}</p>` : ''}
+    ${fields.includes('group') ? '<label class="glab">Nom du groupe</label><input class="nomin" id="ggrp" maxlength="40" placeholder="Omra famille, groupe de la mosquée…">' : ''}
+    <label class="glab">Ton prénom, tel que le groupe te connaît</label><input class="nomin" id="gname" maxlength="24" value="${esc(store.get('grp.name', ''))}" placeholder="Prénom">
+    <label class="glab">Ta couleur</label><div class="gcols">${G_COL.map((c, i) => `<button data-c="${i}" style="--c:${c}" aria-pressed="${i === col}"></button>`).join('')}</div>
+    <button class="bigbtn" id="gok" style="margin-top:14px">${btn}</button><p class="muted" id="gerr" style="font-size:13px;color:#ff9c7a"></p>`, (pn) => {
+    let c = col; pn.querySelectorAll('[data-c]').forEach((b) => (b.onclick = () => { c = +b.dataset.c; pn.querySelectorAll('[data-c]').forEach((x) => x.setAttribute('aria-pressed', x === b)); buzz(8); }));
+    pn.querySelector('#gok').onclick = async () => {
+      const name = pn.querySelector('#gname').value.trim(); const grp = pn.querySelector('#ggrp')?.value.trim();
+      if (!name) { pn.querySelector('#gerr').textContent = 'Écris ton prénom.'; return; }
+      if (fields.includes('group') && !grp) { pn.querySelector('#gerr').textContent = 'Donne un nom au groupe.'; return; }
+      const b = pn.querySelector('#gok'); b.disabled = true; b.textContent = 'Un instant…';
+      try { await onok({ name, group: grp, color: c }); store.set('grp.name', name); }
+      catch (e) { b.disabled = false; b.textContent = btn; pn.querySelector('#gerr').textContent = navigator.onLine ? 'Le service des groupes n’est pas encore disponible. Réessaie un peu plus tard.' : 'Pas de réseau : réessaie dès que tu es connecté.'; }
+    };
+  });
+}
+function gCreate() {
+  gForm('Créer un groupe', 'Privé : seules les personnes qui ont ton lien peuvent entrer.', ['group'], 'Créer le groupe', async ({ name, group, color }) => {
+    const r = await gApi('create', { group, name, color, push: gPushId() }); if (!r.ok || !r.gid) throw new Error(r.err || 'srv');
+    store.set('grp', { gid: r.gid, key: r.key, mid: r.mid, tok: r.tok, name: r.name, color }); closeSheet(); toast('Groupe créé : invite tes proches'); viewGroupe();
+  });
+}
+function gJoin(gid, key) {
+  gForm('Rejoindre le groupe', 'Tu as reçu une invitation. Tes proches verront ton prénom et ce que tu choisis de partager, rien d’autre.', [], 'Rejoindre', async ({ name, color }) => {
+    const r = await gApi('join', { gid, key, name, color, push: gPushId() });
+    if (!r.ok || !r.mid) { if (r.err === 'lien') { closeSheet(); toast('Ce lien n’est plus valable : demande-en un nouveau'); return; } throw new Error(r.err || 'srv'); }
+    store.set('grp', { gid: r.gid, key, mid: r.mid, tok: r.tok, name: r.name, color }); closeSheet(); toast(`Bienvenue dans « ${r.name} »`); history.replaceState(null, '', '#/groupe'); viewGroupe();
+  });
+}
+function gPrayerTime(k, off) {
+  const pos = store.get('pos', null); if (!pos) return null; const now = new Date();
+  let T = prayerTimes(now, pos.lat, pos.lng, S.ptm || autoMethod(pos), !!S.hanafi); let t = new Date(+T[k] + off * 60000);
+  if (t < now) { const d = new Date(now); d.setDate(d.getDate() + 1); T = prayerTimes(d, pos.lat, pos.lng, S.ptm || autoMethod(pos), !!S.hanafi); t = new Date(+T[k] + off * 60000); }
+  return t;
+}
+function gRdvForm() {
+  const pos = store.get('pos', null); let place = G_PLACES[0], when = pos ? 'asr' : 'm30', off = 20, here = null;
+  const Ps = [['dhuhr', 'Dhohr'], ['asr', '‘Asr'], ['maghrib', 'Maghrib'], ['isha', '‘Ichâ']];
+  const calc = () => { if (when.startsWith('m')) return { at: new Date(Date.now() + +when.slice(1) * 60000), rel: `dans ${when.slice(1)} min` }; const t = gPrayerTime(when, off); const n = Ps.find((p) => p[0] === when)[1]; return t ? { at: t, rel: `après ${n} + ${off} min` } : null; };
+  sheet(`<h2>Fixer un rendez-vous</h2>
+    <label class="glab">Où ?</label><div class="gchips" id="gpl">${G_PLACES.map((p) => `<button data-p="${esc(p)}" aria-pressed="${p === place}">${esc(p)}</button>`).join('')}<button data-p="__here">📍 Ici, ma position</button></div>
+    <input class="nomin" id="gpltx" maxlength="60" placeholder="Ou écris : porte 76, sortie du Mas’â…" style="margin-top:8px">
+    <label class="glab">Quand ?</label><div class="gchips" id="gwh">${pos ? Ps.map(([k, n]) => `<button data-w="${k}" aria-pressed="${k === when}">Après ${n}</button>`).join('') : ''}${['m15', 'm30', 'm60'].map((k) => `<button data-w="${k}" aria-pressed="${k === when}">Dans ${k.slice(1)} min</button>`).join('')}</div>
+    <div class="gchips gofs" id="gof" ${when.startsWith('m') ? 'hidden' : ''}>${[10, 20, 30, 45].map((n) => `<button data-o="${n}" aria-pressed="${n === off}">+${n} min</button>`).join('')}</div>
+    <div class="gwhen" id="gwhen"></div>
+    <input class="nomin" id="gnote" maxlength="120" placeholder="Un mot (facultatif) : on va manger ensemble…">
+    <button class="bigbtn" id="grdvok" style="margin-top:12px">Envoyer au groupe</button>`, (pn) => {
+    const upd = () => { const c = calc(); pn.querySelector('#gwhen').innerHTML = c ? `<b>${hm(c.at)}</b><span>${esc(c.rel)}${c.at.getDate() !== new Date().getDate() ? ' · demain' : ''}</span>` : '<span>Active ta position pour caler l’heure sur la prière.</span>'; pn.querySelector('#gof').hidden = when.startsWith('m'); };
+    pn.querySelectorAll('[data-p]').forEach((b) => (b.onclick = async () => {
+      pn.querySelectorAll('[data-p]').forEach((x) => x.setAttribute('aria-pressed', x === b));
+      if (b.dataset.p === '__here') { b.textContent = '📍 Recherche…'; const p = await getPos(); if (p) { here = p; place = 'Ici, où je suis'; b.textContent = '📍 Ici, ma position ✓'; } else b.textContent = '📍 Position indisponible'; }
+      else { place = b.dataset.p; here = null; }
+    }));
+    pn.querySelectorAll('[data-w]').forEach((b) => (b.onclick = () => { when = b.dataset.w; pn.querySelectorAll('[data-w]').forEach((x) => x.setAttribute('aria-pressed', x === b)); upd(); }));
+    pn.querySelectorAll('[data-o]').forEach((b) => (b.onclick = () => { off = +b.dataset.o; pn.querySelectorAll('[data-o]').forEach((x) => x.setAttribute('aria-pressed', x === b)); upd(); }));
+    upd();
+    pn.querySelector('#grdvok').onclick = async () => {
+      const c = calc(); if (!c) return; const tx = pn.querySelector('#gpltx').value.trim(); const b = pn.querySelector('#grdvok'); b.disabled = true;
+      const r = await gApi('rdv', { ...gAuthB(), place: tx || place, note: pn.querySelector('#gnote').value.trim(), at: +c.at, rel: c.rel, lat: here?.lat, lng: here?.lng, tz: Intl.DateTimeFormat().resolvedOptions().timeZone }).catch(() => ({ ok: false }));
+      if (!r.ok) { b.disabled = false; toast('Pas envoyé : vérifie ton réseau'); return; }
+      closeSheet(); toast('Rendez-vous envoyé au groupe'); buzz([30, 40, 30]); gRefresh();
+    };
+  });
+}
+function gShareStart(mins, untilTs) {
+  const until = untilTs || Date.now() + mins * 60000; G.share = { until, watch: null, lastSent: 0 };
+  store.set('grp.share', until);
+  const send = (p) => { if (!G.share) return; if (Date.now() > G.share.until) { gShareStop(true); return; } if (Date.now() - G.share.lastSent < 40000) return; G.share.lastSent = Date.now(); gApi('pos', { ...gAuthB(), lat: p.coords.latitude, lng: p.coords.longitude, until: G.share.until }).catch(() => {}); };
+  if (navigator.geolocation) G.share.watch = navigator.geolocation.watchPosition((p) => { G.myPos = { lat: p.coords.latitude, lng: p.coords.longitude }; send(p); }, () => toast('Position indisponible'), { enableHighAccuracy: true, maximumAge: 15000 });
+}
+function gShareStop(auto) { if (G.share && G.share.watch != null) navigator.geolocation.clearWatch(G.share.watch); G.share = null; store.set('grp.share', 0); if (gMe()) gApi('pos', { ...gAuthB(), until: 0 }).catch(() => {}); if (auto) toast('Partage de position terminé'); }
+function gResume() { const u = store.get('grp.share', 0); if (u > Date.now() && !G.share && gMe()) gShareStart(0, u); }
+function gNav(m) {
+  sheet(`<h2>Rejoindre ${esc(m.name)}</h2><div class="gnav"><div class="gnarr" id="gnarr">${I.back}</div><b id="gndist">…</b><small id="gnhint">Tiens le téléphone à plat devant toi</small></div>
+    <a class="act" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${m.pos.lat},${m.pos.lng}&travelmode=walking">${plIcon('rdv', 20)}<span style="flex:1">Itinéraire dans Google Maps</span></a>`, (pn) => {
+    let head = null, me = G.myPos; const upd = () => { if (!pn.isConnected) return stop(); if (!me) return; const d = geoDist(me, m.pos), br = geoBear(me, m.pos); pn.querySelector('#gndist').textContent = fmtDist(d); const a = pn.querySelector('#gnarr'); a.style.transform = `rotate(${(head == null ? br : br - head) + 180}deg)`; pn.querySelector('#gnhint').textContent = head == null ? `Vers ${cardinal(br)}` : d < 25 ? 'Tu y es presque : regarde autour de toi' : 'Suis la flèche'; };
+    const w = navigator.geolocation ? navigator.geolocation.watchPosition((p) => { me = { lat: p.coords.latitude, lng: p.coords.longitude }; G.myPos = me; upd(); }, () => {}, { enableHighAccuracy: true }) : null;
+    const h = (e) => { const v = e.webkitCompassHeading != null ? e.webkitCompassHeading : e.absolute || e.type === 'deviceorientationabsolute' ? 360 - e.alpha : null; if (v != null) { head = v; upd(); } };
+    const ev = 'ondeviceorientationabsolute' in window ? 'deviceorientationabsolute' : 'deviceorientation'; window.addEventListener(ev, h);
+    const stop = () => { window.removeEventListener(ev, h); if (w != null) navigator.geolocation.clearWatch(w); };
+    upd();
+  });
+}
+function gRadar(st) {
+  const me = G.myPos; const others = st.members.filter((m) => !m.me && m.pos);
+  if (!others.length) return `<div class="gradar empty"><div class="grring"></div><div class="grring r2"></div><span class="grme">${gAv(st.members.find((m) => m.me) || {}, 34)}</span><p>Personne ne partage sa position pour l’instant.</p></div>`;
+  const dots = others.map((m) => { if (!me) return ''; const d = geoDist(me, m.pos), b = geoBear(me, m.pos); const r = Math.min(46, 10 + Math.log10(Math.max(1, d)) * 12); const x = 50 + r * Math.sin((b * Math.PI) / 180), y = 50 - r * Math.cos((b * Math.PI) / 180); return `<button class="grdot" data-nav="${m.mid}" style="left:${x}%;top:${y}%">${gAv(m, 34)}<small>${esc(m.name)} · ${fmtDist(d)}</small></button>`; }).join('');
+  return `<div class="gradar"><div class="grring"></div><div class="grring r2"></div><div class="grring r3"></div><span class="grn">N</span><span class="grme">${gAv(st.members.find((m) => m.me) || {}, 34)}</span>${me ? dots : '<p>Active ta position pour voir où ils sont.</p>'}</div>
+    <div class="glist">${others.map((m) => `<button class="gmrow" data-nav="${m.mid}">${gAv(m, 36)}<span><b>${esc(m.name)}</b><small>${me ? `${fmtDist(geoDist(me, m.pos))} vers ${cardinal(geoBear(me, m.pos))}` : 'Position partagée'} · ${ago(m.pos.at)}</small></span><span class="gjoin">Rejoindre ›</span></button>`).join('')}</div>`;
+}
+function gRdvCard(r, st) {
+  const by = st.members.find((m) => m.mid === r.by); const mine = (r.ans.find((a) => a.mid === st.me) || {}).ans; const at = new Date(r.at); const mins = Math.round((r.at - Date.now()) / 60000);
+  const lab = { arrive: 'J’arrive', la: 'Je suis là', retard: 'En retard', non: 'Sans moi' };
+  const who = (k) => r.ans.filter((a) => a.ans === k).map((a) => st.members.find((m) => m.mid === a.mid)).filter(Boolean);
+  return `<div class="grdv"><div class="grdvt"><div class="grdvh"><b>${hm(at)}</b><small>${mins > 0 ? (mins >= 60 ? `dans ${Math.floor(mins / 60)} h ${String(mins % 60).padStart(2, '0')}` : `dans ${mins} min`) : mins > -15 ? 'maintenant' : 'passé'}</small></div>
+      <div style="flex:1;min-width:0"><span class="kicker">Rendez-vous${r.rel ? ' · ' + esc(r.rel) : ''}</span><h3>${esc(r.place)}</h3>${r.note ? `<p>${esc(r.note)}</p>` : ''}<small class="muted">Proposé par ${esc(by ? by.name : '…')}</small></div></div>
+    <div class="grans">${['la', 'arrive', 'retard'].map((k) => who(k).length ? `<span class="gansg"><span class="gstack">${who(k).map((m) => gAv(m, 26)).join('')}</span>${lab[k]}</span>` : '').join('')}</div>
+    <div class="gansb">${['arrive', 'la', 'retard', 'non'].map((k) => `<button data-ans="${k}" data-rid="${r.id}" aria-pressed="${mine === k}">${lab[k]}</button>`).join('')}</div>
+    ${r.lat != null ? `<button class="act" data-goto="${r.lat},${r.lng}" data-name="${esc(r.place)}">${IC.compass}<span style="flex:1">Y aller avec la flèche</span></button>` : ''}</div>`;
+}
+async function gRefresh(silent) {
+  if (route.name !== 'groupe' || !gMe()) return;
+  try { const st = await gApi('state', { ...gAuthB(), push: gPushId() }); if (st.ok && st.members) { G.st = st; store.set('grp.cache', st); gDraw(); } else if (st.err === 'auth') { store.set('grp', null); toast('Tu ne fais plus partie de ce groupe'); viewGroupe(); } }
+  catch { if (!silent) toast('Pas de réseau : affichage de la dernière mise à jour'); }
+}
+function gDraw() {
+  const st = G.st; const v = $('#gbody'); if (!st || !v) return; const meM = st.members.find((m) => m.me) || {};
+  const lost = st.events.filter((e) => e.kind === 'lost' && Date.now() - e.at < 90 * 60000 && !st.events.some((f) => f.kind === 'found' && f.mid === e.mid && f.at > e.at));
+  const sharing = G.share && G.share.until > Date.now();
+  $('#ghead').innerHTML = `<div class="gstackbig">${st.members.slice(0, 7).map((m) => gAv(m, 46)).join('')}${st.members.length > 7 ? `<span class="gav more">+${st.members.length - 7}</span>` : ''}</div><small>${st.members.length} membre${st.members.length > 1 ? 's' : ''} · privé</small>`;
+  $('#gtitle').textContent = st.group.name;
+  v.innerHTML = `
+    ${lost.map((e) => { const m = st.members.find((x) => x.mid === e.mid); if (!m) return ''; return `<div class="glost"><span class="glicon">!</span><span style="flex:1;min-width:0"><b>${esc(m.name)} a perdu le groupe</b><small>${esc(e.text || '')}${e.text ? ' · ' : ''}${ago(e.at)}</small></span>${m.pos && !m.me ? `<button class="gjoin2" data-nav="${m.mid}">Le rejoindre</button>` : m.me ? '<button class="gjoin2" id="gfound">Retrouvé ✓</button>' : ''}</div>`; }).join('')}
+    <section class="gsec"><h3>Ma situation</h3><div class="gstat">${Object.entries(G_ST).map(([k, [n, e]]) => `<button data-st="${k}" aria-pressed="${meM.st === k}"><i>${e}</i>${n}</button>`).join('')}</div></section>
+    <section class="gsec"><div class="gsech"><h3>Rendez-vous</h3><button class="gadd" id="grdv">+ Fixer</button></div>
+      ${st.rdv.filter((r) => r.at > Date.now() - 20 * 60000).map((r) => gRdvCard(r, st)).join('') || `<button class="gempty" id="grdv2"><b>Aucun rendez-vous</b><small>« Porte 79 après ‘Asr + 20 min » : l’heure se calcule seule, chacun répond en un toucher.</small></button>`}</section>
+    <section class="gsec"><div class="gsech"><h3>Où est le groupe</h3>${sharing ? `<button class="gadd on" id="gshoff">Je partage · ${Math.max(1, Math.round((G.share.until - Date.now()) / 60000))} min ✕</button>` : '<button class="gadd" id="gshon">Partager ma position</button>'}</div>
+      ${gRadar(st)}<p class="gfine">La position n’est partagée que si tu le décides, pour une durée limitée, puis elle est effacée. Elle se met à jour tant que Nour est ouvert.</p></section>
+    <button class="glostbtn" id="glostb"><span>!</span><b>J’ai perdu le groupe</b><small>Le groupe reçoit ta position et une alerte</small></button>
+    <section class="gsec"><h3>Le groupe</h3>
+      <div class="gsay"><input class="nomin" id="gsay" maxlength="140" placeholder="Une annonce : on mange à 20 h à l’hôtel…"><button id="gsayb" aria-label="Envoyer">➤</button></div>
+      <div class="gfeed">${st.events.filter((e) => e.kind !== 'lost').slice(0, 8).map((e) => { const m = st.members.find((x) => x.mid === e.mid) || { name: 'Un membre', color: 0 }; return `<div class="gev">${gAv(m, 30)}<span><b>${esc(m.name)}</b> ${e.kind === 'say' ? esc(e.text) : e.kind === 'join' ? 'a rejoint le groupe' : e.kind === 'found' ? 'a retrouvé le groupe ✓' : ''}<small>${ago(e.at)}</small></span></div>`; }).join('') || '<p class="muted" style="font-size:13px">Les annonces du groupe apparaîtront ici.</p>'}</div>
+      <div class="gmembers">${st.members.map((m) => `<div class="gmem">${gAv(m, 34)}<span><b>${esc(m.name)}${m.me ? ' (moi)' : ''}${m.mid === st.group.owner ? ' · créateur' : ''}</b><small>${G_ST[m.st] ? G_ST[m.st][0] : ''}${m.st_at ? ' · ' + ago(m.st_at) : ''}</small></span>${st.me === st.group.owner && !m.me ? `<button class="gkick" data-kick="${m.mid}" aria-label="Retirer">✕</button>` : ''}</div>`).join('')}</div>
+      <div class="rrow2"><button class="act" id="ginv">Inviter</button><button class="act" id="gleave" style="color:#ff9c7a">Quitter</button></div>
+      ${st.me === st.group.owner ? '<button class="ghost" id="grekey" style="display:block;margin:8px auto 0">Changer le lien d’invitation</button>' : ''}</section>`;
+  const A = gAuthB();
+  v.querySelectorAll('[data-st]').forEach((b) => (b.onclick = async () => { buzz(10); v.querySelectorAll('[data-st]').forEach((x) => x.setAttribute('aria-pressed', x === b)); meM.st = b.dataset.st; meM.st_at = Date.now(); await gApi('status', { ...A, st: b.dataset.st }).catch(() => toast('Pas de réseau')); }));
+  [$('#grdv'), $('#grdv2')].forEach((b) => b && (b.onclick = gRdvForm));
+  v.querySelectorAll('[data-ans]').forEach((b) => (b.onclick = async () => { buzz(10); v.querySelectorAll(`[data-rid="${b.dataset.rid}"]`).forEach((x) => x.setAttribute('aria-pressed', x === b)); await gApi('ans', { ...A, rid: b.dataset.rid, ans: b.dataset.ans }).catch(() => {}); gRefresh(true); }));
+  v.querySelectorAll('[data-goto]').forEach((b) => (b.onclick = () => { const [lat, lng] = b.dataset.goto.split(',').map(Number); gNav({ name: b.dataset.name, pos: { lat, lng } }); }));
+  v.querySelectorAll('[data-nav]').forEach((b) => (b.onclick = () => { const m = st.members.find((x) => x.mid === b.dataset.nav); if (m && m.pos) gNav(m); }));
+  const on = $('#gshon'); if (on) on.onclick = () => sheet(`<h2>Partager ma position</h2><p class="muted">Le groupe te voit sur son radar et peut te rejoindre avec la flèche. Ça s’arrête tout seul.</p><div class="gchips">${[[30, '30 min'], [60, '1 heure'], [120, '2 heures']].map(([n, l]) => `<button data-sh="${n}">${l}</button>`).join('')}${st.rdv.length ? '<button data-sh="rdv">Jusqu’au rendez-vous</button>' : ''}</div>`, (pn) => pn.querySelectorAll('[data-sh]').forEach((b) => (b.onclick = () => { const r0 = st.rdv.find((r) => r.at > Date.now()); gShareStart(b.dataset.sh === 'rdv' ? 0 : +b.dataset.sh, b.dataset.sh === 'rdv' && r0 ? r0.at + 15 * 60000 : 0); closeSheet(); toast('Position partagée avec le groupe'); setTimeout(() => gRefresh(true), 2500); gDraw(); })));
+  const off = $('#gshoff'); if (off) off.onclick = () => { gShareStop(); gDraw(); toast('Partage arrêté'); };
+  $('#glostb').onclick = () => sheet(`<h2>J’ai perdu le groupe</h2><p class="muted">Tout le groupe reçoit une alerte avec ta position. Reste où tu es si tu peux, près d’un repère visible.</p><input class="nomin" id="glnote" maxlength="140" placeholder="Où es-tu ? Ex. : près de la porte 79, à côté de Zamzam"><button class="bigbtn" id="glok" style="margin-top:12px;background:linear-gradient(160deg,#ffb36b,#ff7a5a);color:#2a0d00">Prévenir le groupe</button>`, (pn) => {
+    pn.querySelector('#glok').onclick = async () => {
+      const b = pn.querySelector('#glok'); b.disabled = true; b.textContent = 'Envoi…'; const p = await getPos().catch(() => null); const note = pn.querySelector('#glnote').value.trim();
+      let ok = false; for (let k = 0; k < 3 && !ok; k++) { const r = await gApi('lost', { ...A, lat: p?.lat, lng: p?.lng, text: note }).catch(() => ({ ok: false })); ok = r.ok; if (!ok) await new Promise((res) => setTimeout(res, 4000)); }
+      if (ok) { closeSheet(); toast('Le groupe est prévenu'); buzz([80, 60, 80]); if (p) gShareStart(60); gRefresh(); return; }
+      const link = p ? ` https://maps.google.com/?q=${p.lat},${p.lng}` : ''; const msg = encodeURIComponent(`J’ai perdu le groupe.${note ? ' ' + note + '.' : ''}${link}`);
+      b.disabled = false; b.textContent = 'Réessayer';
+      pn.insertAdjacentHTML('beforeend', `<p class="muted" style="margin-top:10px">Le réseau ne passe pas. Envoie-le autrement :</p><div class="rrow2"><a class="act" href="https://wa.me/?text=${msg}">WhatsApp</a><a class="act" href="sms:?&body=${msg}">SMS</a></div>`);
+    };
+  });
+  const fd = $('#gfound'); if (fd) fd.onclick = async () => { await gApi('found', A).catch(() => {}); toast('Le groupe sait que tu l’as retrouvé'); gRefresh(); };
+  $('#gsayb').onclick = async () => { const i = $('#gsay'); const t = i.value.trim(); if (!t) return; i.value = ''; const r = await gApi('say', { ...A, text: t }).catch(() => ({ ok: false })); if (!r.ok) { i.value = t; toast('Pas envoyé : vérifie ton réseau'); } else { buzz(10); gRefresh(true); } };
+  $('#ginv').onclick = () => gShareInvite(st);
+  $('#gleave').onclick = () => sheet(`<h2>Quitter « ${esc(st.group.name)} » ?</h2><p class="muted">Tu pourras revenir avec un nouveau lien d’invitation.</p><button class="bigbtn" id="glv" style="background:#ff9c7a;color:#2a0d00">Quitter le groupe</button>`, (pn) => (pn.querySelector('#glv').onclick = async () => { gShareStop(); await gApi('leave', A).catch(() => {}); store.set('grp', null); store.set('grp.cache', null); closeSheet(); viewGroupe(); }));
+  const rk = $('#grekey'); if (rk) rk.onclick = async () => { const r = await gApi('rekey', A).catch(() => ({})); if (r.ok) { st.group.key = r.key; toast('Nouveau lien créé : l’ancien ne marche plus'); gShareInvite(st); } };
+  v.querySelectorAll('[data-kick]').forEach((b) => (b.onclick = async () => { await gApi('kick', { ...A, who: b.dataset.kick }).catch(() => {}); gRefresh(); }));
+}
+async function viewGroupe(q) {
+  clearInterval(G.timer);
+  const j = q && q.get && q.get('j');
+  if (!gMe()) {
+    $('#view').innerHTML = `<section class="ghero"><div class="pat"></div><div class="gorbit"><span class="gok">${IC.compass.replace(/width="24" height="24"/, 'width="40" height="40"')}</span>${[0, 1, 2, 3, 4, 5].map((i) => `<span class="gorb" style="--i:${i};--c:${G_COL[i * 2]}">${'HBYAMS'[i]}</span>`).join('')}</div>
+        <span class="kicker">Nouveau</span><h1>Mon groupe</h1><p>Ta famille, ton groupe de omra, tes proches. Privé, sur invitation, sans compte.</p></section>
+      <div class="gfeat"><div><i>🕰️</i><span><b>Des rendez-vous calés sur la prière</b><small>« Porte 79 après ‘Asr + 20 min » : l’heure se calcule seule</small></span></div>
+        <div><i>📍</i><span><b>Se retrouver dans la foule</b><small>Un radar et une flèche vers chacun, le temps que tu choisis</small></span></div>
+        <div><i>🆘</i><span><b>« J’ai perdu le groupe »</b><small>En un geste, tout le monde est prévenu avec ta position</small></span></div>
+        <div><i>🕋</i><span><b>Qui fait quoi</b><small>Au tawaf, au sa’i, à l’hôtel : chacun l’indique en un toucher</small></span></div></div>
+      <div style="padding:4px 16px 120px;display:grid;gap:10px"><button class="bigbtn" id="gnew">Créer un groupe</button><button class="act" id="gpaste" style="justify-content:center">J’ai reçu un lien d’invitation</button>
+      ${!remPrefs().on ? '<p class="muted" style="font-size:12.5px;text-align:center">Active les rappels dans les réglages pour recevoir les alertes du groupe.</p>' : ''}</div>`;
+    $('#gnew').onclick = gCreate;
+    $('#gpaste').onclick = () => sheet(`<h2>Coller le lien reçu</h2><input class="nomin" id="glink" placeholder="https://…#/groupe?j=…"><button class="bigbtn" id="glinkok" style="margin-top:10px">Continuer</button>`, (pn) => (pn.querySelector('#glinkok').onclick = () => { const m = pn.querySelector('#glink').value.match(/j=([0-9a-f]+)\.([0-9a-f]+)/); if (!m) { toast('Ce lien n’est pas une invitation Nour'); return; } gJoin(m[1], m[2]); }));
+    if (j) { const [gid, key] = j.split('.'); if (gid && key) gJoin(gid, key); }
+    return;
+  }
+  if (j && !j.startsWith(gMe().gid)) toast('Tu es déjà dans un groupe : quitte-le pour en rejoindre un autre');
+  G.st = store.get('grp.cache', null);
+  $('#view').innerHTML = `<section class="ghero in"><div class="pat"></div><div class="gtop"><a class="icon-btn" href="#/" aria-label="Retour">${I.back}</a><span class="kicker">Mon groupe</span></div><h1 id="gtitle">${esc(gMe().name || 'Mon groupe')}</h1><div id="ghead" class="ghead"></div></section><div id="gbody" class="gbody"><div class="empty">Chargement…</div></div>`;
+  if (!G.myPos) getPos().then((p) => { if (p) { G.myPos = p; gDraw(); } }).catch(() => {});
+  gResume(); if (G.st) gDraw(); gRefresh();
+  G.timer = setInterval(() => { if (route.name === 'groupe' && document.visibilityState === 'visible') gRefresh(true); else if (route.name !== 'groupe') clearInterval(G.timer); }, 15000);
+}
+async function homeGroupe() {
+  const el = $('#hgrp'); if (!el || !gMe()) return; let st = store.get('grp.cache', null);
+  try { const r = await gApi('state', { ...gAuthB(), push: gPushId() }); if (r.ok && r.members) { st = r; store.set('grp.cache', r); } } catch {}
+  if (!st || route.name !== 'home') return;
+  const lost = st.events.find((e) => e.kind === 'lost' && Date.now() - e.at < 60 * 60000 && !st.events.some((f) => f.kind === 'found' && f.mid === e.mid && f.at > e.at) && e.mid !== st.me);
+  const r = st.rdv.find((x) => x.at > Date.now() - 10 * 60000 && x.at - Date.now() < 4 * 3600e3);
+  if (lost) { const m = st.members.find((x) => x.mid === lost.mid) || {}; el.innerHTML = `<a class="hgrp lost" href="#/groupe"><span class="glicon">!</span><span style="flex:1"><b>${esc(m.name || 'Un membre')} a perdu le groupe</b><small>${ago(lost.at)} · touche pour le rejoindre</small></span></a>`; }
+  else if (r) { const mins = Math.round((r.at - Date.now()) / 60000); el.innerHTML = `<a class="hgrp" href="#/groupe"><span class="gstack">${st.members.slice(0, 3).map((m) => gAv(m, 30)).join('')}</span><span style="flex:1;min-width:0"><span class="kicker">${esc(st.group.name)} · rendez-vous</span><b>${esc(r.place)}</b><small>${hm(new Date(r.at))} · ${mins > 0 ? (mins >= 60 ? `dans ${Math.floor(mins / 60)} h ${String(mins % 60).padStart(2, '0')}` : `dans ${mins} min`) : 'maintenant'}</small></span><span class="chev">›</span></a>`; }
+  else el.innerHTML = '';
+}
+
 /* ---------- Compteur automatique tawaf / sa'i (boussole, sans GPS ni Bluetooth) ---------- */
 // Tawaf : la Kaaba à gauche, on tourne dans le sens inverse des aiguilles d'une montre ; un tour complet = le cap a tourné de 360°.
 // Sa'i : à Ṣafâ et à Marwa on fait demi-tour ; un trajet est fini quand le cap s'est inversé durablement.
@@ -3535,6 +3749,7 @@ async function viewOmra() {
       <a class="srow" href="#/omra/run?m=m"><span class="num"><span>${plIcon('porte', 20)}</span></span><span class="mid"><b>Ma visite à Médine</b><small>${store.get('omra.pos.m', 0) ? `Reprendre : ${esc(D3.m[store.get('omra.pos.m', 0)].t)}` : 'Mosquée du Prophète ﷺ, Rawdah, salam, Quba, Baqî‘'}</small></span></a>
       <a class="srow" href="#/depart"><span class="num" style="color:#5ab0ff;background:rgba(90,176,255,.14)"><span>${CHECK}</span></span><span class="mid"><b>Avant le départ</b><small>La checklist : papiers, ihram, fauteuil, Nour prêt</small></span></a>
       <a class="srow" href="#/kaaba"><span class="num" style="color:#7ff0dd;background:rgba(127,240,221,.14)"><span>${IC.compass}</span></span><span class="mid"><b>Me situer autour de la Kaaba</b><small>Repères du tawaf et ta position, avec la boussole</small></span></a>
+      <a class="srow" href="#/groupe"><span class="num" style="color:#ff8fb1;background:rgba(255,143,177,.14)"><span style="font-size:18px">👥</span></span><span class="mid"><b>Mon groupe</b><small>Rendez-vous, se retrouver dans la foule</small></span></a>
       <a class="srow" href="#/traduire"><span class="num" style="color:#3dd6c0;background:rgba(61,214,192,.14)"><span style="font:800 15px system-ui">ع⇄</span></span><span class="mid"><b>Traduire</b><small>Parler avec le personnel, un chauffeur, un pèlerin</small></span></a>
       <a class="srow" href="#/reperes"><span class="num"><span>${plIcon('rdv', 20)}</span></span><span class="mid"><b>Me repérer</b><small>Mes lieux, boussole, itinéraire, je suis perdu</small></span></a>
       ${po || pt ? '<button class="ghost" id="oreset">Recommencer depuis le début</button>' : ''}
@@ -3803,7 +4018,7 @@ $('#nourfab').onclick = () => openNour();
 { let ly = 0, tk = null; addEventListener('scroll', () => { const y = scrollY; const f = document.getElementById('nourfab'); if (!f) return; if (y > ly + 6 && y > 120) f.classList.add('fhide'); else if (y < ly - 6 || y < 120) f.classList.remove('fhide'); ly = y; }, { passive: true }); }
 window.__t = { nourAnswer, hisn: () => HISN, P };
 applyShow();
-go();
+go().then(() => { try { gResume(); } catch {} });
 setTimeout(() => pushSync().catch(() => {}), 4000);
 setTimeout(() => { for (const f of [omraData, hisn, roqya, tasLib, surahs, deeds]) f().catch(() => {}); }, 1500);
 (window.requestIdleCallback || ((f) => setTimeout(f, 600)))(() => { surahs().then(pagesData).catch(() => {}); hisn().catch(() => {}); deeds().catch(() => {}); setTimeout(() => audioIndex(), 1500); });
