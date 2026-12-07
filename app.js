@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '36';
+const APP_V = '37';
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 const save = () => store.set('settings', S);
 function applySize() {
@@ -111,7 +111,7 @@ const D = {
     this.stop(); P.el.pause();
     this.btn = btn;
     const go = (u) => { this.el.src = u; this.el.play().catch(() => toast('Audio indisponible')); };
-    if ('caches' in window) caches.match(src).then((r) => (r ? r.blob().then((b) => go(URL.createObjectURL(b))) : go(src))).catch(() => go(src));
+    if ('caches' in window) caches.open('nour-duas-audio-v2').then((c) => c.match(src, { ignoreSearch: true })).then((r) => (r ? r.blob().then((b) => go(URL.createObjectURL(b))) : go(src))).catch(() => go(src));
     else go(src);
     if (btn) { btn.innerHTML = I.pause; btn.setAttribute('aria-label', 'Pause'); }
   },
@@ -238,6 +238,10 @@ async function go() {
   else if (p[0] === 'roqya') { route = { name: 'roqya' }; await viewRoqya(p); window.scrollTo(0, 0); }
   else if (p[0] === 'tasbih') { route = { name: 'tasbih' }; await viewTasbih(p[1]); }
   else if (p[0] === 'continu') { route = { name: 'continu' }; await viewContinu(q.get('b') ? decodeURIComponent(q.get('b')) : '#/douas'); }
+  else if (p[0] === 'apprendre' && p[1] === 'qduas') { route = { name: 'apprendre' }; await viewQDuas(); window.scrollTo(0, 0); }
+  else if (p[0] === 'apprendre' && p[1] === 'sourates') { route = { name: 'apprendre' }; await viewSourates(); window.scrollTo(0, 0); }
+  else if (p[0] === 'apprendre' && p[1] === 'vocab') { route = { name: 'apprendre' }; await viewVocab(); window.scrollTo(0, 0); }
+  else if (p[0] === 'apprendre' && p[1] === 'quiz') { route = { name: 'apprendre' }; await viewQuiz(); window.scrollTo(0, 0); }
   else if (p[0] === 'apprendre') { route = { name: 'apprendre' }; await viewApprendre(); }
   else if (p[0] === 'noms') { route = { name: 'noms' }; await viewNoms(p[1] ? +p[1] : null); window.scrollTo(0, 0); }
   else if (p[0] === 'nawawi') { route = { name: 'nawawi' }; await viewNawawi(p[1] ? +p[1] : null); window.scrollTo(0, 0); }
@@ -619,7 +623,86 @@ async function viewApprendre() {
     <div class="list">
       <a class="learnc" href="#/noms" style="--c:#e8c26a"><span class="lar">الأسماء الحسنى</span><b>Les 99 noms d’Allah</b><small>Chaque nom avec son verset ou son hadith · ${nOk} / 99 appris</small><span class="lbar"><i style="width:${nOk / 99 * 100}%"></i></span></a>
       <a class="learnc" href="#/nawawi" style="--c:#3dd6c0"><span class="lar">الأربعون النووية</span><b>Les 40 hadiths de Nawawi</b><small>Les fondements de la religion · ${hOk} / 42 lus</small><span class="lbar"><i style="width:${hOk / 42 * 100}%"></i></span></a>
+      <a class="learnc" href="#/apprendre/qduas" style="--c:#ff8fb1"><span class="lar">أدعية القرآن</span><b>Les douas du Coran</b><small>Les invocations des prophètes, à dire en sujoud et pendant le tawaf · ${(S.qdOk || []).length} apprises</small></a>
+      <a class="learnc" href="#/apprendre/sourates" style="--c:#a9b8ff"><span class="lar">فضائل السور</span><b>Les sourates à connaître</b><small>Leur mérite authentique, puis les écouter et les mémoriser</small></a>
+      <a class="learnc" href="#/apprendre/vocab" style="--c:#2bb673"><span class="lar">كلمات القرآن</span><b>Comprendre le Coran</b><small>Les 156 mots qui font près de 2 mots sur 3 du Coran · quiz · ${(S.vocOk || []).length} / 156 sus</small><span class="lbar"><i style="width:${((S.vocOk || []).length / 156) * 100}%"></i></span></a>
     </div>`;
+}
+
+/* ---------- Apprendre : douas du Coran, sourates, vocabulaire ---------- */
+async function viewQDuas() {
+  const H = await hisn(); const ch = H.chap.get(1001); const L = ch.i.map((id) => H.byId.get(id)).filter(Boolean);
+  if (!S.qdOk) S.qdOk = []; const ok = new Set(S.qdOk);
+  $('#view').innerHTML = `<div class="top"><div style="display:flex;align-items:center;gap:10px"><a class="icon-btn" href="#/apprendre" aria-label="Retour">${I.back}</a><div style="flex:1"><h1>Les douas du Coran</h1><small class="muted" id="qdc">${ok.size} / ${L.length} apprises</small></div></div>${showSeg('#ff8fb1')}</div>
+    <div class="list"><p class="muted" style="font-size:13.5px;line-height:1.5;margin:0 4px 12px">Les invocations que le Coran rapporte des prophètes et des croyants. Touche lecture pour l’écouter avec la récitation du Coran, puis « Je la connais » quand tu la sais par cœur.</p>
+    ${L.map((it) => `<div class="qdw">${duaCard(it, { kicker: 'Coran', col: '#ff8fb1' })}<button class="qdok ${ok.has(it.id) ? 'on' : ''}" data-id="${it.id}">${ok.has(it.id) ? '✓ Apprise' : 'Je la connais'}</button></div>`).join('')}</div>`;
+  bindSeg($('#view')); bindCards($('#view'));
+  $('#view').querySelectorAll('.qdok').forEach((b) => (b.onclick = () => { const id = +b.dataset.id; ok.has(id) ? ok.delete(id) : ok.add(id); S.qdOk = [...ok]; save(); b.classList.toggle('on', ok.has(id)); b.textContent = ok.has(id) ? '✓ Apprise' : 'Je la connais'; $('#qdc').textContent = `${ok.size} / ${L.length} apprises`; if (ok.has(id)) toast(`${ok.size} douas du Coran apprises`); }));
+}
+async function viewSourates() {
+  const D = await (await fetch('data/sourates.json')).json(); const ss = await surahs();
+  const rng = (x) => x.a || [1, ss[x.s - 1].v];
+  $('#view').innerHTML = `<div class="top"><div style="display:flex;align-items:center;gap:10px"><a class="icon-btn" href="#/apprendre" aria-label="Retour">${I.back}</a><div style="flex:1"><h1>Les sourates à connaître</h1><small class="muted">Leur mérite, prouvé par la Sunna</small></div></div></div>
+    <div class="list">${D.s.map((x, k) => { const [a1, a2] = rng(x); const sr = ss[x.s - 1];
+      return `<article class="surc"><div class="surh"><span class="surn">${x.s}</span><span style="flex:1;min-width:0"><b>${esc(x.t)}</b><small class="muted">${esc(sr.tr)}${x.a ? ` · versets ${a1}${a2 > a1 ? `-${a2}` : ''}` : ` · ${sr.v} versets`}</small></span><span class="surar">${esc(sr.ar)}</span></div>
+        <span class="surtag">${esc(x.tag)}</span><p class="surm">${esc(x.m)}</p><span class="dref">${esc(x.r)}</span>
+        <div class="surb"><button class="act" data-k="${k}" data-a="play">${I.play}Écouter</button><a class="act" href="#/coran/${x.s}?a=${a1}">${I.book}Lire</a><a class="act" href="#/hifz?s=${x.s}&a=${a1}">Mémoriser</a></div></article>`; }).join('')}
+    <p class="muted" style="font-size:12.5px;line-height:1.5;padding:4px 6px 0">Seuls les mérites rapportés par des hadiths authentiques ou bons sont cités. Beaucoup de « mérites » de sourates qui circulent reposent sur des récits faibles ou inventés.</p></div>`;
+  $('#view').querySelectorAll('[data-a=play]').forEach((b) => (b.onclick = () => { const x = D.s[+b.dataset.k]; const [a1, a2] = rng(x); const l = []; for (let a = a1; a <= a2; a++) l.push([x.s, a]); P.playList(l); }));
+}
+let VOC = null;
+async function vocab() { if (!VOC) VOC = await (await fetch('data/vocab.json')).json(); return VOC; }
+async function vocSheet(k) {
+  const L = await vocab(); const w = L[k]; const [s, a, wi] = w.ex; const v = await surah(s); const ss = await surahs();
+  const words = v[a - 1][0].split(' ');
+  const arHtml = words.map((x, i) => (i === wi - 1 ? `<mark>${esc(x)}</mark>` : esc(x))).join(' ');
+  sheet(`<span class="kicker" style="color:var(--green)">Revient ${w.n} fois dans le Coran</span>
+    <div class="vbig" lang="ar">${esc(w.ar)}</div><p class="vph">${esc(w.ph)}</p><h2 style="margin:2px 0 12px">${esc(w.fr)}</h2>
+    <div class="dcard showall"><span class="kicker" style="color:var(--blue)">Exemple · ${esc(ss[s - 1].tr)} ${s}:${a}</span><div class="ar vex" lang="ar">${arHtml}</div><div class="fr">${esc(v[a - 1][2])}</div>
+    <div class="dfoot"><button class="dplay" id="vplay" aria-label="Écouter">${I.play}</button><span class="dref">Traduction Hamidullah</span></div></div>`,
+    (p) => { p.querySelector('#vplay').onclick = () => P.playList([[s, a]]); });
+}
+async function viewVocab() {
+  const L = await vocab(); if (!S.vocOk) S.vocOk = []; const ok = new Set(S.vocOk);
+  $('#view').innerHTML = `<div class="top"><div style="display:flex;align-items:center;gap:10px"><a class="icon-btn" href="#/apprendre" aria-label="Retour">${I.back}</a><div style="flex:1"><h1>Comprendre le Coran</h1><small class="muted">${ok.size} / ${L.length} mots sus · record du quiz : ${S.vocBest || 0} / 10</small></div></div></div>
+    <div class="list"><a class="vquiz" href="#/apprendre/quiz"><span class="vqi">?</span><span style="flex:1"><b>Lancer un quiz</b><small>10 questions, 2 minutes. Un mot réussi 2 fois devient « su ».</small></span>${I.play}</a>
+    <p class="muted" style="font-size:13.5px;line-height:1.5;margin:4px 4px 12px">Ces ${L.length} mots, classés du plus fréquent au moins fréquent, représentent près de 2 mots sur 3 du Coran (sans compter les petits mots attachés : « wa », « bi », les pronoms…). Touche un mot pour voir un verset où il apparaît.</p>
+    <div class="vlist">${L.map((w, k) => `<button class="vrow ${ok.has(k) ? 'ok' : ''}" data-k="${k}"><span class="vn">${k + 1}</span><span class="vtx"><b>${esc(w.fr)}</b><small>${esc(w.ph)} · ${w.n} fois</small></span><span class="var" lang="ar">${esc(w.ar)}</span></button>`).join('')}</div></div>`;
+  $('#view').querySelectorAll('.vrow').forEach((b) => (b.onclick = () => vocSheet(+b.dataset.k)));
+}
+async function viewQuiz() {
+  const L = await vocab(); if (!S.vocOk) S.vocOk = []; if (!S.vocHit) S.vocHit = {};
+  const ok = new Set(S.vocOk); const pool = L.map((_, k) => k);
+  const weight = (k) => (ok.has(k) ? 1 : 4) * (k < 60 ? 2 : 1);
+  const pick = () => { const tot = pool.reduce((t, k) => t + weight(k), 0); let r = Math.random() * tot; for (const k of pool) { r -= weight(k); if (r <= 0) return k; } return pool[0]; };
+  const qs = []; while (qs.length < 10) { const k = pick(); if (!qs.includes(k)) qs.push(k); }
+  let i = 0, score = 0, streak = 0; const view = $('#view');
+  const draw = () => {
+    if (i >= 10) {
+      const best = Math.max(S.vocBest || 0, score); const isBest = score > (S.vocBest || 0); S.vocBest = best; save();
+      view.innerHTML = `<div class="qend"><span class="dring" style="--p:${score / 10}"><b>${score}<small>/10</small></b></span><h1>${score >= 9 ? 'Excellent, mâ châ’ Allah' : score >= 6 ? 'Très bien' : 'Continue, ça rentre'}</h1>
+        <p class="muted">${isBest ? 'Nouveau record ! ' : ''}${ok.size} / ${L.length} mots sus. Chaque mot compris rend ta prière plus présente.</p>
+        <button class="act primary" id="qagain" style="background:var(--green);color:#06130d">Rejouer</button><a class="act" href="#/apprendre/vocab">Voir tous les mots</a></div>`;
+      $('#qagain').onclick = () => viewQuiz(); return;
+    }
+    const k = qs[i]; const w = L[k]; const rev = i % 3 === 2;
+    const others = []; while (others.length < 3) { const j = Math.floor(Math.random() * L.length); if (j !== k && !others.includes(j) && L[j].fr !== w.fr) others.push(j); }
+    const opts = [k, ...others].sort(() => Math.random() - 0.5);
+    view.innerHTML = `<div class="otop"><a class="icon-btn" href="#/apprendre/vocab" aria-label="Quitter">${I.back}</a><div class="qbar"><i style="width:${(i / 10) * 100}%"></i></div><span class="qsc">${streak >= 3 ? '🔥' + streak : score}</span></div>
+      <div class="qq"><span class="kicker" style="color:var(--green)">${rev ? 'Quel mot arabe veut dire…' : 'Que veut dire ce mot ?'}</span>
+      ${rev ? `<h1 class="qfr">${esc(w.fr)}</h1>` : `<div class="vbig" lang="ar">${esc(w.ar)}</div><p class="vph">${esc(w.ph)}</p>`}
+      <div class="qopts">${opts.map((j) => `<button class="qopt ${rev ? 'ar' : ''}" data-j="${j}" ${rev ? 'lang="ar"' : ''}>${esc(rev ? L[j].ar : L[j].fr)}</button>`).join('')}</div>
+      <p class="muted qinfo" style="text-align:center;font-size:13px">Ce mot revient ${w.n} fois dans le Coran</p></div>`;
+    view.querySelectorAll('.qopt').forEach((b) => (b.onclick = () => {
+      if (view.querySelector('.qopt.good')) return;
+      const j = +b.dataset.j; const good = j === k;
+      view.querySelector(`.qopt[data-j="${k}"]`).classList.add('good'); if (!good) b.classList.add('bad');
+      if (good) { score++; streak++; S.vocHit[k] = (S.vocHit[k] || 0) + 1; if (S.vocHit[k] >= 2 && !ok.has(k)) { ok.add(k); S.vocOk = [...ok]; toast(`Mot su : ${w.fr}`); } try { navigator.vibrate && navigator.vibrate(15); } catch {} }
+      else { streak = 0; S.vocHit[k] = 0; }
+      save(); setTimeout(() => { i++; draw(); }, good ? 650 : 1500);
+    }));
+  };
+  draw();
 }
 
 /* ---------- tafsir Al-Mukhtasar (QuranEnc, traduction française) ---------- */
@@ -2002,4 +2085,5 @@ window.__t = { nourAnswer, hisn: () => HISN, P };
 applyShow();
 go();
 setTimeout(() => pushSync().catch(() => {}), 4000);
+setTimeout(() => { for (const f of [omraData, hisn, roqya, tasLib, surahs, deeds]) f().catch(() => {}); }, 1500);
 (window.requestIdleCallback || ((f) => setTimeout(f, 600)))(() => { surahs().then(pagesData).catch(() => {}); hisn().catch(() => {}); deeds().catch(() => {}); setTimeout(() => audioIndex(), 1500); });
