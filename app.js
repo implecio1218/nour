@@ -7,6 +7,7 @@ const store = {
 };
 
 const I = {
+  gear: '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>',
   back: '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg>',
   play: '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l14 8-14 8z"/></svg>',
   pause: '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>',
@@ -215,6 +216,7 @@ async function go() {
   else if (p[0] === 'omra') { route = { name: 'omra' }; keepAwake(false); await viewOmra(); }
   else if (p[0] === 'roqya') { route = { name: 'roqya' }; await viewRoqya(p); window.scrollTo(0, 0); }
   else if (p[0] === 'tasbih') { route = { name: 'tasbih' }; await viewTasbih(p[1]); }
+  else if (p[0] === 'reglages') { route = { name: 'reglages' }; await viewReglages(); }
   else if (p[0] === 'prieres') { route = { name: 'prieres' }; await viewPrieres(); }
   else if (p[0] === 'routine') { route = { name: 'routine' }; await viewRoutine(p, q); }
   else if (!p[0]) { route = { name: 'home' }; await viewHome(); }
@@ -235,12 +237,12 @@ async function viewHome() {
   $('#view').innerHTML = `
     <section class="hero"><div class="pat"></div>
       <span style="font-size:13px;font-weight:600;color:#d9cfe6">${esc(greg())}${hijri() ? ' · ' + esc(hijri()) : ''}</span>
-      <h1>Salâm, Hafid</h1>
+      <a class="hgear" href="#/reglages" aria-label="Réglages">${I.gear}</a><h1>Salâm, Hafid</h1>
       <span style="font-size:14px;color:#d9cfe6">Que ta journée soit bénie.</span>
       <button class="askbar" id="askbar">${NOUR_ICON(22)}<span>Demande à Nour : une doua, un acte, une situation…</span></button>
     </section>
     <div id="hprayer" style="padding:14px 16px 0"></div>
-    <div id="hprayer" class="hpwrap"></div>
+    <div id="hinstall"></div>
     ${last ? `<a class="cta" href="#/coran/${S.last.s}?a=${S.last.a}"><span class="play">${I.play.replace('currentColor', '#e8c26a')}</span><span style="flex:1"><b style="display:block;font-size:17px;font-weight:800">Reprendre ma lecture</b><span style="font-size:13px;font-weight:600">${esc(last.tr)} · verset ${S.last.a}</span></span></a>`
       : `<a class="cta" href="#/coran/1"><span class="play">${I.play.replace('currentColor', '#e8c26a')}</span><span style="flex:1"><b style="display:block;font-size:17px;font-weight:800">Ouvrir le Coran</b><span style="font-size:13px;font-weight:600">Al-Fâtiha · L'Ouverture</span></span></a>`}
     <div class="tiles">
@@ -257,6 +259,7 @@ async function viewHome() {
     <div id="homex" class="homex"></div>`;
   homeExtras(); homePrayer();
   $('#askbar').onclick = () => openNour();
+  homeInstall();
 }
 
 function routineSummary() {
@@ -940,7 +943,7 @@ function closeNour() { document.getElementById('nour').hidden = true; document.b
 function drawNour() {
   const panel = document.getElementById('nour');
   panel.innerHTML = `<div class="nhead">
-      <span class="nlogo">${NOUR_ICON(26)}</span><div style="flex:1"><b>Nour</b><small>● Hors ligne · répond avec les textes sourcés de l'appli</small></div>
+      <span class="nlogo">${NOUR_ICON(26)}</span><div style="flex:1"><b>Nour</b><small>${S.key ? (navigator.onLine ? '● En ligne · explique avec les textes sourcés de l\'appli' : '● Hors ligne · textes sourcés de l\'appli') : '● Hors ligne · répond avec les textes sourcés de l\'appli'}</small></div>
       <button class="icon-btn" id="nclose" aria-label="Fermer l'assistant">${I.close}</button></div>
     <div class="nbody" id="nbody">${NOUR_LOG.length ? NOUR_LOG.join('') : `<div class="nwelcome">${NOUR_ICON(54)}<h2>Que cherches-tu ?</h2><p>Décris ta situation, je te montre les douas et les actes de la Sunna qui s'y rapportent, avec leurs sources.</p>
       <div class="nsug">${['J’ai peur pour mes enfants', 'Doua pour une dette', 'J’ai mal à la tête', 'Avant de prendre une décision', 'Contre le mauvais œil', 'Que faire le vendredi ?'].map((x) => `<button>${x}</button>`).join('')}</div></div>`}</div>
@@ -970,12 +973,161 @@ async function askNour() {
     drawNour(); return;
   }
   const r = await nourAnswer(q);
+  const online = S.key && navigator.onLine;
+  if (!r.duas.length && !r.deeds.length && online) { drawNour(); if (!(await onlineAsk(q))) { NOUR_LOG.push(`<div class="nwarn">Je ne trouve pas de texte sourcé sur ce sujet dans l'appli. Pose la question à un savant de confiance.</div>`); drawNour(); } return; }
   if (!r.duas.length && !r.deeds.length) NOUR_LOG.push(`<div class="nwarn">Je ne trouve pas de texte sourcé sur ce sujet dans l'appli. Essaie avec d'autres mots (peur, dette, voyage, malade…), ou tes propres mots dans « Mes douas ».</div>`);
   else NOUR_LOG.push(`<div class="nans">${r.duas.length ? `<p class="nlead">Voici ce que la Sunna et le Coran donnent pour cela :</p>${r.duas.map((it) => duaCard(it, { kicker: HISN.chap.get(it.c).t, col: 'var(--purple)' })).join('')}` : ''}
       ${r.deeds.length ? `<p class="nlead">Des actes qui s'y rapportent :</p>${r.deeds.map((d) => `<button class="ndeed" data-deed="${d.id}"><span class="kicker" style="color:${CAT_COL[d.c]}">${esc(DEEDS.cat.get(d.c))}</span><b>${esc(d.t)}</b><small>${esc(d.s.map((x) => x.r.split(' · ')[0]).join(' · '))}</small></button>`).join('')}` : ''}</div>`);
   drawNour(); applyShow();
+  if (online) onlineAsk(q);
 }
 
+
+/* ---------- assistant Nour en ligne (Claude, clé API stockée sur le téléphone) ---------- */
+const AI_MODELS = ['claude-sonnet-5-5', 'claude-sonnet-4-5'];
+const AI_SYS = `Tu es Nour, l'assistant d'une application musulmane sunnite francophone. Tu réponds à un pèlerin pendant sa omra.
+Règles absolues :
+1. Tu réponds UNIQUEMENT à partir des EXTRAITS fournis (textes de l'application : Coran, hadiths authentiques avec leurs références, étapes de la omra, roqya légiférée). Tu n'ajoutes aucune information extérieure.
+2. Tu n'inventes jamais un verset, un hadith, une référence, un nombre de répétitions ou une récompense. Tu ne reformules pas un hadith en lui ajoutant un sens.
+3. Après chaque affirmation, tu cites l'extrait entre crochets, par exemple [3].
+4. Si les extraits ne permettent pas de répondre, tu écris exactement : « Je n'ai pas de texte sourcé dans l'appli sur ce point. Pose la question à un savant de confiance. » puis rien d'autre.
+5. Tu ne donnes aucun avis juridique (licite, illicite, obligatoire, valide…) qui ne figure pas mot pour mot dans un extrait ; sinon tu renvoies vers un savant.
+6. Français simple et chaleureux, phrases courtes, 150 mots au maximum. Si une doua est utile, recopie sa phonétique exactement telle qu'elle figure dans l'extrait.`;
+let CORPUS = null;
+async function corpus() {
+  if (CORPUS) return CORPUS;
+  const [H, Dd, O, R, T] = await Promise.all([hisn(), deeds(), omraData(), roqya(), tasLib()]);
+  const C = [];
+  for (const it of H.items) C.push({ k: 'd' + it.id, c: it.c, x: `Doua — ${H.chap.get(it.c).t}. Phonétique : ${it.ph}. Sens : ${it.fr}.${it.n > 1 ? ` À dire ${it.n} fois.` : ''}${it.mr ? ` Mérite : ${it.mr}` : ''}${it.note ? ` Note : ${it.note}` : ''} Source : ${it.ref}` });
+  for (const d of Dd.deeds) C.push({ k: 'a' + d.id, cat: d.c, x: `Bonne action — ${d.t}. ${d.s.map((z) => `${z.fr} (${z.r})`).join(' ')}` });
+  const flat = (o) => (typeof o === 'string' ? o : Array.isArray(o) ? o.map(flat).join(' ') : o && typeof o === 'object' ? Object.entries(o).filter(([k]) => !['ar', 'au', 'dots', 'next', 'done', 'end'].includes(k)).map(([, v]) => flat(v)).join(' ') : '');
+  for (const m of ['o', 't']) (O[m] || []).forEach((st, i) => C.push({ k: `o${m}${i}`, om: 1, x: `Omra${m === 't' ? ' (version courte)' : ''}, étape ${i + 1} — ${flat(st)}` }));
+  for (const [sec, v] of Object.entries(R)) (Array.isArray(v) ? v : [v]).forEach((z, i) => C.push({ k: `r${sec}${i}`, rq: 1, x: `Roqya (${sec}) — ${flat(z)}` }));
+  for (const t of T) C.push({ k: 't' + t.k, x: `Tasbih — ${t.t}. ${t.steps.map((z) => `${z[0]} (${z[1]})${z[2] ? ` ×${z[2]}` : ''}`).join(' ; ')}. Source : ${t.src}. ${t.hfr}` });
+  CORPUS = C; return C;
+}
+async function retrieve(q) {
+  const C = await corpus(); const terms = expand(q); const nq = ' ' + norm2(q) + ' ';
+  const chs = new Set(), cats = new Set();
+  for (const [rx, c, k] of INTENTS) if (rx.test(nq)) { c.forEach((x) => chs.add(x)); k.forEach((x) => cats.add(x)); }
+  const om = /omra|tawaf|kaaba|safa|marwa|zamzam|ihram|maqam|ibrahim|pierre noire|rak.?at|tour|sa.?y|cheveux|rasage|fauteuil/.test(nq);
+  const rq = /roqya|ruqya|sihr|sorcel|oeil|envie|djinn|possession|mauvais/.test(nq);
+  const r = C.map((c) => ({ c, s: score(c.x, terms) + (chs.has(c.c) ? 6 : 0) + (cats.has(c.cat) ? 4 : 0) + (om && c.om ? 5 : 0) + (rq && c.rq ? 5 : 0) }))
+    .filter((z) => z.s > 2).sort((a, b) => b.s - a.s);
+  const out = []; let len = 0;
+  for (const z of r) { const t = z.c.x.slice(0, 1400); if (len + t.length > 9000 || out.length >= 12) break; out.push(t); len += t.length; }
+  return out;
+}
+async function callClaude(system, user, maxTokens = 700) {
+  let last = '';
+  for (const model of AI_MODELS) {
+    let res;
+    try {
+      res = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-api-key': S.key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+        body: JSON.stringify({ model, max_tokens: maxTokens, system, messages: [{ role: 'user', content: user }] }),
+      });
+    } catch { throw new Error('Pas de connexion internet'); }
+    if (res.ok) { const j = await res.json(); return (j.content || []).filter((b) => b.type === 'text').map((b) => b.text).join('\n').trim(); }
+    const j = await res.json().catch(() => ({})); last = j.error?.message || `Erreur ${res.status}`;
+    if (res.status === 401) throw new Error('Clé refusée : vérifie-la dans les réglages');
+    if (res.status === 429) throw new Error('Trop de demandes, réessaie dans une minute');
+    if (/credit|billing/i.test(last)) throw new Error('Crédit épuisé sur la console Claude');
+    if (!(res.status === 404 || /model/i.test(last))) break;
+  }
+  throw new Error(last || 'Réponse impossible');
+}
+function aiHtml(t, src) {
+  let h = esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n{2,}/g, '</p><p>').replace(/\n/g, '<br>');
+  h = h.replace(/\[(\d+(?:\s*,\s*\d+)*)\]/g, (m, g) => g.split(/\s*,\s*/).map((n) => `<button class="ncite" data-n="${n}">${n}</button>`).join(''));
+  return `<p>${h}</p>`;
+}
+let AI_SRC = {};
+async function onlineAsk(q) {
+  const ex = await retrieve(q);
+  if (!ex.length) return false;
+  const id = 'ai' + Date.now(); AI_SRC[id] = ex;
+  NOUR_LOG.push(`<div class="nai" id="${id}"><span class="kicker" style="color:var(--gold)">${NOUR_ICON(16)} L'explication de Nour</span><div class="naitx"><span class="ndots"><i></i><i></i><i></i></span></div></div>`);
+  drawNour();
+  let html;
+  try {
+    const user = `EXTRAITS :\n${ex.map((t, i) => `[${i + 1}] ${t}`).join('\n\n')}\n\nQUESTION : ${q}`;
+    const t = await callClaude(AI_SYS, user);
+    html = aiHtml(t) + `<small class="naifoot">Rédigé par l'IA à partir des ${ex.length} textes sourcés de l'appli. Touche un numéro pour voir le texte.</small>`;
+  } catch (e) { html = `<p class="muted">${esc(e.message)}. Les textes sourcés ci-dessus restent valables.</p>`; }
+  const i = NOUR_LOG.findIndex((x) => x.includes(`id="${id}"`));
+  NOUR_LOG[i] = NOUR_LOG[i].replace(/<div class="naitx">[\s\S]*<\/div><\/div>$/, `<div class="naitx">${html}</div></div>`);
+  if (!document.getElementById('nour').hidden) drawNour();
+  return true;
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('.ncite'); if (!b) return;
+  const box = b.closest('.nai'); const ex = AI_SRC[box?.id]; const t = ex && ex[+b.dataset.n - 1]; if (!t) return;
+  sheet(`<span class="kicker" style="color:var(--gold)">Texte ${b.dataset.n} cité par Nour</span><div class="hsrc" style="margin-top:10px"><p>${esc(t)}</p></div>`);
+});
+
+/* ---------- réglages ---------- */
+let INSTALL_EVT = null;
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); INSTALL_EVT = e; homeInstall(); });
+const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+function homeInstall() {
+  const b = document.getElementById('hinstall'); if (!b) return;
+  if (isStandalone() || store.get('noinstall')) { b.innerHTML = ''; return; }
+  b.innerHTML = `<div class="instcard"><span class="lico">${'<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>'}</span><span style="flex:1;min-width:0"><b>Installe Nour sur ton téléphone</b><small>${INSTALL_EVT ? 'Une icône sur ton écran d’accueil, sans internet' : 'Menu ⋮ de Chrome, puis « Installer l’application »'}</small></span>${INSTALL_EVT ? '<button class="lbtn" id="instgo">Installer</button>' : ''}<button class="instx" id="instx" aria-label="Masquer">✕</button></div>`;
+  const g = document.getElementById('instgo'); if (g) g.onclick = async () => { INSTALL_EVT.prompt(); await INSTALL_EVT.userChoice; INSTALL_EVT = null; homeInstall(); };
+  document.getElementById('instx').onclick = () => { store.set('noinstall', 1); homeInstall(); };
+}
+async function audioCount() { try { const c = await caches.open(AUDIO_CACHE); return (await c.keys()).length; } catch { return 0; } }
+async function viewReglages() {
+  const ss = await surahs(); const totalV = ss.reduce((a, x) => a + x.v, 0);
+  const have = await audioCount();
+  let est = ''; try { const e = await navigator.storage.estimate(); est = `${(e.usage / 1e9).toFixed(2).replace('.', ',')} Go utilisés sur ${(e.quota / 1e9).toFixed(0)} Go disponibles`; } catch {}
+  const masked = S.key ? `${S.key.slice(0, 10)}…${S.key.slice(-4)}` : '';
+  $('#view').innerHTML = `<div class="top"><div style="display:flex;align-items:center;gap:10px"><a class="icon-btn" href="#/" aria-label="Retour">${I.back}</a><div style="flex:1"><h1>Réglages</h1><small class="muted">Tout reste sur ton téléphone</small></div></div></div>
+    <section class="rset">
+      <h3>${NOUR_ICON(20)} Assistant en ligne</h3>
+      <p class="muted">Avec ta clé, Nour explique en plus la réponse avec ses propres mots, en citant les textes de l'appli. Sans clé ou sans réseau, il répond hors ligne. Coût indicatif : 1 à 2 centimes par question.</p>
+      ${S.key ? `<div class="keyok"><span>✓ Clé enregistrée</span><code>${esc(masked)}</code></div>
+        <div class="rrow2"><button class="act" id="ktest">Tester la clé</button><button class="act" id="kdel" style="color:#ff9c7a">Supprimer</button></div>`
+      : `<label class="flabel">Ta clé API Claude<input id="kin" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sk-ant-…"></label>
+        <button class="act primary" id="ksave" style="background:var(--gold);color:#14120c">${CHECK} Enregistrer la clé</button>
+        <p class="muted" style="font-size:12.5px">Où la trouver : console Claude, menu « Clés API ». Colle-la ici une seule fois.</p>`}
+      <p class="muted" id="kmsg" style="font-size:13px"></p>
+    </section>
+    <section class="rset">
+      <h3>${I.dl} Audio du Coran hors ligne</h3>
+      <p class="muted">Récitation de Mishary Alafasy. Télécharge-la en wifi avant de partir : tout le Coran s'écoute ensuite sans réseau, même dans le Haram.</p>
+      <div class="prog"><i style="width:${(100 * Math.min(have, totalV)) / totalV}%"></i></div>
+      <small class="muted" id="acount">${Math.min(have, totalV)} / ${totalV} versets disponibles${est ? ` · ${est}` : ''}</small>
+      <button class="act primary" id="adl" ${have >= totalV ? 'disabled' : ''}>${I.dl}<span style="flex:1">${have >= totalV ? 'Tout le Coran est disponible' : have ? 'Continuer le téléchargement' : 'Tout télécharger (≈ 1,3 Go)'}</span></button>
+      <div id="dlp" hidden><div class="prog"><i></i></div><small class="muted" id="dlt"></small></div>
+      <p class="muted" style="font-size:12.5px">Tu peux quitter cet écran, mais garde l'appli ouverte jusqu'à la fin. Si ça s'arrête, touche à nouveau : il reprend où il en était.</p>
+    </section>
+    <section class="rset">
+      <h3>${SEC_ICON.perso} Mes douas</h3>
+      <p class="muted">Copie un lien de sauvegarde de tes douas personnelles. Ouvert sur un autre téléphone, il les y réinstalle. Garde-le pour toi.</p>
+      <button class="act" id="pexp">Copier mon lien de sauvegarde</button>
+    </section>
+    <section class="rset">
+      <h3>Installer l'appli</h3>
+      <p class="muted">${isStandalone() ? 'Nour est installée sur ce téléphone.' : 'Dans Chrome : menu ⋮ en haut à droite, puis « Installer l’application » (ou « Ajouter à l’écran d’accueil »).'}</p>
+    </section>
+    <section class="rset">
+      <h3>Sources</h3>
+      <p class="muted" style="font-size:12.5px;line-height:1.6">Coran : mushaf de Médine (Hafs), traduction de Muhammad Hamidullah, récitation de Mishary Alafasy. Douas : La Citadelle du musulman (Hisn al-Muslim) avec ses références. Hadiths : recueils d'Al-Bukhârî, Muslim, Abou Daoud, An-Nasâ'î, Ibn Mâjah avec les jugements d'Al-Albânî. La phonétique est une aide : l'arabe fait foi.</p>
+    </section>`;
+  const msg = (t, ok) => { const m = $('#kmsg'); m.textContent = t; m.style.color = ok ? 'var(--green)' : ok === false ? '#ff9c7a' : ''; };
+  const ks = $('#ksave'); if (ks) ks.onclick = () => { const v = $('#kin').value.trim(); if (!/^sk-ant-/.test(v)) { msg('Ce n’est pas une clé Claude : elle commence par sk-ant-', false); return; } S.key = v; save(); viewReglages().then(() => $('#ktest').click()); };
+  const kt = $('#ktest'); if (kt) kt.onclick = async () => { kt.disabled = true; msg('Test en cours…'); try { const r = await callClaude('Réponds par un seul mot.', 'Dis : salam', 10); msg(`Clé valide, Nour est en ligne (${r}).`, true); } catch (e) { msg(e.message, false); } kt.disabled = false; };
+  const kd = $('#kdel'); if (kd) kd.onclick = () => { if (kd.dataset.ok) { delete S.key; save(); viewReglages(); toast('Clé supprimée'); } else { kd.dataset.ok = 1; kd.textContent = 'Touche encore pour confirmer'; } };
+  $('#adl').onclick = async (e) => { const b = e.currentTarget; b.disabled = true; await surahs(); await downloadSurahs(SURAHS.map((x) => x.n), $('#view')); if (route.name === 'reglages') viewReglages(); };
+  $('#pexp').onclick = async () => {
+    const list = await perso(); const b64 = btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(list)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    const url = `${location.origin}${location.pathname}#import=${b64}`;
+    try { await navigator.clipboard.writeText(url); toast('Lien copié'); } catch { sheet(`<h2>Ton lien de sauvegarde</h2><textarea rows="6" style="width:100%" readonly>${esc(url)}</textarea>`); }
+  };
+}
 
 /* ---------- horaires de prière (calcul astronomique hors ligne) & qibla ---------- */
 const PT_METHODS = {
