@@ -1022,3 +1022,13 @@ body[data-r="tasbih"] #nourfab{display:none}
 .tasfoot{margin-bottom:calc(120px + var(--safe-b))}
 .treset{flex:none;display:flex;align-items:center;gap:7px;height:44px;padding:0 15px;border-radius:15px;border:1px solid rgba(43,182,115,.4);background:rgba(43,182,115,.12);color:#7fe0ad;font:800 14px system-ui;cursor:pointer}
 .treset:active{transform:scale(.95)}
+/* tab icons v2 */
+#tabs a svg{transition:transform .25s cubic-bezier(.2,1.4,.4,1)}
+#tabs a .tf{fill:currentColor;stroke:none;opacity:0;transition:opacity .25s}
+#tabs a .tb{stroke:currentColor;opacity:.55}
+#tabs a[aria-current=page] .tf{opacity:.22}
+#tabs a[aria-current=page] .tb{stroke:#fff3cf;opacity:1}
+#tabs a[aria-current=page] svg{transform:translateY(-1px) scale(1.08)}
+#tabs a[aria-current=page]::after{bottom:auto;top:3px;width:18px;height:3px}
+#tabs a:active svg{transform:scale(.88)}
+#tabs a[aria-current=page]::after{display:none}

@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '64';
+const APP_V = '65';
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 const save = () => store.set('settings', S);
 if (S.nom === undefined && (S.last || Object.keys(store.get('jours', {})).length || (S.perso && S.perso.length))) { S.nom = 'Hafid'; save(); }
@@ -405,11 +405,11 @@ async function viewTraduire() {
 /* ---------- router ---------- */
 let route = {};
 const TABS = [
-  ['#/', 'Accueil', '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M4 11l8-7 8 7v9H4z"/></svg>'],
-  ['#/coran', 'Coran', '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 6c-2-1.5-5-2-8-1.5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-13c-3-.5-6 0-8 1.5z"/><path d="M12 6v13.5"/></svg>'],
-  ['#/omra', 'Omra', '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="8" y="8" width="8" height="8"/><circle cx="12" cy="12" r="9"/></svg>'],
-  ['#/douas', 'Douas', '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 4h11v16H8a3 3 0 01-3-3V7a3 3 0 013-3z"/></svg>'],
-  ['#/routine', 'Routine', '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'],
+  ["#/", "Accueil", "<svg aria-hidden=\"true\" width=\"25\" height=\"25\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path class=\"tf\" d=\"M4.5 20V11.2L12 5l7.5 6.2V20z\"/><path d=\"M4.5 20V11.2L12 5l7.5 6.2V20H4.5z\"/><path d=\"M10 20v-3.6a2 2 0 0 1 4 0V20\"/><path d=\"M3 20h18\"/></svg>"],
+  ["#/coran", "Coran", "<svg aria-hidden=\"true\" width=\"25\" height=\"25\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path class=\"tf\" d=\"M3.5 5.8C6.3 5.3 9.2 5.8 12 7.6c2.8-1.8 5.7-2.3 8.5-1.8v8.6c-2.8-.5-5.7 0-8.5 1.8-2.8-1.8-5.7-2.3-8.5-1.8z\"/><path d=\"M3.5 5.8C6.3 5.3 9.2 5.8 12 7.6c2.8-1.8 5.7-2.3 8.5-1.8v8.6c-2.8-.5-5.7 0-8.5 1.8-2.8-1.8-5.7-2.3-8.5-1.8z\"/><path d=\"M12 7.6v8.6M7.5 20.5l9-4.3M16.5 20.5l-9-4.3\"/></svg>"],
+  ["#/omra", "Omra", "<svg aria-hidden=\"true\" width=\"25\" height=\"25\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path class=\"tf\" d=\"M4 8.3l8-3.6 8 3.6v8.9l-8 3.6-8-3.6z\"/><path d=\"M4 8.3l8-3.6 8 3.6v8.9l-8 3.6-8-3.6z\"/><path d=\"M4 8.3l8 3.6 8-3.6M12 11.9v8.9\"/><path class=\"tb\" d=\"M4 11.2l8 3.6 8-3.6\"/></svg>"],
+  ["#/douas", "Douas", "<svg aria-hidden=\"true\" width=\"25\" height=\"25\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path class=\"tf\" d=\"M11 20.5H8.3c-2.2 0-3.8-1.8-3.8-4V9.8a1.4 1.4 0 0 1 2.8 0V6.6a1.4 1.4 0 0 1 2.8 0v4.9L11 13zM13 20.5h2.7c2.2 0 3.8-1.8 3.8-4V9.8a1.4 1.4 0 0 0-2.8 0V6.6a1.4 1.4 0 0 0-2.8 0v4.9L13 13z\"/><path d=\"M11 20.5H8.3c-2.2 0-3.8-1.8-3.8-4V9.8a1.4 1.4 0 0 1 2.8 0v3M7.3 9.8V6.6a1.4 1.4 0 0 1 2.8 0v4.9L11 13v7.5\"/><path d=\"M13 20.5h2.7c2.2 0 3.8-1.8 3.8-4V9.8a1.4 1.4 0 0 0-2.8 0v3M16.7 9.8V6.6a1.4 1.4 0 0 0-2.8 0v4.9L13 13v7.5\"/></svg>"],
+  ["#/routine", "Routine", "<svg aria-hidden=\"true\" width=\"25\" height=\"25\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path class=\"tf\" d=\"M12 2.8l2.6 2.6h3.6v3.6l2.6 2.6-2.6 2.6v3.6h-3.6L12 21.2l-2.6-2.6H5.8v-3.6L3.2 12.4l2.6-2.6V5.4h3.6z\"/><path d=\"M12 2.8l2.6 2.6h3.6v3.6l2.6 2.6-2.6 2.6v3.6h-3.6L12 21.2l-2.6-2.6H5.8v-3.6L3.2 12.4l2.6-2.6V5.4h3.6z\"/><path d=\"M8.6 12.4l2.3 2.3 4.6-4.7\"/></svg>"],
 ];
 function renderTabs() {
   const cur = '#/' + (location.hash.split('/')[1] || '');
