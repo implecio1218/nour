@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '39';
+const APP_V = '40';
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 const save = () => store.set('settings', S);
 function applySize() {
@@ -736,11 +736,12 @@ function hadCard(d, i, rx) {
   return `<article class="hcard" data-b="${d.b}" data-i="${i}"><div class="htop"><span class="kicker">${esc(HSHORT[d.b])} · ${n ? 'n° ' + hNum(n) : 'Introduction'}</span>${grade ? `<span class="hgrade ${hGradeCls(grade)}">${esc(grade)}</span>` : ''}</div>
     <small class="hsec">${esc(d.s[sec] || '')}</small>
     ${fr ? `<p class="hfr">${mark(fr, true)}</p>${rx && fr.length > 700 ? '<button class="hall" data-h="all">Lire le hadith en entier</button>' : ''}<details class="har"><summary>Texte arabe</summary><p lang="ar">${mark(ar)}</p></details>` : `<p class="hfr" lang="ar" dir="rtl" style="font-family:Quran,serif;font-size:21px;line-height:1.9">${mark(ar)}</p><small class="muted">Pas de traduction française disponible pour ce recueil.</small>`}
-    <div class="dfoot"><span class="dref">${esc(HSHORT[d.b])} n° ${hNum(n)}</span><button class="dfav" data-h="copy" aria-label="Copier">⧉</button><button class="dfav ${fav ? 'on' : ''}" data-h="fav" aria-label="Favori">${fav ? STAR : STARO}</button></div></article>`;
+    <div class="dfoot"><span class="dref">${esc(HSHORT[d.b])} n° ${hNum(n)}</span><button class="hexp" data-h="exp" aria-label="Expliquer avec Nour">${NOUR_ICON(16)}Expliquer</button><button class="dfav" data-h="copy" aria-label="Copier">⧉</button><button class="dfav ${fav ? 'on' : ''}" data-h="fav" aria-label="Favori">${fav ? STAR : STARO}</button></div></article>`;
 }
 function hadBind(root) {
   root.onclick = async (e) => {
     const b = e.target.closest('[data-h]'); if (!b) return; const card = b.closest('.hcard'); const d = await hadBook(card.dataset.b); const x = d.h[+card.dataset.i];
+    if (b.dataset.h === 'exp') { nourHadith(d.b, x[0]); return; }
     if (b.dataset.h === 'all') { card.querySelector('.hfr').innerHTML = esc(x[3]); b.remove(); return; }
     if (b.dataset.h === 'copy') { try { await navigator.clipboard.writeText(`${x[3] || x[2]}\n(${HSHORT[d.b]} n° ${hNum(x[0])})`); toast('Hadith copié'); } catch { toast('Copie impossible'); } }
     if (b.dataset.h === 'fav') { const k = `${d.b}:${x[0]}`; S.hfav = S.hfav || []; const on = S.hfav.includes(k); S.hfav = on ? S.hfav.filter((z) => z !== k) : [...S.hfav, k]; save(); b.classList.toggle('on', !on); b.innerHTML = on ? STARO : STAR; toast(on ? 'Retiré des favoris' : 'Ajouté aux favoris'); }
@@ -1492,7 +1493,7 @@ async function homeExtras() {
 /* ---------- assistant Nour (hors ligne : recherche dans les textes sourcés) ---------- */
 const NOUR_ICON = (sz = 26) => `<svg aria-hidden="true" width="${sz}" height="${sz}" viewBox="0 0 32 32"><defs><linearGradient id="ng${sz}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6dc95"/><stop offset="1" stop-color="#e3b4ff"/></linearGradient></defs><path d="M21.5 5.5A11 11 0 1026.5 21 9 9 0 0121.5 5.5z" fill="none" stroke="url(#ng${sz})" stroke-width="2.4" stroke-linecap="round"/><path d="M17 9.5l1.5 3.8 3.8 1.5-3.8 1.5L17 20.1l-1.5-3.8-3.8-1.5 3.8-1.5z" fill="url(#ng${sz})"/></svg>`;
 const SYN = { peur: ['crainte', 'frayeur', 'angoisse', 'effroi'], angoisse: ['souci', 'tristesse', 'détresse', 'peur'], triste: ['tristesse', 'souci', 'chagrin'], dette: ['dettes', 'dette'], argent: ['subsistance', 'richesse', 'dette', 'pauvreté'], travail: ['subsistance', 'entreprise'], malade: ['maladie', 'guérison', 'malade', 'douleur'], douleur: ['douleur', 'mal', 'guérison'], tete: ['douleur', 'guérison'], enfant: ['enfants', 'descendance', 'enfant'], femme: ['épouse', 'conjugaux', 'mariage'], mariage: ['marié', 'épouse', 'mariage'], parents: ['parents', 'père', 'mère'], dormir: ['dormir', 'sommeil', 'coucher', 'nuit'], sommeil: ['dormir', 'nuit'], voyage: ['voyage', 'voyageur', 'route'], colere: ['colère'], oeil: ['œil', 'yeux', 'envie'], sihr: ['sorcellerie', 'magie', 'sihr'], pardon: ['pardon', 'repentir', 'péchés'], decision: ['istikhâra', 'consultation', 'décision'], pluie: ['pluie', 'vent', 'tonnerre'], mort: ['défunt', 'mort', 'funéraire', 'tombe'], manger: ['repas', 'manger', 'nourriture'], mosquee: ['mosquée'], vendredi: ['vendredi'], jeune: ['jeûne', 'jeûner'], omra: ['omra', 'pèlerinage', 'tawaf', 'safa'], dajjal: ['dajjal', 'antéchrist', 'épreuves'], protection: ['protection', 'protège', 'mal'], examen: ['science', 'savoir', 'connaissance', 'facilite'], etud: ['science', 'savoir', 'connaissance'], reuss: ['facilite', 'aisé', 'succès'], lever: ['réveil', 'réveille', 'sommeil'], fajr: ['aube', 'réveil', 'fajr'], reveil: ['réveil', 'réveille'], kaaba: ['kaaba', 'tawaf'], zamzam: ['zamzam', 'boire', 'eau'], mosquee: ['mosquée'], maison: ['maison', 'demeure'], toilette: ['toilettes', 'lieux d’aisances'], ablution: ['ablutions', 'woudou'] };
-const STOP = new Set('je tu il on nous vous ils le la les un une des de du d l a au aux et ou pour par sur dans avec quoi que qui quelle quel quelles quels est ce cette ces mon ma mes ton ta tes son sa ses dire dis faire fais comment doua douaa duaa dou invocation dois peux veux il y en ne pas plus moi toi avant apres contre quand jour suis etre avoir fait'.split(' '));
+const STOP = new Set('prophete messager hadith hadiths sunna dit disait parle propos sujet explique je tu il on nous vous ils le la les un une des de du d l a au aux et ou pour par sur dans avec quoi que qui quelle quel quelles quels est ce cette ces mon ma mes ton ta tes son sa ses dire dis faire fais comment doua douaa duaa dou invocation dois peux veux il y en ne pas plus moi toi avant apres contre quand jour suis etre avoir fait'.split(' '));
 const words = (t) => norm2(t).split(/[^a-z0-9]+/).filter((w) => w.length > 2 && !STOP.has(w));
 const norm2 = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/œ/g, 'oe');
 function expand(q) {
@@ -1559,7 +1560,7 @@ function drawNour() {
       <span class="nlogo">${NOUR_ICON(26)}</span><div style="flex:1"><b>Nour</b><small>${S.key ? (navigator.onLine ? '● En ligne · explique avec les textes sourcés de l\'appli' : '● Hors ligne · textes sourcés de l\'appli') : '● Hors ligne · répond avec les textes sourcés de l\'appli'}</small></div>
       <button class="icon-btn" id="nclose" aria-label="Fermer l'assistant">${I.close}</button></div>
     <div class="nbody showall" id="nbody">${NOUR_LOG.length ? NOUR_LOG.join('') : `<div class="nwelcome">${NOUR_ICON(54)}<h2>Que cherches-tu ?</h2><p>Décris ta situation, je te montre les douas et les actes de la Sunna qui s'y rapportent, avec leurs sources.</p>
-      <div class="nsug">${['J’ai peur pour mes enfants', 'Doua pour une dette', 'J’ai mal à la tête', 'Avant de prendre une décision', 'Contre le mauvais œil', 'Que faire le vendredi ?'].map((x) => `<button>${x}</button>`).join('')}</div></div>`}</div>
+      <div class="nsug">${['J’ai peur pour mes enfants', 'Doua pour une dette', 'Hadiths sur la colère', 'Avant de prendre une décision', 'Contre le mauvais œil', 'Que faire le vendredi ?'].map((x) => `<button>${x}</button>`).join('')}</div></div>`}</div>
     <form class="nbar" id="nform"><input id="nq" placeholder="Écris ou dicte ta question…" autocomplete="off" aria-label="Ta question">
       <button type="button" class="nmic" id="nmic" aria-label="Dicter">${'<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg>'}</button>
       <button class="nsend" aria-label="Envoyer"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>`;
@@ -1583,7 +1584,7 @@ function drawNour() {
     r.onerror = (e) => { done(); toast(e.error === 'not-allowed' || e.error === 'service-not-allowed' ? 'Autorise le micro pour Nour dans Chrome' : e.error === 'no-speech' ? 'Je n’ai rien entendu, réessaie' : e.error === 'network' ? 'La dictée a besoin d’internet' : 'Dictée indisponible ici'); };
     try { r.start(); } catch { done(); }
   };
-  bindCards(panel.querySelector('#nbody'));
+  bindCards(panel.querySelector('#nbody')); panel.querySelectorAll('.nhad').forEach((x) => hadBind(x));
   panel.querySelectorAll('[data-deed]').forEach((b) => (b.onclick = () => deedSheet(+b.dataset.deed)));
   const nb = panel.querySelector('#nbody'); const qs = nb.querySelectorAll('.nme'); const lastQ = qs[qs.length - 1]; if (lastQ) nb.scrollTop += lastQ.getBoundingClientRect().top - nb.getBoundingClientRect().top - 10; else nb.scrollTop = nb.scrollHeight;
 }
@@ -1600,21 +1601,74 @@ async function askNour() {
   if (guide) { r.guide = guide; }
   const nq2 = norm2(q); const note = NOTES.find(([a, b]) => a.test(nq2) && b.test(nq2));
   if (note) { r.guide = r.guide || ' '; if (note[4]) { r.duas = []; r.deeds = []; } }
+  const wantH = /hadith|hadis|proph[eè]te|messager|sunna/i.test(q) || !r.duas.length;
+  const hf = wantH ? await hadFind(q, /hadith|hadis/i.test(q) ? 4 : 2) : null;
+  r.had = hf && hf.hits.length ? hf : null;
+  if (r.had && /hadith|hadis/i.test(q) && !r.duas.length) { r.deeds = r.deeds.slice(0, 1); }
   const online = S.key && navigator.onLine;
-  if (!r.duas.length && !r.deeds.length && !r.guide && online) { drawNour(); if (!(await onlineAsk(q))) { NOUR_LOG.push(`<div class="nwarn">Je ne trouve pas de texte sourcé sur ce sujet dans l'appli. Pose la question à un savant de confiance.</div>`); drawNour(); } return; }
-  if (!r.duas.length && !r.deeds.length && !r.guide) NOUR_LOG.push(`<div class="nwarn">Je ne trouve pas de texte sourcé sur ce sujet dans l'appli. Essaie avec d'autres mots (peur, dette, voyage, malade…), ou tes propres mots dans « Mes douas ».</div>`);
+  if (!r.duas.length && !r.deeds.length && !r.guide && !r.had && /hadith|hadis/i.test(q) && !(await hadHave()).size) { NOUR_LOG.push(`<div class="nwarn">Pour chercher dans les recueils de hadiths, télécharge-les d’abord : Apprendre › Les recueils de hadiths.</div>`); drawNour(); return; }
+  if (!r.duas.length && !r.deeds.length && !r.guide && !r.had && online) { drawNour(); if (!(await onlineAsk(q))) { NOUR_LOG.push(`<div class="nwarn">Je ne trouve pas de texte sourcé sur ce sujet dans l'appli. Pose la question à un savant de confiance.</div>`); drawNour(); } return; }
+  if (!r.duas.length && !r.deeds.length && !r.guide && !r.had) NOUR_LOG.push(`<div class="nwarn">Je ne trouve pas de texte sourcé sur ce sujet dans l'appli. Essaie avec d'autres mots (peur, dette, voyage, malade…), ou tes propres mots dans « Mes douas ».</div>`);
   else NOUR_LOG.push(`<div class="nans">${note ? `<div class="nnote"><p>${esc(note[2])}</p><span>${esc(note[3])}</span></div>` : ''}${r.guide ? `<p class="nlead">Dans l’appli :</p>${r.guide}` : ''}${r.duas.length ? `<p class="nlead">Voici ce que la Sunna et le Coran donnent pour cela :</p>${r.duas.map((it) => duaCard(it, { kicker: HISN.chap.get(it.c).t, col: 'var(--purple)' })).join('')}` : ''}
       ${r.deeds.length ? `<p class="nlead">Des actes qui s'y rapportent :</p>${r.deeds.map((d) => `<button class="ndeed" data-deed="${d.id}"><span class="kicker" style="color:${CAT_COL[d.c]}">${esc(DEEDS.cat.get(d.c))}</span><b>${esc(d.t)}</b><small>${esc(d.s.map((x) => x.r.split(' · ')[0]).join(' · '))}</small></button>`).join('')}` : ''}</div>`);
+  if (r.had) { const hh = `<p class="nlead">Dans les recueils de hadiths :</p><div class="nhad">${r.had.hits.map(({ d, i }) => hadCard(d, i, r.had.rx)).join('')}</div>${r.had.total > r.had.hits.length ? `<a class="nguide" href="#/hadiths?q=${encodeURIComponent(r.had.ws.join(' '))}"><b>Voir les ${r.had.total} hadiths trouvés</b><small class="muted">Recherche : ${esc(r.had.ws.join(' '))}</small></a>` : ''}`;
+    const last = NOUR_LOG.length - 1; if (NOUR_LOG[last].startsWith('<div class="nans">')) NOUR_LOG[last] = NOUR_LOG[last].replace(/<\/div>$/, hh + '</div>'); else NOUR_LOG.push(`<div class="nans">${hh}</div>`); }
   drawNour(); applyShow();
-  if (online) onlineAsk(q);
+  if (online) onlineAsk(q, r.had && (await hadFind(q, 8)));
 }
 
+
+/* ---------- Nour et les recueils de hadiths ---------- */
+const HQSTOP = new Set('hadith hadiths hadis prophete prophète messager allah dit dire disait parle parler propos sujet concernant quoi quel quels quelle quelles que qui est sont dans sur pour les des une un donne donner montre montrer cherche trouve explique expliquer explication sens veut signifie islam religion sunna sunnah authentique'.split(' '));
+async function hadFind(q, limit = 4) {
+  const have = await hadHave(); if (!have.size) return null;
+  const ws = words(q).filter((w) => !HQSTOP.has(w)).map((w) => (w.length > 5 ? w.replace(/(es|s|x)$/, '').slice(0, -1) : w.replace(/s$/, ''))).filter((w) => w.length > 2).slice(0, 6);
+  if (!ws.length) return { hits: [], ws };
+  const AC = { a: '[aàâä]', e: '[eéèêë]', i: '[iîï]', o: '[oôö]', u: '[uùûü]', c: '[cç]' };
+  const rx = ws.map((w) => new RegExp(`(?<![\\p{L}])${w.split('').map((c) => AC[c] || c).join('')}`, 'iu'));
+  const need = ws.length >= 3 ? ws.length - 1 : ws.length; const hits = [];
+  const rxg = rx.map((r) => new RegExp(r.source, 'giu'));
+  for (const [bi, b] of HORDER.entries()) {
+    if (!have.has(b)) continue; const d = await hadBook(b); if (!d) continue;
+    for (let i = 0; i < d.h.length; i++) {
+      const x = d.h[i]; const t = x[3] || ''; if (!t) continue; let m = 0; for (const r of rx) if (r.test(t)) m++;
+      if (m >= need) { const g = x[4] || 'Authentique'; if (/faible|invent/i.test(g)) continue; let occ = 0; for (const r of rxg) { r.lastIndex = 0; occ += Math.min(4, (t.match(r) || []).length); } hits.push({ d, i, s: m * 10 + Math.min(occ, 3) * 2 + (700 * occ) / t.length - bi * 1.5 - Math.min(t.length, 3000) / 200 }); }
+    }
+  }
+  hits.sort((x, y) => y.s - x.s);
+  return { hits: hits.slice(0, limit), total: hits.length, ws, rx: ws.map((w) => new RegExp(`(?<![\\p{L}])${w.split('').map((c) => AC[c] || c).join('')}[\\p{L}]*`, 'giu')) };
+}
+const hadRefTxt = (d, i) => `${HSHORT[d.b]} n° ${hNum(d.h[i][0])}`;
+const hadExcerpt = (d, i) => { const x = d.h[i]; const g = x[4] || (['bukhari', 'muslim'].includes(d.b) ? 'Authentique' : ''); return `Hadith — ${hadRefTxt(d, i)}${g ? ` (${g})` : ''}, livre « ${d.s[x[1]]} » : ${(x[3] || x[2]).slice(0, 1500)}`; };
+const AI_SYS_H = `Tu es Nour, l'assistant d'une application musulmane sunnite francophone. On te demande d'expliquer un hadith dont le texte t'est fourni avec sa référence et son degré d'authenticité.
+Règles absolues :
+1. Tu pars du texte fourni. Tu expliques son sens apparent, le contexte s'il figure dans le texte, et les enseignements qui en découlent directement.
+2. Tu peux mentionner l'explication d'un grand commentateur reconnu (Ibn Hajar dans Fath al-Bârî, An-Nawawî dans son commentaire de Muslim, Ibn Rajab, Ibn ‘Uthaymîn) UNIQUEMENT si tu es certain qu'elle vient de lui ; dans le moindre doute, tu ne cites aucun savant et tu présentes seulement le sens apparent du texte.
+3. Tu n'inventes jamais un hadith, un verset, une référence, une récompense ou un avis. Tu ne cites aucun autre hadith que celui fourni, sauf s'il est dans les extraits.
+4. Si le hadith est jugé faible, tu le dis clairement au début et tu n'en tires pas de règle.
+5. Aucun avis juridique personnel (licite, illicite, obligatoire…) : pour un cas concret, tu renvoies vers un savant de confiance.
+6. Français simple et chaleureux. Plan court : « Le sens », « Les leçons » (2 à 4 points), « À retenir » (une phrase). 220 mots au maximum.`;
+async function nourHadith(b, n) {
+  const d = await hadBook(b); if (!d) return; const i = d.h.findIndex((x) => String(x[0]) === String(n)); if (i < 0) return;
+  closeSheet(); openNour();
+  NOUR_LOG.push(`<div class="nme">Explique-moi ce hadith : ${esc(hadRefTxt(d, i))}</div>`);
+  NOUR_LOG.push(`<div class="nans"><div class="nhad">${hadCard(d, i)}</div></div>`);
+  if (!(S.key && navigator.onLine)) { NOUR_LOG.push(`<div class="nwarn">Pour l’explication, Nour a besoin de ta clé (Réglages) et d’internet. Le texte du hadith reste affiché ci-dessus.</div>`); drawNour(); return; }
+  const id = 'ai' + Date.now(); AI_SRC[id] = [hadExcerpt(d, i)];
+  NOUR_LOG.push(`<div class="nai" id="${id}"><span class="kicker" style="color:var(--gold)">${NOUR_ICON(16)} L'explication de Nour</span><div class="naitx"><span class="ndots"><i></i><i></i><i></i></span></div></div>`);
+  drawNour();
+  let html;
+  try { const x = d.h[i]; const t = await callClaude(AI_SYS_H, `HADITH : ${hadExcerpt(d, i)}\n\nTEXTE ARABE : ${x[2].slice(0, 2500)}\n\nExplique ce hadith.`, 900); html = aiHtml(t) + `<small class="naifoot">Explication rédigée par l'IA à partir du texte de ce hadith. Pour approfondir, réfère-toi aux commentaires des savants.</small>`; }
+  catch (e) { html = `<p class="muted">${esc(e.message)}.</p>`; }
+  const k = NOUR_LOG.findIndex((x) => x.includes(`id="${id}"`)); NOUR_LOG[k] = NOUR_LOG[k].replace(/<div class="naitx">[\s\S]*<\/div><\/div>$/, `<div class="naitx">${html}</div></div>`);
+  if (!document.getElementById('nour').hidden) drawNour();
+}
 
 /* ---------- assistant Nour en ligne (Claude, clé API stockée sur le téléphone) ---------- */
 const AI_MODELS = ['claude-sonnet-5-5', 'claude-sonnet-4-5'];
 const AI_SYS = `Tu es Nour, l'assistant d'une application musulmane sunnite francophone. Tu réponds à un pèlerin pendant sa omra.
 Règles absolues :
-1. Tu réponds UNIQUEMENT à partir des EXTRAITS fournis (textes de l'application : Coran, hadiths authentiques avec leurs références, étapes de la omra, roqya légiférée). Tu n'ajoutes aucune information extérieure.
+1. Tu réponds UNIQUEMENT à partir des EXTRAITS fournis (textes de l'application : Coran, hadiths avec leurs références et leur degré d'authenticité, étapes de la omra, roqya légiférée). Un hadith jugé faible ne sert jamais de preuve. Tu n'ajoutes aucune information extérieure.
 2. Tu n'inventes jamais un verset, un hadith, une référence, un nombre de répétitions ou une récompense. Tu ne reformules pas un hadith en lui ajoutant un sens.
 3. Après chaque affirmation, tu cites l'extrait entre crochets, par exemple [3].
 4. Si les extraits ne permettent pas de répondre, tu écris exactement : « Je n'ai pas de texte sourcé dans l'appli sur ce point. Pose la question à un savant de confiance. » puis rien d'autre.
@@ -1672,8 +1726,9 @@ function aiHtml(t, src) {
   return `<p>${h}</p>`;
 }
 let AI_SRC = {};
-async function onlineAsk(q) {
-  const ex = await retrieve(q);
+async function onlineAsk(q, had) {
+  let ex = await retrieve(q);
+  if (had && had.hits.length) ex = [...had.hits.slice(0, 4).map(({ d, i }) => hadExcerpt(d, i)), ...ex].slice(0, 12);
   if (!ex.length) return false;
   const id = 'ai' + Date.now(); AI_SRC[id] = ex;
   NOUR_LOG.push(`<div class="nai" id="${id}"><span class="kicker" style="color:var(--gold)">${NOUR_ICON(16)} L'explication de Nour</span><div class="naitx"><span class="ndots"><i></i><i></i><i></i></span></div></div>`);
