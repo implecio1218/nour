@@ -40,7 +40,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '30';
+const APP_V = '31';
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 const save = () => store.set('settings', S);
 function applySize() {
@@ -1686,7 +1686,7 @@ async function viewOmraRun(m) {
           <div class="oph">${esc(fm.ph)}</div><div class="ofr">${esc(fm.fr)}</div>
           ${fm.n ? `<p class="dnote" style="margin-top:4px">${esc(fm.n)}</p>` : ''}<span class="dref">${esc(fm.src || '')}</span></div>` : ''}
         ${st.sub ? `<div class="ofm sub"><span class="kicker" style="color:var(--mute)">Puis</span><div class="oph" style="font-size:19px">${esc(st.sub.ph)}</div><span class="dref">${esc(st.sub.src || '')}</span></div>` : ''}
-        ${st.lib ? `<a class="olib" href="#/continu?b=${encodeURIComponent(location.hash)}">Mes douas en continu, sans changer de page</a>` : ''}
+        ${st.lib ? `<a class="olib2" href="#/continu?b=${encodeURIComponent(location.hash)}"><span class="olico">${I.play}</span><span style="flex:1;min-width:0"><b>Mes douas en continu</b><small>Tes douas, les douas du Coran et de la Sunna, l’une après l’autre</small></span><span class="olgo">${I.back.replace('M15 5l-7 7 7 7', 'M9 5l7 7-7 7')}</span></a>` : ''}
       </div>
       <div class="odock"><button class="oback" id="oback" aria-label="Étape précédente" ${i ? '' : 'disabled'}>${I.back}</button>
         <button class="onext" id="onext" style="--c:${col}">${esc(st.end ? 'Terminer' : st.next || 'Étape suivante')}<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></button></div>`;
