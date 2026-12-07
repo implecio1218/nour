@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '50';
+const APP_V = '51';
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 const save = () => store.set('settings', S);
 if (S.nom === undefined && (S.last || Object.keys(store.get('jours', {})).length || (S.perso && S.perso.length))) { S.nom = 'Hafid'; save(); }
@@ -233,6 +233,7 @@ async function go() {
   document.body.classList.remove('reading'); if (route.name === 'continu') keepAwake(false);
   D.stop(); if (P.queue) { P.el.pause(); P.queue = null; }
   if (CAR.on && !h.startsWith('#/voiture')) { carStop(); keepAwake(false); }
+  if (!h.startsWith('#/reperes')) navStop();
   closeSheet(); if (typeof closeNour === 'function' && document.getElementById('nour')) closeNour();
   if (p[0] === 'coran' && p[1] === 'cherche') { route = { name: 'qsearch' }; await viewQSearch(q.get('q') || ''); }
   else if (p[0] === 'hifz') { route = { name: 'hifz' }; await viewHifz(+q.get('s') || 1, +q.get('a') || 1); }
@@ -256,6 +257,7 @@ async function go() {
   else if (p[0] === 'noms') { route = { name: 'noms' }; await viewNoms(p[1] ? +p[1] : null); window.scrollTo(0, 0); }
   else if (p[0] === 'nawawi') { route = { name: 'nawawi' }; await viewNawawi(p[1] ? +p[1] : null); window.scrollTo(0, 0); }
   else if (p[0] === 'acte') { history.replaceState(null, '', '#/'); route = { name: 'home' }; await viewHome(); await deeds(); if (DEEDS.byId.get(+p[1])) deedSheet(+p[1]); }
+  else if (p[0] === 'reperes') { route = { name: 'reperes' }; await viewReperes(); window.scrollTo(0, 0); }
   else if (p[0] === 'reglages') { route = { name: 'reglages' }; await viewReglages(); if (q.get('r')) $('#remset')?.scrollIntoView({ block: 'center' }); if (q.get('n')) $('#nomin')?.focus(); }
   else if (p[0] === 'prieres') { route = { name: 'prieres' }; await viewPrieres(); }
   else if (p[0] === 'routine') { route = { name: 'routine' }; await viewRoutine(p, q); }
@@ -2228,38 +2230,130 @@ async function lostShrink(file) {
   const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k); c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
   return c.toDataURL('image/jpeg', 0.82);
 }
-function lostFlow() {
-  const goals = ['Aller au mataf (tawaf)', 'Aller au Mas’â (sa’i)', 'Retrouver ma porte de sortie', 'Trouver les toilettes et ablutions', 'Trouver de l’eau de Zamzam', 'Trouver un ascenseur'];
-  let goal = S.lostGoal || goals[0];
-  sheet(`<span class="kicker" style="color:var(--teal)">Je suis perdu</span><h2 style="margin-top:6px">Montre-moi où tu es</h2>
-    <p class="muted" style="line-height:1.5;margin:4px 0 10px">Prends en photo un panneau, un numéro de porte ou ce qui t’entoure. Nour lit les panneaux et t’indique quoi faire.</p>
-    <div class="lgoals">${goals.map((g) => `<button class="${g === goal ? 'on' : ''}">${esc(g)}</button>`).join('')}</div>
-    <label class="flabel" style="margin-top:12px">Mon point de repère (facultatif)<input id="lrep" class="nomin" style="font-size:15px" value="${esc(S.repere || '')}" placeholder="Ex. : porte 79 du roi Fahd, hôtel en face"></label>
-    <button class="act primary" id="lgo" style="margin-top:12px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span style="flex:1">Prendre la photo</span></button>
-    <input type="file" id="lfile" accept="image/*" capture="environment" hidden>
-    <div id="lres"></div>
-    <p class="muted" style="font-size:12px;line-height:1.5;margin-top:10px">Nécessite internet et ta clé Claude. La photo est envoyée uniquement pour cette réponse et n’est pas gardée. En cas de doute, demande toujours à un agent de la mosquée.</p>`, (p) => {
-    p.querySelectorAll('.lgoals button').forEach((b) => (b.onclick = () => { p.querySelectorAll('.lgoals button').forEach((x) => x.classList.remove('on')); b.classList.add('on'); goal = b.textContent; S.lostGoal = goal; save(); }));
-    p.querySelector('#lrep').onchange = (e) => { S.repere = e.target.value.trim(); save(); };
-    p.querySelector('#lgo').onclick = () => {
-      if (!S.key) { p.querySelector('#lres').innerHTML = `<div class="nwarn" style="margin-top:12px">Ajoute d’abord ta clé Claude dans les Réglages : c’est elle qui permet à Nour de lire la photo.</div>`; return; }
-      if (!navigator.onLine) { p.querySelector('#lres').innerHTML = `<div class="nwarn" style="margin-top:12px">Pas de connexion pour l’instant. Approche-toi d’une zone avec du réseau, ou demande à un agent de la mosquée.</div>`; return; }
-      p.querySelector('#lfile').click();
+
+/* ---------- Me repérer : lieux, boussole, itinéraire, partage, photo ---------- */
+const PL_IC = {
+  hotel: '<path d="M3 20V6l9-3 9 3v14"/><path d="M9 20v-5h6v5M8 9h2M14 9h2M8 12.5h2M14 12.5h2"/>',
+  porte: '<path d="M5 21V6a7 7 0 0 1 14 0v15"/><path d="M9 21v-8a3 3 0 0 1 6 0v8M3 21h18"/>',
+  rdv: '<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.6"/>',
+  resto: '<path d="M7 3v8a2 2 0 0 0 4 0V3M9 11v10M17 3c-2 2-3 4-3 7h3v11"/>',
+  autre: '<path d="M12 3l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.4 6.8 19.2l1-5.9L3.5 9.2l5.9-.8z"/>',
+  kaaba: '<path d="M4 8l8-4 8 4v10l-8 4-8-4z"/><path d="M4 11l8 4 8-4M12 15v7"/>',
+};
+const PL_TYPES = [['hotel', 'Mon hôtel'], ['porte', 'Ma porte de sortie'], ['rdv', 'Point de rendez-vous'], ['resto', 'Restaurant'], ['autre', 'Autre lieu']];
+const PL_FIXED = [{ id: 'kaaba', n: 'La Kaaba', ic: 'kaaba', lat: 21.422487, lng: 39.826206, fixed: 1 }, { id: 'nabawi', n: 'Mosquée du Prophète ﷺ', ic: 'porte', lat: 24.46723, lng: 39.61113, fixed: 1 }];
+const plIcon = (k, sz = 22) => `<svg aria-hidden="true" width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${PL_IC[k] || PL_IC.autre}</svg>`;
+function geoDist(a, b) { const R = 6371000, dLa = rad(b.lat - a.lat), dLo = rad(b.lng - a.lng); const x = Math.sin(dLa / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); }
+function geoBear(a, b) { const la1 = rad(a.lat), la2 = rad(b.lat), dl = rad(b.lng - a.lng); return fixA(deg(Math.atan2(Math.sin(dl) * Math.cos(la2), Math.cos(la1) * Math.sin(la2) - Math.sin(la1) * Math.cos(la2) * Math.cos(dl)))); }
+const fmtDist = (m) => (m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(m < 10000 ? 1 : 0).replace('.', ',')} km`);
+const cardinal = (b) => ['le nord', 'le nord-est', 'l’est', 'le sud-est', 'le sud', 'le sud-ouest', 'l’ouest', 'le nord-ouest'][Math.round(b / 45) % 8];
+const mapsUrl = (p) => `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}&travelmode=walking`;
+const NAV = { pos: null, head: null, watch: null, ori: null };
+function navStop() { if (NAV.watch != null) navigator.geolocation.clearWatch(NAV.watch); NAV.watch = null; if (NAV.ori) window.removeEventListener(NAV.ori[0], NAV.ori[1]); NAV.ori = null; }
+function navStart(onUpd) {
+  navStop();
+  if (navigator.geolocation) NAV.watch = navigator.geolocation.watchPosition((p) => { NAV.pos = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy }; store.set('pos', { lat: NAV.pos.lat, lng: NAV.pos.lng, t: Date.now() }); onUpd(); }, () => onUpd(), { enableHighAccuracy: true, maximumAge: 3000, timeout: 20000 });
+  const h = (e) => { const v = e.webkitCompassHeading != null ? e.webkitCompassHeading : e.absolute || e.type === 'deviceorientationabsolute' ? 360 - e.alpha : null; if (v != null && !isNaN(v)) { NAV.head = v; onUpd(true); } };
+  const go3 = () => { const ev = 'ondeviceorientationabsolute' in window ? 'deviceorientationabsolute' : 'deviceorientation'; window.addEventListener(ev, h); NAV.ori = [ev, h]; };
+  if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) NAV.needPerm = () => DeviceOrientationEvent.requestPermission().then((r) => r === 'granted' && go3()).catch(() => {});
+  else go3();
+}
+async function viewReperes() {
+  const view = $('#view'); if (!S.places) S.places = [];
+  const LOST_GOALS = [['mataf', 'Le mataf', 'tawaf', PL_IC.kaaba], ['masa', 'Le Mas’â', 'sa’i', '<path d="M4 18c3-6 13-6 16 0M6 18v-3M18 18v-3M9 9h6"/>'], ['sortie', 'Ma sortie', 'porte', PL_IC.porte], ['wc', 'Ablutions', 'toilettes', '<path d="M12 3s5 6 5 10a5 5 0 0 1-10 0c0-4 5-10 5-10z"/>'], ['zamzam', 'Zamzam', 'eau', '<path d="M7 3h10l-1.5 17a2 2 0 0 1-2 2h-3a2 2 0 0 1-2-2z"/><path d="M7.5 8h9"/>'], ['lift', 'Ascenseur', 'fauteuil', '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 9l3-3 3 3M9 15l3 3 3-3"/>']];
+  let goal = S.lostGoal2 || 'mataf'; let ref = S.lostRef || '';
+  const all = () => [...S.places, ...PL_FIXED];
+  const draw = () => {
+    const P = all(); const hasPos = !!NAV.pos;
+    view.innerHTML = `<section class="rhero"><div class="pat"></div>
+      <svg class="rrose" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="54" fill="none" stroke="#3dd6c0" stroke-opacity=".35"/><circle cx="60" cy="60" r="40" fill="none" stroke="#3dd6c0" stroke-opacity=".18" stroke-dasharray="2 4"/><path d="M60 10l7 50-7 50-7-50z" fill="#3dd6c0" opacity=".85"/><path d="M10 60l50-6 50 6-50 6z" fill="#3dd6c0" opacity=".35"/><text x="60" y="8" text-anchor="middle" font-size="9" font-weight="800" fill="#3dd6c0">N</text></svg>
+      <a class="icon-btn glass" href="#/omra" aria-label="Retour">${I.back}</a>
+      <span class="kicker" style="color:var(--teal);margin-top:14px;display:block">Ne jamais te perdre</span><h1>Me repérer</h1>
+      <p>Tes lieux, la boussole vers chacun, l’itinéraire à pied, et Nour qui lit les panneaux en photo.</p>
+      <div class="rgps ${hasPos ? 'ok' : ''}"><i></i>${hasPos ? `Position trouvée · précision ± ${Math.round(NAV.pos.acc)} m` : 'Recherche de ta position…'}</div></section>
+
+    <section class="rsec"><div class="rsh"><h2>Je suis perdu</h2><small>Photo d’un panneau ou d’une porte</small></div>
+      <div class="lgrid">${LOST_GOALS.map(([k, t, s2, ic]) => `<button class="lg ${goal === k ? 'on' : ''}" data-g="${k}"><span class="lgi"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ic}</svg></span><b>${t}</b><small>${s2}</small></button>`).join('')}</div>
+      ${P.length ? `<div class="rrefs"><span>Mon repère :</span>${[['', 'Aucun'], ...S.places.map((p) => [p.id, p.n])].map(([id, n]) => `<button class="${ref === id ? 'on' : ''}" data-r="${id}">${esc(n)}</button>`).join('')}</div>` : ''}
+      <button class="rshot" id="lgo"><span class="rsi"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span><span style="flex:1;min-width:0"><b>Prendre la photo</b><small>Nour lit les panneaux et te dit quoi faire</small></span></button>
+      <input type="file" id="lfile" accept="image/*" capture="environment" hidden><div id="lres"></div></section>
+
+    <section class="rsec"><div class="rsh"><h2>Mes lieux</h2><small>${NAV.head != null ? 'Les flèches suivent ton téléphone' : 'Flèches orientées nord en haut'}</small></div>
+      ${NAV.needPerm && NAV.head == null ? '<button class="act" id="rcomp">Activer la boussole</button>' : ''}
+      <div class="plist">${P.map((p) => { const d = hasPos ? geoDist(NAV.pos, p) : null; const b = hasPos ? geoBear(NAV.pos, p) : 0; const rot = NAV.head != null ? b - NAV.head : b;
+        return `<div class="pl" data-id="${p.id}"><span class="pli">${plIcon(p.ic)}</span><span class="plm"><b>${esc(p.n)}</b><small>${d == null ? 'Position en attente' : d < 25 ? 'Tu y es' : `${fmtDist(d)} · vers ${cardinal(b)}${d < 6000 ? ` · ≈ ${Math.max(1, Math.round(d / 65))} min à pied` : ''}`}</small></span>
+          <span class="parr" style="--r:${rot}deg">${d != null && d >= 25 ? '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 4l9 26-9-6-9 6z" fill="currentColor"/></svg>' : '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="7" fill="currentColor"/></svg>'}</span>
+          <span class="plb"><a class="plgo" href="${mapsUrl(p)}" target="_blank" rel="noopener">Y aller</a>${p.fixed ? '' : `<button class="plx" data-x="${p.id}" aria-label="Modifier">⋯</button>`}</span></div>`; }).join('')}</div>
+      <button class="act primary" id="padd2">${plIcon('rdv')}<span style="flex:1">Enregistrer ma position ici</span></button>
+      <button class="act" id="pshare">${'<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>'}<span style="flex:1">Envoyer ma position à un proche</span></button>
+      <p class="muted" style="font-size:12.5px;line-height:1.5;margin:10px 2px 0">Dehors et sur le mataf à ciel ouvert, la position est précise. Sous les toits et dans les étages, le GPS peut se tromper de plusieurs dizaines de mètres : fie-toi alors aux panneaux et à la photo.</p></section>`;
+    bind();
+  };
+  const upd = (light) => {
+    if (route.name !== 'reperes') { navStop(); return; }
+    if (light) { view.querySelectorAll('.pl').forEach((el) => { const p = all().find((z) => z.id === el.dataset.id); if (!p || !NAV.pos) return; const b = geoBear(NAV.pos, p); el.querySelector('.parr').style.setProperty('--r', `${b - NAV.head}deg`); }); return; }
+    const y = window.scrollY; draw(); window.scrollTo(0, y);
+  };
+  const bind = () => {
+    view.querySelectorAll('[data-g]').forEach((b) => (b.onclick = () => { goal = b.dataset.g; S.lostGoal2 = goal; save(); view.querySelectorAll('[data-g]').forEach((x) => x.classList.toggle('on', x === b)); }));
+    view.querySelectorAll('[data-r]').forEach((b) => (b.onclick = () => { ref = b.dataset.r; S.lostRef = ref; save(); view.querySelectorAll('[data-r]').forEach((x) => x.classList.toggle('on', x === b)); }));
+    const rc = $('#rcomp'); if (rc) rc.onclick = () => NAV.needPerm && NAV.needPerm();
+    $('#lgo').onclick = () => {
+      const out = $('#lres');
+      if (!S.key) { out.innerHTML = `<div class="nwarn" style="margin-top:12px">Ajoute d’abord ta clé Claude dans les Réglages : c’est elle qui permet à Nour de lire la photo.</div>`; return; }
+      if (!navigator.onLine) { out.innerHTML = `<div class="nwarn" style="margin-top:12px">Pas de connexion pour l’instant. Les flèches de « Mes lieux » marchent sans internet, et un agent de la mosquée peut t’aider.</div>`; return; }
+      $('#lfile').click();
     };
-    p.querySelector('#lfile').onchange = async (e) => {
-      const f = e.target.files[0]; if (!f) return; const out = p.querySelector('#lres');
-      out.innerHTML = `<div class="lshot"><span class="ndots"><i></i><i></i><i></i></span> Nour regarde ta photo…</div>`;
+    $('#lfile').onchange = async (e) => {
+      const f = e.target.files[0]; if (!f) return; const out = $('#lres');
+      out.innerHTML = `<div class="lshot"><span class="ndots"><i></i><i></i><i></i></span> Nour regarde ta photo…</div>`; out.scrollIntoView({ block: 'nearest' });
       try {
-        const url = await lostShrink(f); const b64 = url.split(',')[1];
-        const txt = `Mon objectif : ${goal}.${S.repere ? ` Mon point de repère : ${S.repere}.` : ''} Où suis-je et que dois-je faire ?`;
-        const t = await callClaude(LOST_SYS, [{ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: b64 } }, { type: 'text', text: txt }], 600);
+        const url = await lostShrink(f); const g = LOST_GOALS.find((z) => z[0] === goal);
+        const rp = S.places.find((p) => p.id === ref);
+        let ctx = `Mon objectif : ${g[1]} (${g[2]}).`;
+        if (rp) ctx += ` Mon point de repère : « ${rp.n} »${NAV.pos ? `, à ${fmtDist(geoDist(NAV.pos, rp))} vers ${cardinal(geoBear(NAV.pos, rp))} d’après mon GPS (peu fiable sous les toits)` : ''}.`;
+        const t = await callClaude(LOST_LOST_SYS(), [{ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: url.split(',')[1] } }, { type: 'text', text: ctx + ' Où suis-je et que dois-je faire ?' }], 600);
         out.innerHTML = `<div class="lshot"><img src="${url}" alt="Ta photo"><div class="lans">${aiHtml(t)}</div></div><button class="act" id="lagain">Reprendre une photo</button>`;
-        out.querySelector('#lagain').onclick = () => p.querySelector('#lfile').click();
+        $('#lagain').onclick = () => $('#lfile').click();
       } catch (err) { out.innerHTML = `<div class="nwarn" style="margin-top:12px">${esc(err.message || 'Réponse impossible')}. Demande à un agent de la mosquée.</div>`; }
       e.target.value = '';
     };
-  });
+    $('#padd2').onclick = () => {
+      let ty = 'hotel';
+      sheet(`<span class="kicker" style="color:var(--teal)">Nouveau lieu</span><h2 style="margin-top:6px">Enregistrer ta position</h2>
+        <div class="ptypes">${PL_TYPES.map(([k, t]) => `<button data-t="${k}" class="${k === ty ? 'on' : ''}">${plIcon(k, 20)}<span>${t}</span></button>`).join('')}</div>
+        <label class="flabel" style="margin-top:12px">Nom<input id="pnm" class="nomin" value="Mon hôtel" maxlength="40"></label>
+        <p class="muted" id="pacc" style="font-size:13px;margin:10px 0 0">${NAV.pos ? `Précision actuelle : ± ${Math.round(NAV.pos.acc)} m${NAV.pos.acc > 40 ? ' · attends quelques secondes à découvert pour plus de précision' : ''}` : 'Recherche de ta position…'}</p>
+        <button class="act primary" id="psv">${CHECK}<span style="flex:1">Enregistrer ici</span></button>`, (p) => {
+        p.querySelectorAll('[data-t]').forEach((b) => (b.onclick = () => { ty = b.dataset.t; p.querySelectorAll('[data-t]').forEach((x) => x.classList.toggle('on', x === b)); const nm = p.querySelector('#pnm'); if (PL_TYPES.some(([, t]) => t === nm.value) || !nm.value) nm.value = PL_TYPES.find(([k]) => k === ty)[1]; }));
+        p.querySelector('#psv').onclick = () => {
+          if (!NAV.pos) { toast('Position pas encore trouvée, réessaie dans quelques secondes'); return; }
+          const pl = { id: 'p' + Date.now(), n: p.querySelector('#pnm').value.trim() || 'Mon lieu', ic: ty, lat: NAV.pos.lat, lng: NAV.pos.lng, acc: Math.round(NAV.pos.acc), t: Date.now() };
+          S.places = [pl, ...S.places]; if (!S.lostRef) { S.lostRef = pl.id; ref = pl.id; } save(); closeSheet(); toast(`« ${pl.n} » enregistré`); draw();
+        };
+      });
+    };
+    view.querySelectorAll('[data-x]').forEach((b) => (b.onclick = () => { const pl = S.places.find((z) => z.id === b.dataset.x); if (!pl) return;
+      sheet(`<h2>${esc(pl.n)}</h2><p class="muted" style="font-size:13px">Enregistré le ${new Date(pl.t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}${pl.acc ? ` · précision ± ${pl.acc} m` : ''}</p>
+        <label class="flabel">Renommer<input id="prn" class="nomin" value="${esc(pl.n)}" maxlength="40"></label>
+        <button class="act" id="pup">${plIcon('rdv')}<span style="flex:1">Remplacer par ma position actuelle</span></button>
+        <button class="act" id="pdel" style="color:#ff9c7a">Supprimer ce lieu</button>`, (p) => {
+        p.querySelector('#prn').onchange = (e) => { pl.n = e.target.value.trim() || pl.n; save(); draw(); };
+        p.querySelector('#pup').onclick = () => { if (!NAV.pos) { toast('Position pas encore trouvée'); return; } Object.assign(pl, { lat: NAV.pos.lat, lng: NAV.pos.lng, acc: Math.round(NAV.pos.acc), t: Date.now() }); save(); closeSheet(); toast('Position mise à jour'); draw(); };
+        p.querySelector('#pdel').onclick = (e) => { if (!e.currentTarget.dataset.ok) { e.currentTarget.dataset.ok = 1; e.currentTarget.textContent = 'Touche encore pour confirmer'; return; } S.places = S.places.filter((z) => z !== pl); if (S.lostRef === pl.id) { S.lostRef = ''; ref = ''; } save(); closeSheet(); draw(); };
+      }); }));
+    $('#pshare').onclick = async () => {
+      if (!NAV.pos) { toast('Position pas encore trouvée'); return; }
+      const url = `https://maps.google.com/?q=${NAV.pos.lat.toFixed(6)},${NAV.pos.lng.toFixed(6)}`; const text = `Je suis ici${S.nom ? ` (${S.nom})` : ''} :`;
+      try { if (navigator.share) await navigator.share({ title: 'Ma position', text, url }); else { await navigator.clipboard.writeText(`${text} ${url}`); toast('Lien de ta position copié'); } } catch {}
+    };
+  };
+  draw(); navStart(upd);
 }
+const LOST_LOST_SYS = () => LOST_SYS;
+
+function lostFlow() { closeSheet(); if (document.getElementById('nour') && !document.getElementById('nour').hidden) closeNour(); location.hash = '#/reperes'; }
+
 function omraFaq(D) {
   sheet(`<span class="kicker" style="color:var(--teal)">Guide · imprévus</span><h2 style="margin-top:6px">Une question sur place ?</h2>
     <button class="lostbtn" id="lostgo"><span class="lsi"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span><span style="flex:1;min-width:0"><b>Je suis perdu</b><small>Prends une photo, Nour lit les panneaux et te guide</small></span></button>
@@ -2340,6 +2434,7 @@ async function viewOmra() {
     <div class="list" style="margin-top:14px">
       <a class="cta" style="margin:0" href="#/omra/run?m=o"><span class="play">${I.play.replace('currentColor', '#e8c26a')}</span><span style="flex:1"><b style="display:block;font-size:17px;font-weight:800">${po ? 'Reprendre ma omra' : 'Commencer ma omra'}</b><span style="font-size:13px;font-weight:600">${po ? `${esc(D3.o[po].st)} · ${esc(D3.o[po].k)}` : 'Du départ à la coupe des cheveux'}</span></span></a>
       <a class="srow" href="#/omra/run?m=t"><span class="num" style="color:var(--gold);background:rgba(232,194,106,.14)"><span>7</span></span><span class="mid"><b>Tawaf hors omra</b><small>${pt ? `Reprendre : ${esc(D3.t[pt].k)}` : 'Tawaf surérogatoire, 7 tours puis 2 rak\'at'}</small></span></a>
+      <a class="srow" href="#/reperes"><span class="num"><span>${plIcon('rdv', 20)}</span></span><span class="mid"><b>Me repérer</b><small>Mes lieux, boussole, itinéraire, je suis perdu</small></span></a>
       <a class="srow" href="#/douas/perso"><span class="num" style="color:var(--gold);background:rgba(232,194,106,.14)"><span>${SEC_ICON.perso}</span></span><span class="mid"><b>Mes douas</b><small>À relire pendant le tawaf et le sa'i</small></span></a>
       <a class="srow" href="#/douas/c/1001"><span class="num"><span>${SEC_ICON.coran}</span></span><span class="mid"><b>Douas du Coran</b><small>58 douas, avec audio</small></span></a>
       ${po || pt ? '<button class="ghost" id="oreset">Recommencer depuis le début</button>' : ''}
