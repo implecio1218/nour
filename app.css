@@ -1110,3 +1110,7 @@ animation:hstw 5s ease-in-out infinite}
 .t3::after,.dayc::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(120% 80% at calc(50% + var(--tx) * 40%) calc(0% + var(--ty) * 30%),rgba(255,255,255,.09),transparent 60%)}
 .t3,.dayc{position:relative}
 @media (prefers-reduced-motion:reduce){.t3,.dayc{transform:none}.hero .pat,.hero .hstars,.hero .hmoon,.hero h1,.hero .askbar{translate:none}}
+.obtns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.autob{border:1px solid rgba(127,240,221,.4);cursor:pointer}
+.autob.on{background:#7ff0dd;color:#03211c;box-shadow:0 3px 0 #2a9c8a}
+.autob .adot{width:9px;height:9px;border-radius:50%;background:#03211c;animation:mpl 1.2s ease-in-out infinite}

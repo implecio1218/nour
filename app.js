@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '74';
+const APP_V = '75';
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 const save = () => store.set('settings', S);
 if (S.acc === undefined) { S.acc = S.nom === 'Hafid'; save(); }
@@ -218,6 +218,7 @@ const CK = [
     ['fauteuil', 'Fauteuil vérifié ou réservé sur place', 'Pneus, freins, repose-pieds'],
     ['medic', 'Médicaments et ordonnances', 'En double, dans le bagage à main'],
     ['coussin', 'Coussin et vêtements amples', 'Pour les longues prières assise'],
+    ['chariot', 'Voiturette électrique pour le tawaf et le sa’i', 'Réservable en ligne sur la plateforme officielle de la Présidence des deux Mosquées saintes, ou sur place'],
     ['ascens', 'Accès fauteuil repérés', 'Les agents indiquent les portes avec rampe et ascenseur'],
   ]],
   ['tel', 'Téléphone', '#3dd6c0', [
@@ -463,6 +464,7 @@ async function go() {
   if (CAR.on && !h.startsWith('#/voiture')) { carStop(); keepAwake(false); }
   if (!h.startsWith('#/reperes')) navStop();
   if (!h.startsWith('#/kaaba') && typeof kbStop === 'function') kbStop();
+  if (!h.startsWith('#/omra/run') && typeof autoStop === 'function') autoStop();
   closeSheet(); if (typeof closeNour === 'function' && document.getElementById('nour')) closeNour();
   if (p[0] === 'coran' && p[1] === 'cherche') { route = { name: 'qsearch' }; await viewQSearch(q.get('q') || ''); }
   else if (p[0] === 'hifz') { route = { name: 'hifz' }; await viewHifz(+q.get('s') || 1, +q.get('a') || 1); }
@@ -2819,7 +2821,7 @@ function startCompass(q) {
     window.addEventListener(ev, handler); compassOn = [ev, handler];
     hint.textContent = 'Si la flèche hésite, fais un 8 avec le téléphone pour calibrer.'; $('#qon').hidden = true;
   };
-  if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) DeviceOrientationEvent.requestPermission().then((r) => (r === 'granted' ? go2() : toast('Boussole refusée'))).catch(() => toast('Boussole indisponible'));
+  if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) DeviceOrientationEvent.requestPermission().then((r) => (r !== 'denied' ? go2() : toast('Boussole refusée'))).catch(() => toast('Boussole indisponible'));
   else go2();
 }
 async function homePrayer() {
@@ -2890,12 +2892,35 @@ const NAV = { pos: null, head: null, watch: null, ori: null };
   };
   const start = () => { if (on) return; on = true; window.addEventListener('deviceorientation', ori); };
   if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) {
-    const ask = () => { DeviceOrientationEvent.requestPermission().then((r) => r === 'granted' && start()).catch(() => {}); document.removeEventListener('click', ask, true); };
+    const ask = () => { DeviceOrientationEvent.requestPermission().then((r) => r !== 'denied' && start()).catch(() => {}); document.removeEventListener('click', ask, true); };
     document.addEventListener('click', ask, true);
   } else if (typeof DeviceOrientationEvent !== 'undefined') start();
   const PRESS = '.t3,.srow,.act,.tile,.sec,.ncard,.learnc,.cta,.daynext,.dchip,.kbtaps button,.kbbtn,.hgear,.btn3d';
   document.addEventListener('pointerdown', (e) => { if (e.target.closest && e.target.closest(PRESS)) { try { navigator.vibrate && navigator.vibrate(8); } catch {} } }, { passive: true });
 })();
+/* ---------- Compteur automatique tawaf / sa'i (boussole, sans GPS ni Bluetooth) ---------- */
+// Tawaf : la Kaaba à gauche, on tourne dans le sens inverse des aiguilles d'une montre ; un tour complet = le cap a tourné de 360°.
+// Sa'i : à Ṣafâ et à Marwa on fait demi-tour ; un trajet est fini quand le cap s'est inversé durablement.
+window.__AUTO = null;
+const AUTO = { on: false, ori: null, last: null, prog: 0, ref: null, buf: [], t0: 0, flip: 0, cb: null, ui: 0 };
+window.__AUTO = AUTO;
+const angD = (a, b) => ((b - a + 540) % 360) - 180;
+function autoStop() { if (AUTO.ori) window.removeEventListener(AUTO.ori[0], AUTO.ori[1]); AUTO.ori = null; AUTO.on = false; }
+function autoStart(cb) {
+  autoStop(); AUTO.cb = cb; AUTO.last = null; AUTO.buf = []; AUTO.ref = null; AUTO.t0 = Date.now(); AUTO.flip = 0;
+  const h = (e) => {
+    const v = e.webkitCompassHeading != null ? e.webkitCompassHeading : e.absolute || e.type === 'deviceorientationabsolute' ? 360 - e.alpha : null;
+    if (v == null || isNaN(v)) return;
+    if (AUTO.last == null) { AUTO.last = v; return; }
+    const d = angD(AUTO.last, v); if (Math.abs(d) > 70) { AUTO.last = v; return; } // saut parasite
+    AUTO.last = AUTO.last + d * 0.35; AUTO.last = (AUTO.last + 360) % 360;
+    AUTO.cb && AUTO.cb(AUTO.last, d * 0.35);
+  };
+  const go = () => { const ev = 'ondeviceorientationabsolute' in window ? 'deviceorientationabsolute' : 'deviceorientation'; window.addEventListener(ev, h); AUTO.ori = [ev, h]; AUTO.on = true; };
+  if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) return DeviceOrientationEvent.requestPermission().then((r) => { if (r !== 'denied') { go(); return true; } toast('Boussole refusée'); return false; }).catch(() => { toast('Boussole indisponible'); return false; });
+  go(); return Promise.resolve(true);
+}
+const buzz = (p) => { try { navigator.vibrate && navigator.vibrate(p); } catch {} };
 /* ---------- Me situer autour de la Kaaba ---------- */
 // Repères : angle = direction depuis le centre de la Kaaba (0 = nord, 90 = est). Coins orientés vers les 4 points cardinaux.
 const KB_MARKS = [
@@ -2984,7 +3009,7 @@ function kbStart() {
     if (Date.now() - last > 250) { last = Date.now(); kbDraw(); }
   };
   const go = () => { const ev = 'ondeviceorientationabsolute' in window ? 'deviceorientationabsolute' : 'deviceorientation'; window.addEventListener(ev, h); KB.ori = [ev, h]; toast('Boussole activée : tiens le téléphone à plat, devant toi'); };
-  if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) DeviceOrientationEvent.requestPermission().then((r) => (r === 'granted' ? go() : toast('Boussole refusée'))).catch(() => toast('Boussole indisponible'));
+  if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) DeviceOrientationEvent.requestPermission().then((r) => (r !== 'denied' ? go() : toast('Boussole refusée'))).catch(() => toast('Boussole indisponible'));
   else go();
   if (navigator.geolocation) KB.gps = navigator.geolocation.watchPosition((p) => {
     const pos = { lat: p.coords.latitude, lng: p.coords.longitude }; const K = { lat: 21.422487, lng: 39.826206 };
@@ -3015,7 +3040,7 @@ function navStart(onUpd) {
   if (navigator.geolocation) NAV.watch = navigator.geolocation.watchPosition((p) => { NAV.pos = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy }; store.set('pos', { lat: NAV.pos.lat, lng: NAV.pos.lng, t: Date.now() }); onUpd(); }, () => onUpd(), { enableHighAccuracy: true, maximumAge: 3000, timeout: 20000 });
   const h = (e) => { const v = e.webkitCompassHeading != null ? e.webkitCompassHeading : e.absolute || e.type === 'deviceorientationabsolute' ? 360 - e.alpha : null; if (v != null && !isNaN(v)) { NAV.head = v; onUpd(true); } };
   const go3 = () => { const ev = 'ondeviceorientationabsolute' in window ? 'deviceorientationabsolute' : 'deviceorientation'; window.addEventListener(ev, h); NAV.ori = [ev, h]; };
-  if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) NAV.needPerm = () => DeviceOrientationEvent.requestPermission().then((r) => r === 'granted' && go3()).catch(() => {});
+  if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) NAV.needPerm = () => DeviceOrientationEvent.requestPermission().then((r) => r !== 'denied' && go3()).catch(() => {});
   else go3();
 }
 async function viewReperes() {
@@ -3280,6 +3305,40 @@ async function viewOmraRun(m) {
   const qi = +(new URLSearchParams(location.hash.split('?')[1] || '').get('i') || NaN); if (Number.isFinite(qi)) store.set(key, qi);
   let i = Math.min(store.get(key, 0), seq.length - 1);
   document.body.classList.add('reading'); keepAwake(true);
+  const tawOff = (s) => (/Côté 4/.test(s.t) ? 270 : /Côtés/.test(s.t) ? 30 : 0);
+  const goTo = (j, msg, pat) => { if (j < 0 || j >= seq.length || j === i) return; i = j; store.set(key, i); store.set('omra.at', Date.now()); store.set('omra.m', m); stopAudio(); buzz(pat); if (msg) toast(msg); draw(); window.scrollTo(0, 0); };
+  const findT = (tour, part) => seq.findIndex((x) => x.dots && x.dots[0] === 't' && x.dots[1] === tour && x.dots[2] === 'c' && tawOff(x) === part);
+  const onHead = (hd, d) => {
+    const st = seq[i]; if (!st.dots) return;
+    if (st.dots[0] === 't') {
+      if (st.dots[2] !== 'c') { autoStop(); return; }
+      AUTO.prog -= d; // sens inverse des aiguilles d'une montre : le cap diminue
+      if (AUTO.prog < 0) AUTO.prog = 0;
+      const tour = st.dots[1]; const lbl = $('#oautol'); if (lbl) { const tx = `Tour ${tour} · ${Math.min(100, Math.round(AUTO.prog / 3.6))} %`; if (lbl.textContent !== tx) lbl.textContent = tx; }
+      if (AUTO.prog >= 350) {
+        AUTO.prog -= 360; if (AUTO.prog < 0) AUTO.prog = 0;
+        if (tour >= 7) { const j = seq.findIndex((x) => x.dots && x.dots[0] === 't' && x.dots[2] === 'd'); autoStop(); goTo(j, '7 tours : tawaf terminé. Vérifie : en cas de doute, retiens le plus petit nombre.', [60, 80, 60, 80, 200]); return; }
+        goTo(findT(tour + 1, 0), `Tour ${tour} terminé · tour ${tour + 1}`, [80, 60, 80]); return;
+      }
+      const part = AUTO.prog >= 270 ? 270 : AUTO.prog >= 30 ? 30 : 0;
+      if (part !== tawOff(st)) { const j = findT(tour, part); if (j > i) goTo(j, '', 15); }
+      return;
+    }
+    if (st.dots[0] === 's') {
+      if (!/→/.test(st.t)) return; // sur Ṣafâ ou Marwa : on attend que tu repartes
+      const el = (Date.now() - AUTO.t0) / 1000; AUTO.buf.push(hd); if (AUTO.buf.length > 40) AUTO.buf.shift();
+      if (AUTO.ref == null && el > 15 && AUTO.buf.length >= 20) { const sx = AUTO.buf.reduce((s, x) => s + Math.sin((x * Math.PI) / 180), 0), cx = AUTO.buf.reduce((s, x) => s + Math.cos((x * Math.PI) / 180), 0); AUTO.ref = ((Math.atan2(sx, cx) * 180) / Math.PI + 360) % 360; }
+      const lbl = $('#oautol'); if (lbl && Date.now() - AUTO.ui > 600) { AUTO.ui = Date.now(); lbl.textContent = AUTO.ref == null ? 'Je prends ta direction…' : `Trajet ${st.dots[1]} en cours`; }
+      if (AUTO.ref == null) return;
+      if (Math.abs(angD(AUTO.ref, hd)) > 135) { if (!AUTO.flip) AUTO.flip = Date.now(); } else AUTO.flip = 0;
+      if (AUTO.flip && Date.now() - AUTO.flip > 6000 && el > 60) {
+        AUTO.ref = null; AUTO.buf = []; AUTO.flip = 0;
+        const n = st.dots[1]; const end = /→ Marwa/.test(st.t) ? 'Marwa' : 'Ṣafâ';
+        if (n >= 7) { const j = seq.findIndex((x) => x.dots && x.dots[0] === 's' && x.dots[2] === 'd'); autoStop(); goTo(j, '7 trajets : sa’i terminé à Marwa.', [60, 80, 60, 80, 200]); return; }
+        goTo(i + 1, `Trajet ${n} terminé : tu es à ${end}`, [80, 60, 80]); AUTO.t0 = Date.now();
+      }
+    }
+  };
   const draw = () => {
     const st = seq[i]; const col = PH_COL[st.st] || 'var(--gold)'; const fm = st.fm; const PHX = m === 'm' ? MPHASES : PHASES; const phIdx = PHX.indexOf(st.st);
     const prog = m !== 't' ? PHX.map((p, k) => `<i style="background:${k < phIdx ? 'var(--gold)' : k === phIdx ? `linear-gradient(90deg,var(--gold) ${Math.round(100 * (seq.slice(0, i + 1).filter((x) => x.st === p).length / Math.max(1, seq.filter((x) => x.st === p).length)))}%,#24304d 0)` : '#24304d'}"></i>`).join('') : `<i style="background:linear-gradient(90deg,var(--gold) ${Math.round((100 * (i + 1)) / seq.length)}%,#24304d 0);grid-column:1/-1"></i>`;
@@ -3289,7 +3348,7 @@ async function viewOmraRun(m) {
       <div class="otop"><a class="icon-btn" href="#/omra" aria-label="Fermer">${I.close}</a><div class="oprog" style="grid-template-columns:repeat(${m !== 't' ? PHX.length : 1},minmax(0,1fr))">${prog}</div>
         <button class="icon-btn" id="ofaq" aria-label="Imprévus et questions" style="font:800 19px system-ui;color:var(--teal)">?</button>
         <button class="icon-btn" id="oar" aria-pressed="${S.ar}" aria-label="Afficher l'arabe" style="font:700 23px system-ui,sans-serif;line-height:1;${S.ar ? 'background:var(--gold);color:#14120c' : ''}">ع</button></div>
-      <div class="ohead ${map ? 'otaw' : ''}">${map ? `<div class="omap">${map}</div>` : ''}${st.st === 'Tawaf' || (st.dots && st.dots[0] === 't') ? `<a class="kbbtn" href="#/kaaba">${IC.compass}<span>Me situer autour de la Kaaba</span></a>` : ''}<div style="flex:1;min-width:0"><span class="kicker" style="color:${col}">${esc(st.st)} · ${esc(st.k)}</span>${dots}</div></div>
+      <div class="ohead ${map ? 'otaw' : ''}">${map ? `<div class="omap">${map}</div>` : ''}${st.dots && st.dots[2] === 'c' ? `<div class="obtns">${st.dots[0] === 't' ? `<a class="kbbtn" href="#/kaaba">${IC.compass}<span>Me situer</span></a>` : ''}<button class="kbbtn autob ${AUTO.on ? 'on' : ''}" id="oauto">${AUTO.on ? '<i class="adot"></i><span id="oautol">Compte auto…</span>' : `${IC.compass}<span>Compter tout seul</span>`}</button></div>` : st.st === 'Tawaf' ? `<a class="kbbtn" href="#/kaaba">${IC.compass}<span>Me situer autour de la Kaaba</span></a>` : ''}<div style="flex:1;min-width:0"><span class="kicker" style="color:${col}">${esc(st.st)} · ${esc(st.k)}</span>${dots}</div></div>
       <div class="obody">
         <h1 class="otitle">${esc(st.t)}</h1>
         ${st.l && st.l.length ? `<ul class="olines">${st.l.filter((x) => !x.startsWith('♿') || S.acc).map((x) => `<li>${esc(x.replace(/^♿\s*/, ''))}</li>`).join('')}</ul>` : ''}
@@ -3308,9 +3367,14 @@ async function viewOmraRun(m) {
     $('#onext').onclick = () => {
       stopAudio(); try { navigator.vibrate && navigator.vibrate(12); } catch {}
       if (st.end || i >= seq.length - 1) { store.set(key, 0); keepAwake(false); toast(m === 'o' ? 'Omra accomplie, qu’Allah l’accepte' : m === 'm' ? 'Visite accomplie, qu’Allah l’accepte' : 'Tawaf terminé, qu’Allah l’accepte'); location.hash = '#/omra'; return; }
-      i++; store.set(key, i); store.set('omra.at', Date.now()); store.set('omra.m', m); draw(); window.scrollTo(0, 0);
+      i++; store.set(key, i); store.set('omra.at', Date.now()); store.set('omra.m', m); if (AUTO.on) { AUTO.t0 = Date.now(); AUTO.ref = null; AUTO.buf = []; AUTO.flip = 0; if (seq[i].dots && seq[i].dots[0] === 't') AUTO.prog = tawOff(seq[i]); } draw(); window.scrollTo(0, 0);
     };
     $('#oar').onclick = () => { S.ar = !S.ar; save(); draw(); };
+    const ob = $('#oauto'); if (ob) ob.onclick = () => {
+      if (AUTO.on) { autoStop(); draw(); toast('Compte automatique arrêté'); return; }
+      autoStart(onHead).then((ok) => { if (!ok) return; AUTO.prog = tawOff(seq[i]); AUTO.t0 = Date.now(); AUTO.ref = null; AUTO.buf = []; draw();
+        toast(seq[i].dots[0] === 't' ? 'Tiens le téléphone devant toi, à plat : chaque tour fait vibrer' : 'Tiens le téléphone devant toi, à plat : chaque arrivée fait vibrer'); });
+    };
     const pl = $('#oplay'); if (pl) pl.onclick = () => D.play(fm.aup || `audio/g/${fm.au}.mp3`, pl);
   };
   draw();
