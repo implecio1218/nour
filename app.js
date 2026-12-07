@@ -55,12 +55,20 @@ function toast(msg) {
 
 /* ---------- audio ---------- */
 const pad = (n) => String(n).padStart(3, '0');
-const AUDIO_HOSTS = [
-  (s, a) => `https://raw.githubusercontent.com/quran-by-verses/mishary-alafasy-128/main/verses/${pad(s)}${pad(a)}.mp3`,
-  (s, a) => `https://everyayah.com/data/Alafasy_128kbps/${pad(s)}${pad(a)}.mp3`,
-];
+const RECITERS = {
+  alafasy: { n: 'Mishary Alafasy', d: 'Voix claire et posée, la plus écoutée', f: 'Alafasy_128kbps' },
+  husary_m: { n: 'Al-Husary, version enseignement', d: 'Lent et très articulé : parfait pour apprendre et répéter', f: 'Husary_Muallim_128kbps', learn: 1 },
+  minshawi_t: { n: 'Al-Minshawi, version enseignement', d: 'Lent, pensé pour l’apprentissage', f: 'Minshawy_Teacher_128kbps', learn: 1 },
+  husary: { n: 'Al-Husary', d: 'Le tajwid de référence, rythme régulier', f: 'Husary_128kbps', learn: 1 },
+  sudais: { n: 'As-Sudais', d: 'Imam de la Mosquée sacrée', f: 'Abdurrahmaan_As-Sudais_192kbps' },
+  shuraim: { n: 'Ash-Shuraym', d: 'Ancien imam de la Mosquée sacrée', f: 'Saood_ash-Shuraym_128kbps' },
+};
+const recK = () => (S.rec && RECITERS[S.rec] ? S.rec : 'alafasy');
+const recHosts = (k = recK()) => (k === 'alafasy'
+  ? [(s, a) => `https://raw.githubusercontent.com/quran-by-verses/mishary-alafasy-128/main/verses/${pad(s)}${pad(a)}.mp3`, (s, a) => `https://everyayah.com/data/Alafasy_128kbps/${pad(s)}${pad(a)}.mp3`]
+  : [(s, a) => `https://everyayah.com/data/${RECITERS[k].f}/${pad(s)}${pad(a)}.mp3`]);
 const AUDIO_CACHE = 'nour-audio-v1';
-const audioKey = (s, a) => `/audio/alafasy/${pad(s)}${pad(a)}.mp3`;
+const audioKey = (s, a, k = recK()) => `/audio/${k}/${pad(s)}${pad(a)}.mp3`;
 
 async function cachedAudio(s, a) {
   if (!('caches' in window)) return null;
@@ -72,7 +80,7 @@ async function cachedAudio(s, a) {
 }
 async function fetchAudio(s, a) {
   let err;
-  for (const h of AUDIO_HOSTS) {
+  for (const h of recHosts()) {
     try {
       const r = await fetch(h(s, a), { mode: 'cors' });
       if (r.ok) return r;
@@ -85,7 +93,7 @@ async function hasSurahAudio(n, count) {
   if (!('caches' in window)) return 0;
   const c = await caches.open(AUDIO_CACHE);
   const keys = await c.keys();
-  const pre = `/audio/alafasy/${pad(n)}`;
+  const pre = `/audio/${recK()}/${pad(n)}`;
   return keys.filter((k) => new URL(k.url).pathname.startsWith(pre)).length;
 }
 
@@ -114,7 +122,7 @@ const P = {
     if (this.url) { URL.revokeObjectURL(this.url); this.url = null; }
     const local = await cachedAudio(s, a);
     this.url = local;
-    this.el.src = local || AUDIO_HOSTS[0](s, a);
+    this.el.src = local || recHosts()[0](s, a);
     this.el.dataset.fallback = local ? '' : '1';
     if (!this.queue) { S.last = { s, a }; save(); }
     renderPlayer(); markCurrent();
@@ -134,7 +142,7 @@ P.el.addEventListener('pause', () => { P.playing = false; renderPlayer(); });
 P.el.addEventListener('ended', () => { if (P.repeat) { P.el.currentTime = 0; P.el.play(); } else P.next(); });
 P.el.addEventListener('timeupdate', () => { const i = $('#player .bar i'); if (i && P.el.duration) i.style.width = `${(100 * P.el.currentTime) / P.el.duration}%`; });
 P.el.addEventListener('error', () => {
-  if (P.el.dataset.fallback === '1') { P.el.dataset.fallback = '2'; P.el.src = AUDIO_HOSTS[1](P.s, P.a); P.el.play().catch(() => {}); return; }
+  if (P.el.dataset.fallback === '1') { P.el.dataset.fallback = '2'; P.el.src = (recHosts()[1] || recHosts()[0])(P.s, P.a); P.el.play().catch(() => {}); return; }
   P.playing = false; renderPlayer();
   toast(navigator.onLine ? 'Audio indisponible pour ce verset' : 'Hors ligne : télécharge l’audio de cette sourate');
 });
@@ -428,6 +436,7 @@ async function surahSheet(n) {
     <div class="seg" role="group" aria-label="Affichage" style="grid-template-columns:repeat(3,minmax(0,1fr));--acc:var(--blue);margin-top:10px">
       <button data-v="ar" aria-pressed="${S.ar}">${I.chk}Arabe</button><button data-v="ph" aria-pressed="${S.ph}">${I.chk}Phonétique</button><button data-v="fr" aria-pressed="${S.fr}">${I.chk}Français</button>
     </div>
+    <button class="act" data-k="rec">${I.play}<span style="flex:1">Récitateur : ${esc(RECITERS[recK()].n)}</span></button>
     <button class="act" data-k="dl" ${full ? 'disabled' : ''}>${I.dl}<span style="flex:1">${full ? 'Audio disponible hors ligne' : `Télécharger l'audio (${have}/${s.v})`}</span></button>
     <div id="dlp" hidden><div class="prog"><i></i></div><small class="muted" id="dlt"></small></div>
     <div class="act" style="cursor:default">${I.text}<span style="flex:1">Taille du texte</span></div>
@@ -440,12 +449,22 @@ async function surahSheet(n) {
     p.onclick = async (e) => {
       const b = e.target.closest('button.act'); if (!b || b.disabled) return;
       if (b.dataset.k === 'play') { P.repeat = false; P.load(n, 1); closeSheet(); }
+      if (b.dataset.k === 'rec') { recSheet(() => surahSheet(n)); }
       if (b.dataset.k === 'dl') { b.disabled = true; await downloadSurahs([n], p); }
       if (b.dataset.k === 'all') { b.disabled = true; await downloadSurahs(SURAHS.map((x) => x.n), p); }
     };
   });
 }
 
+function recSheet(after) {
+  sheet(`<span class="kicker" style="color:var(--blue)">Récitateur</span><h2 style="margin-top:4px">Qui récite ?</h2>
+    ${Object.entries(RECITERS).map(([k, r]) => `<button class="act recopt" data-r="${k}" aria-pressed="${recK() === k}"><span class="cchk">${recK() === k ? '✓' : ''}</span><span style="flex:1;min-width:0"><b style="display:block">${esc(r.n)}${r.learn ? ' <i class="rtag">Apprentissage</i>' : ''}</b><small class="muted" style="font-weight:500">${esc(r.d)}</small></span><span class="rprev" data-p="${k}" role="button" aria-label="Écouter un extrait">${I.play}</span></button>`).join('')}
+    <p class="muted" style="font-size:12.5px;margin:12px 2px 0">L’audio hors ligne se télécharge pour chaque récitateur séparément, dans les Réglages.</p>`, (p) => {
+    const ex = new Audio();
+    p.querySelectorAll('.rprev').forEach((b) => (b.onclick = (e) => { e.stopPropagation(); ex.src = recHosts(b.dataset.p)[0](1, 2); ex.play().catch(() => toast('Extrait indisponible hors ligne')); }));
+    p.querySelectorAll('.recopt').forEach((b) => (b.onclick = () => { ex.pause(); S.rec = b.dataset.r; save(); closeSheet(); toast(RECITERS[S.rec].n); if (P.s) P.load(P.s, P.a, !P.el.paused); if (after) after(); }));
+  });
+}
 let downloading = false;
 async function downloadSurahs(list, panel) {
   if (downloading) { toast('Téléchargement déjà en cours'); return; }
@@ -1123,7 +1142,7 @@ function homeInstall() {
   const g = document.getElementById('instgo'); if (g) g.onclick = async () => { INSTALL_EVT.prompt(); await INSTALL_EVT.userChoice; INSTALL_EVT = null; homeInstall(); };
   document.getElementById('instx').onclick = () => { store.set('noinstall', 1); homeInstall(); };
 }
-async function audioCount() { try { const c = await caches.open(AUDIO_CACHE); return (await c.keys()).length; } catch { return 0; } }
+async function audioCount() { try { const c = await caches.open(AUDIO_CACHE); const pre = `/audio/${recK()}/`; return (await c.keys()).filter((k) => new URL(k.url).pathname.startsWith(pre)).length; } catch { return 0; } }
 async function viewReglages() {
   const ss = await surahs(); const totalV = ss.reduce((a, x) => a + x.v, 0);
   const have = await audioCount();
@@ -1142,10 +1161,11 @@ async function viewReglages() {
     </section>
     <section class="rset">
       <h3>${I.dl} Audio du Coran hors ligne</h3>
-      <p class="muted">Récitation de Mishary Alafasy. Télécharge-la en wifi avant de partir : tout le Coran s'écoute ensuite sans réseau, même dans le Haram.</p>
+      <button class="act" id="recpick" style="margin-top:4px">${I.play}<span style="flex:1;min-width:0"><b style="display:block">${esc(RECITERS[recK()].n)}</b><small class="muted" style="font-weight:500">Changer de récitateur</small></span></button>
+      <p class="muted">Télécharge en wifi avant de partir : tout le Coran s'écoute ensuite sans réseau, même dans le Haram. Chaque récitateur se télécharge à part (1 à 2 Go).</p>
       <div class="prog"><i style="width:${(100 * Math.min(have, totalV)) / totalV}%"></i></div>
       <small class="muted" id="acount">${Math.min(have, totalV)} / ${totalV} versets disponibles${est ? ` · ${est}` : ''}</small>
-      <button class="act primary" id="adl" ${have >= totalV ? 'disabled' : ''}>${I.dl}<span style="flex:1">${have >= totalV ? 'Tout le Coran est disponible' : have ? 'Continuer le téléchargement' : 'Tout télécharger (≈ 1,3 Go)'}</span></button>
+      <button class="act primary" id="adl" ${have >= totalV ? 'disabled' : ''}>${I.dl}<span style="flex:1">${have >= totalV ? 'Tout le Coran est disponible' : have ? 'Continuer le téléchargement' : 'Tout télécharger'}</span></button>
       <div id="dlp" hidden><div class="prog"><i></i></div><small class="muted" id="dlt"></small></div>
       <p class="muted" style="font-size:12.5px">Tu peux quitter cet écran, mais garde l'appli ouverte jusqu'à la fin. Si ça s'arrête, touche à nouveau : il reprend où il en était.</p>
     </section>
@@ -1166,6 +1186,7 @@ async function viewReglages() {
   const ks = $('#ksave'); if (ks) ks.onclick = () => { const v = $('#kin').value.trim(); if (!/^sk-ant-/.test(v)) { msg('Ce n’est pas une clé Claude : elle commence par sk-ant-', false); return; } S.key = v; save(); viewReglages().then(() => $('#ktest').click()); };
   const kt = $('#ktest'); if (kt) kt.onclick = async () => { kt.disabled = true; msg('Test en cours…'); try { const r = await callClaude('Réponds par un seul mot.', 'Dis : salam', 10); msg(`Clé valide, Nour est en ligne (${r}).`, true); } catch (e) { msg(e.message, false); } kt.disabled = false; };
   const kd = $('#kdel'); if (kd) kd.onclick = () => { if (kd.dataset.ok) { delete S.key; save(); viewReglages(); toast('Clé supprimée'); } else { kd.dataset.ok = 1; kd.textContent = 'Touche encore pour confirmer'; } };
+  $('#recpick').onclick = () => recSheet(() => viewReglages());
   $('#adl').onclick = async (e) => { const b = e.currentTarget; b.disabled = true; await surahs(); await downloadSurahs(SURAHS.map((x) => x.n), $('#view')); if (route.name === 'reglages') viewReglages(); };
   $('#pexp').onclick = async () => {
     const list = await perso(); const b64 = btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(list)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -1620,7 +1641,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeSheet(); closeNour(); } });
 document.body.insertAdjacentHTML('beforeend', `<button id="nourfab" aria-label="Ouvrir l'assistant Nour">${NOUR_ICON(28)}</button><section id="nour" hidden role="dialog" aria-label="Assistant Nour"></section>`);
 $('#nourfab').onclick = () => openNour();
-window.__t = { nourAnswer, hisn: () => HISN };
+window.__t = { nourAnswer, hisn: () => HISN, P };
 applyShow();
 go();
 (window.requestIdleCallback || ((f) => setTimeout(f, 600)))(() => { surahs().then(pagesData).catch(() => {}); hisn().catch(() => {}); deeds().catch(() => {}); });
