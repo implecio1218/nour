@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '46';
+const APP_V = '47';
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 const save = () => store.set('settings', S);
 if (S.nom === undefined && (S.last || Object.keys(store.get('jours', {})).length || (S.perso && S.perso.length))) { S.nom = 'Hafid'; save(); }
@@ -212,6 +212,11 @@ function renderTabs() {
 async function go() {
   const h = location.hash || '#/';
   if (window.__nourUpdate && (h === '#/' || h === '#')) { location.reload(); return; }
+  if (h.startsWith('#restore=')) {
+    try { const b = JSON.parse(await zip(unb64u(h.slice(9)), true)); if (b.app !== 'nour') throw 0; history.replaceState(null, '', '#/'); route = { name: 'home' }; await viewHome(); renderTabs(); bakAsk(b); }
+    catch { toast('Lien de sauvegarde illisible'); location.replace('#/'); }
+    return;
+  }
   if (h.startsWith('#import=')) {
     try {
       const b = h.slice(8).replace(/-/g, '+').replace(/_/g, '/');
@@ -1896,10 +1901,14 @@ async function viewReglages() {
       <p class="muted">L’explication « Al-Mukhtasar » de chaque verset, en français. Touche « Explication » au-dessus d’un verset pour la lire.</p>
       <button class="act" id="tdl" ${tafN >= 114 ? 'disabled' : ''}>${I.dl}<span style="flex:1">${tafN >= 114 ? 'Tafsir disponible hors ligne' : `Télécharger le tafsir (${tafN} / 114 sourates)`}</span></button>
     </section>
-    <section class="rset">
-      <h3>${SEC_ICON.perso} Mes douas</h3>
-      <p class="muted">Copie un lien de sauvegarde de tes douas personnelles. Ouvert sur un autre téléphone, il les y réinstalle. Garde-le pour toi.</p>
-      <button class="act" id="pexp">Copier mon lien de sauvegarde</button>
+    <section class="rset" id="bakset">
+      <h3>${I.dl} Sauvegarde complète</h3>
+      <p class="muted">Tout ce qui t’appartient dans Nour : tes douas, ta routine, tes favoris, tes réglages, ton objectif de lecture, tes compteurs, tes adhkar faits, ta série de jours et ce que tu as appris. Si tu perds ou changes de téléphone, tu récupères tout en une fois.</p>
+      <div class="bakinfo">${(() => { const t = store.get('bakT', 0); return t ? `Dernière sauvegarde : ${new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}` : 'Aucune sauvegarde pour l’instant'; })()}</div>
+      <button class="act primary" id="bkfile">${I.dl}<span style="flex:1">Enregistrer le fichier de sauvegarde</span></button>
+      <button class="act" id="bklink">${SEC_ICON.perso}<span style="flex:1">Copier mon lien de sauvegarde</span></button>
+      <button class="act" id="bkrest">${I.back.replace('<svg', '<svg style="transform:rotate(90deg)"')}<span style="flex:1">Restaurer une sauvegarde</span></button><input type="file" id="bkin" accept=".json,application/json" hidden>
+      <p class="muted" style="font-size:12.5px">Le fichier se garde dans tes Téléchargements ou s’envoie à toi-même (mail, WhatsApp). Ta clé Claude n’est jamais incluse. L’audio et les recueils se retéléchargent depuis ces Réglages.</p>
     </section>
     <section class="rset">
       <h3>Installer l'appli</h3>
@@ -1922,11 +1931,55 @@ async function viewReglages() {
   $('#forceupd').onclick = async () => { toast('Recherche…'); try { const r = await navigator.serviceWorker.getRegistration(); await r?.update(); } catch {} setTimeout(() => location.reload(), 1200); };
   $('#tdl').onclick = async (e) => { const b = e.currentTarget; b.disabled = true; await tafDownload(b); if (route.name === 'reglages') viewReglages(); };
   $('#adl').onclick = async (e) => { const b = e.currentTarget; b.disabled = true; await surahs(); await downloadSurahs(SURAHS.map((x) => x.n), $('#view')); if (route.name === 'reglages') viewReglages(); };
-  $('#pexp').onclick = async () => {
-    const list = await perso(); const b64 = btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(list)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-    const url = `${location.origin}${location.pathname}#import=${b64}`;
-    try { await navigator.clipboard.writeText(url); toast('Lien copié'); } catch { sheet(`<h2>Ton lien de sauvegarde</h2><textarea rows="6" style="width:100%" readonly>${esc(url)}</textarea>`); }
+  bakBind();
+}
+
+/* ---------- sauvegarde complète ---------- */
+const BAK_SKIP = new Set(['nour.pushsig', 'nour.hemapT', 'nour.bakT', 'nour.remno']);
+function bakCollect() {
+  const data = {};
+  for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!k || !k.startsWith('nour.') || BAK_SKIP.has(k)) continue; let v = localStorage.getItem(k); if (k === 'nour.settings') { try { const o = JSON.parse(v); delete o.key; v = JSON.stringify(o); } catch {} } data[k] = v; }
+  return { app: 'nour', v: 1, at: Date.now(), data };
+}
+const b64u = (buf) => { let s = ''; const u = new Uint8Array(buf); for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const unb64u = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
+async function zip(str, inv) {
+  const cs = inv ? new DecompressionStream('deflate-raw') : new CompressionStream('deflate-raw');
+  const body = inv ? new Blob([str]).stream() : new Blob([new TextEncoder().encode(str)]).stream();
+  const buf = await new Response(body.pipeThrough(cs)).arrayBuffer(); return inv ? new TextDecoder().decode(buf) : buf;
+}
+function bakSummary(b) {
+  const d = b.data || {}; const g = (k, def) => { try { return JSON.parse(d['nour.' + k]); } catch { return def; } };
+  const S2 = g('settings', {}) || {}; const jours = Object.keys(g('jours', {}) || {}).length;
+  return [['Douas personnelles', (S2.perso || []).length], ['Actes dans ta routine', Object.keys(S2.routine || {}).length], ['Douas favorites', (S2.favs || []).length + (S2.hfav || []).length], ['Jours suivis', jours], ['Noms d’Allah appris', (S2.nomsOk || []).length], ['Hadiths de Nawawi lus', (S2.nawaOk || []).length], ['Douas du Coran apprises', (S2.qdOk || []).length], ['Mots du Coran sus', (S2.vocOk || []).length]].filter(([, n]) => n);
+}
+function bakAsk(b) {
+  const sum = bakSummary(b); const when = new Date(b.at).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+  sheet(`<span class="kicker" style="color:var(--gold)">Restaurer</span><h2 style="margin-top:6px">Sauvegarde du ${esc(when)}</h2>
+    <div class="baklist">${sum.map(([t, n]) => `<div><span>${esc(t)}</span><b>${n}</b></div>`).join('') || '<p class="muted">Réglages et progression</p>'}</div>
+    <p class="muted" style="font-size:13.5px;line-height:1.5">Les données de ce téléphone seront remplacées par celles de la sauvegarde. Ta clé Claude, si tu en as une ici, est conservée.</p>
+    <button class="act primary" id="bkok">${CHECK}<span style="flex:1">Restaurer maintenant</span></button><button class="act" id="bkno">Annuler</button>`, (p) => {
+    p.querySelector('#bkno').onclick = closeSheet;
+    p.querySelector('#bkok').onclick = () => {
+      const keep = S.key; const keepPush = localStorage.getItem('nour.pushid');
+      for (const k of Object.keys(localStorage)) if (k.startsWith('nour.')) localStorage.removeItem(k);
+      for (const [k, v] of Object.entries(b.data || {})) if (k.startsWith('nour.')) localStorage.setItem(k, v);
+      if (keepPush) localStorage.setItem('nour.pushid', keepPush);
+      if (keep) { try { const o = JSON.parse(localStorage.getItem('nour.settings') || '{}'); o.key = keep; localStorage.setItem('nour.settings', JSON.stringify(o)); } catch {} }
+      localStorage.setItem('nour.pushsig', '""'); location.replace(location.pathname + '#/'); location.reload();
+    };
+  });
+}
+function bakBind() {
+  const f = $('#bkfile'); if (!f) return;
+  f.onclick = () => { const b = bakCollect(); const blob = new Blob([JSON.stringify(b)], { type: 'application/json' }); const u = URL.createObjectURL(blob); const d = new Date(); const aEl = document.createElement('a'); aEl.href = u; aEl.download = `nour-sauvegarde-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`; document.body.appendChild(aEl); aEl.click(); aEl.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); store.set('bakT', Date.now()); toast('Sauvegarde enregistrée dans tes téléchargements'); };
+  $('#bklink').onclick = async () => {
+    try { const url = `${location.origin}${location.pathname}#restore=${b64u(await zip(JSON.stringify(bakCollect())))}`; store.set('bakT', Date.now());
+      try { await navigator.clipboard.writeText(url); toast('Lien copié : envoie-le-toi par mail ou WhatsApp'); } catch { sheet(`<h2>Ton lien de sauvegarde</h2><textarea rows="6" style="width:100%" readonly>${esc(url)}</textarea>`); }
+    } catch { toast('Ce navigateur ne sait pas créer le lien : utilise le fichier'); }
   };
+  $('#bkrest').onclick = () => $('#bkin').click();
+  $('#bkin').onchange = async (e) => { const file = e.target.files[0]; if (!file) return; try { const b = JSON.parse(await file.text()); if (b.app !== 'nour' || !b.data) throw 0; bakAsk(b); } catch { toast('Ce fichier n’est pas une sauvegarde de Nour'); } e.target.value = ''; };
 }
 
 /* ---------- objectif de lecture (khatma), pages du mushaf de Médine ---------- */
@@ -2193,10 +2246,35 @@ function omraMap(st) {
       ${back ? '' : dot}
     </svg>`;
   }
-  if (st.dots && st.dots[0] === 's') {
-    const i = st.dots[1], onHill = st.t.startsWith('Sur'); const fromSafa = (i - 1) % 2 === 0;
-    const y = onHill ? (fromSafa ? 14 : 106) : 60;
-    return `<svg viewBox="0 0 70 120" width="62" height="106" role="img" aria-label="Position entre Safa et Marwa"><line x1="35" y1="14" x2="35" y2="106" stroke="#24304d" stroke-width="8" stroke-linecap="round"/><line x1="35" y1="50" x2="35" y2="70" stroke="#2bb673" stroke-width="8"/><text x="35" y="9" text-anchor="middle" font-size="9" font-weight="800" fill="#9aa3b8">SAFA</text><text x="35" y="119" text-anchor="middle" font-size="9" font-weight="800" fill="#c98cff">MARWA</text><circle cx="35" cy="${y}" r="10" fill="#c98cff" stroke="#0a0f1c" stroke-width="3" class="glowdot"/></svg>`;
+  if ((st.dots && st.dots[0] === 's') || (st.st === "Sa'i" && !st.dots)) {
+    const k = st.dots ? st.dots[1] : 0; const done = st.dots && st.dots[2] === 'd'; const onHill = st.t.startsWith('Sur');
+    const toMarwa = k % 2 === 1; const SX = 40, MX = 182, FY = 112; let px, mode;
+    if (!st.dots) { px = SX + 16; mode = 'approach'; }
+    else if (done) { px = MX; mode = 'hill'; }
+    else if (onHill) { px = toMarwa ? SX : MX; mode = 'hill'; }
+    else { px = toMarwa ? SX + (MX - SX) * 0.46 : MX - (MX - SX) * 0.46; mode = 'walk'; }
+    const py = mode === 'hill' ? FY - 22 : FY; const dst = toMarwa ? MX : SX;
+    const col = '#c98cff';
+    const arches = Array.from({ length: 9 }, (_, j) => { const x = 54 + j * 14.5; return `<path d="M${x} 78v-20a6 6 0 0 1 12 0v20" fill="#0d1424" stroke="#e8c26a" stroke-opacity=".22" stroke-width=".8"/>`; }).join('');
+    const hill = (x, name, ar, near) => `<g><path d="M${x - 28} ${FY + 6}q4 -18 14 -24q6 -10 14 -4q10 2 14 12q6 6 14 16z" fill="url(#rk)" stroke="#2b241c" stroke-width=".8"/><path d="M${x - 14} ${FY - 14}q6 -6 10 -2M${x + 4} ${FY - 16}q5 2 7 8" stroke="#d9c9a8" stroke-opacity=".35" fill="none"/>
+      <text x="${x}" y="${FY + 22}" text-anchor="middle" font-size="9.5" font-weight="800" fill="${near ? '#f5f1e6' : '#9aa3b8'}" letter-spacing=".08em">${name}</text><text x="${x}" y="${FY + 33}" text-anchor="middle" font-size="10" fill="#9aa3b8" font-family="Quran,serif">${ar}</text></g>`;
+    const dot = done ? `<g><circle cx="${px}" cy="${py}" r="12" fill="#2bb673" opacity=".25"><animate attributeName="r" values="9;15;9" dur="1.8s" repeatCount="indefinite"/></circle><circle cx="${px}" cy="${py}" r="8" fill="#2bb673" stroke="#0a0f1c" stroke-width="2.4"/><path d="M${px - 3.5} ${py}l2.5 2.6 4.6-5" stroke="#06130d" stroke-width="2" fill="none" stroke-linecap="round"/></g>`
+      : `<g><circle cx="${px}" cy="${py}" r="11" fill="${col}" opacity=".25"><animate attributeName="r" values="8;14;8" dur="1.8s" repeatCount="indefinite"/></circle><circle cx="${px}" cy="${py}" r="6.5" fill="${col}" stroke="#0a0f1c" stroke-width="2.4"/></g>`;
+    const trail = mode === 'walk' ? `<path d="M${toMarwa ? SX : MX} ${FY}L${px} ${FY}" stroke="#e8c26a" stroke-width="4" stroke-linecap="round" opacity=".85"/><path d="M${px + (toMarwa ? 12 : -12)} ${FY}L${dst + (toMarwa ? -16 : 16)} ${FY}" stroke="${col}" stroke-width="2.5" stroke-dasharray="5 6" stroke-linecap="round" opacity=".8"><animate attributeName="stroke-dashoffset" values="${toMarwa ? '22;0' : '0;22'}" dur="1s" repeatCount="indefinite"/></path><path d="M${dst + (toMarwa ? -16 : 16)} ${FY}l${toMarwa ? -6 : 6} -5v10z" fill="${col}"/>` : '';
+    const label = !st.dots ? 'Vers Safa' : done ? 'Sa’i terminé' : mode === 'hill' ? `Sur ${toMarwa ? 'Safa' : 'Marwa'}` : `Trajet ${k} : ${toMarwa ? 'Safa → Marwa' : 'Marwa → Safa'}`;
+    return `<svg class="kaaba3d sai3d" viewBox="0 18 220 136" role="img" aria-label="${label}">
+      <defs><linearGradient id="rk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a8957a"/><stop offset="1" stop-color="#5a4d3c"/></linearGradient>
+        <linearGradient id="fl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9d4c7" stop-opacity=".16"/><stop offset="1" stop-color="#d9d4c7" stop-opacity=".04"/></linearGradient>
+        <linearGradient id="gl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2bff9a" stop-opacity=".0"/><stop offset=".5" stop-color="#2bff9a" stop-opacity=".22"/><stop offset="1" stop-color="#2bff9a" stop-opacity=".0"/></linearGradient></defs>
+      <path d="M44 48h132l6 30H38z" fill="#121a2e" stroke="#e8c26a" stroke-opacity=".15"/>${arches}
+      <path d="M22 ${FY - 8}h176l14 ${18}H8z" fill="url(#fl)"/>
+      <path d="M30 ${FY + 2}H190" stroke="#f5f1e6" stroke-opacity=".08" stroke-dasharray="2 4"/>
+      <rect x="92" y="46" width="36" height="${FY - 30}" fill="url(#gl)"/>
+      <rect x="92" y="46" width="2.5" height="12" rx="1" fill="#2bff9a" style="filter:drop-shadow(0 0 4px #2bff9a)"/><rect x="125.5" y="46" width="2.5" height="12" rx="1" fill="#2bff9a" style="filter:drop-shadow(0 0 4px #2bff9a)"/>
+      <text x="110" y="${FY + 22}" text-anchor="middle" font-size="7.5" font-weight="800" fill="#2bff9a" opacity=".85">LUMIÈRES VERTES</text>
+      ${hill(SX, 'SAFA', 'الصفا', px < 110)}${hill(MX, 'MARWA', 'المروة', px >= 110)}
+      ${trail}${dot}
+    </svg>`;
   }
   return '';
 }
@@ -2226,7 +2304,7 @@ async function viewOmraRun(m) {
     $('#view').innerHTML = `
       <div class="otop"><a class="icon-btn" href="#/omra" aria-label="Fermer">${I.close}</a><div class="oprog" style="grid-template-columns:repeat(${m === 'o' ? PHASES.length : 1},minmax(0,1fr))">${prog}</div>
         <button class="icon-btn" id="oar" aria-pressed="${S.ar}" aria-label="Afficher l'arabe" style="font:700 23px system-ui,sans-serif;line-height:1;${S.ar ? 'background:var(--gold);color:#14120c' : ''}">ع</button></div>
-      <div class="ohead ${st.dots && st.dots[0] === 't' ? 'otaw' : ''}">${map ? `<div class="omap">${map}</div>` : ''}<div style="flex:1;min-width:0"><span class="kicker" style="color:${col}">${esc(st.st)} · ${esc(st.k)}</span>${dots}</div></div>
+      <div class="ohead ${map ? 'otaw' : ''}">${map ? `<div class="omap">${map}</div>` : ''}<div style="flex:1;min-width:0"><span class="kicker" style="color:${col}">${esc(st.st)} · ${esc(st.k)}</span>${dots}</div></div>
       <div class="obody">
         <h1 class="otitle">${esc(st.t)}</h1>
         ${st.l && st.l.length ? `<ul class="olines">${st.l.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
