@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '57';
+const APP_V = '58';
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 const save = () => store.set('settings', S);
 if (S.nom === undefined && (S.last || Object.keys(store.get('jours', {})).length || (S.perso && S.perso.length))) { S.nom = 'Hafid'; save(); }
@@ -2206,7 +2206,11 @@ async function viewReglages() {
   remBind();
   $('#nomin').onchange = (e) => { S.nom = e.target.value.trim() || undefined; if (!S.nom) delete S.nom; save(); toast(S.nom ? `Enchanté, ${S.nom}` : 'Prénom retiré'); };
   $('#recpick').onclick = () => recSheet(() => viewReglages());
-  $('#forceupd').onclick = async () => { toast('Recherche…'); try { const r = await navigator.serviceWorker.getRegistration(); await r?.update(); } catch {} setTimeout(() => location.reload(), 1200); };
+  $('#forceupd').onclick = async () => {
+    const b = $('#forceupd'); b.disabled = true; b.textContent = 'Téléchargement de la mise à jour…';
+    try { const r = await navigator.serviceWorker.getRegistration(); if (r) { await r.update(); const w = r.installing || r.waiting; if (w) { w.postMessage('skip'); await new Promise((ok) => { const t = setTimeout(ok, 25000); w.addEventListener('statechange', () => { if (w.state === 'activated') { clearTimeout(t); ok(); } }); }); } } } catch {}
+    location.reload();
+  };
   $('#tdl').onclick = async (e) => { const b = e.currentTarget; b.disabled = true; await tafDownload(b); if (route.name === 'reglages') viewReglages(); };
   $('#adl').onclick = async (e) => { const b = e.currentTarget; b.disabled = true; await surahs(); await downloadSurahs(SURAHS.map((x) => x.n), $('#view')); if (route.name === 'reglages') viewReglages(); };
   bakBind();
