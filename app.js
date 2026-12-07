@@ -90,13 +90,17 @@ async function fetchAudio(s, a) {
   }
   throw err;
 }
-async function hasSurahAudio(n, count) {
-  if (!('caches' in window)) return 0;
-  const c = await caches.open(AUDIO_CACHE);
-  const keys = await c.keys();
-  const pre = `/audio/${recK()}/${pad(n)}`;
-  return keys.filter((k) => new URL(k.url).pathname.startsWith(pre)).length;
+let AIDX = {};
+function audioIndex(k = recK()) {
+  if (!AIDX[k]) AIDX[k] = (async () => {
+    const per = {}; let total = 0; if (!('caches' in window)) return { per, total };
+    try { const c = await caches.open(AUDIO_CACHE); const pre = `/audio/${k}/`;
+      for (const r of await c.keys()) { const pth = new URL(r.url).pathname; if (pth.startsWith(pre)) { const sn = +pth.slice(pre.length, pre.length + 3); per[sn] = (per[sn] || 0) + 1; total++; } } } catch {}
+    return { per, total };
+  })();
+  return AIDX[k];
 }
+async function hasSurahAudio(n) { return (await audioIndex()).per[n] || 0; }
 
 const D = {
   el: new Audio(), btn: null,
@@ -439,15 +443,13 @@ function verseSheet(n, k, r) {
 
 async function surahSheet(n) {
   const s = SURAHS[n - 1];
-  const have = await hasSurahAudio(n, s.v);
-  const full = have >= s.v;
   sheet(`<h2>${esc(s.tr)}</h2><p class="muted" style="margin:0 0 6px;font-size:14px">${esc(s.fr)}</p>
     <button class="act primary" data-k="play">${I.play}Écouter toute la sourate</button>
     <div class="seg" role="group" aria-label="Affichage" style="grid-template-columns:repeat(3,minmax(0,1fr));--acc:var(--blue);margin-top:10px">
       <button data-v="ar" aria-pressed="${S.ar}">${I.chk}Arabe</button><button data-v="ph" aria-pressed="${S.ph}">${I.chk}Phonétique</button><button data-v="fr" aria-pressed="${S.fr}">${I.chk}Français</button>
     </div>
     <button class="act" data-k="rec">${I.play}<span style="flex:1">Récitateur : ${esc(RECITERS[recK()].n)}</span></button>
-    <button class="act" data-k="dl" ${full ? 'disabled' : ''}>${I.dl}<span style="flex:1">${full ? 'Audio disponible hors ligne' : `Télécharger l'audio (${have}/${s.v})`}</span></button>
+    <button class="act" data-k="dl" id="sdl">${I.dl}<span style="flex:1">Audio hors ligne…</span></button>
     <div id="dlp" hidden><div class="prog"><i></i></div><small class="muted" id="dlt"></small></div>
     <div class="act" style="cursor:default">${I.text}<span style="flex:1">Taille du texte</span></div>
     <div class="range"><span style="font-size:13px">A</span><input id="sz" type="range" min="0.85" max="1.5" step="0.05" value="${S.size}" aria-label="Taille du texte"><span style="font-size:20px;font-weight:800">A</span></div>
@@ -455,6 +457,7 @@ async function surahSheet(n) {
     <p class="muted" style="font-size:12.5px;line-height:1.5;margin:14px 2px 0">Texte : mushaf de Médine, lecture Hafs. Traduction : Muhammad Hamidullah. La phonétique est une aide à la lecture : l'arabe et la récitation font foi.</p>
     <p class="muted" style="font-size:12.5px;line-height:1.6;margin:8px 2px 0"><b style="color:var(--ink2)">Lire la phonétique :</b> â, î, oû = voyelle longue · ' = petit arrêt dans la gorge · kh = j espagnol · gh = r grasseyé · dh = th anglais (the) · h = souffle.</p>`, (p) => {
     p.querySelector('#sz').oninput = (e) => { S.size = +e.target.value; save(); applySize(); };
+    hasSurahAudio(n).then((have) => { const b = p.querySelector('#sdl'); if (!b) return; const full = have >= s.v; b.disabled = full; b.querySelector('span').textContent = full ? 'Audio disponible hors ligne' : `Télécharger l'audio (${have}/${s.v})`; });
     p.querySelectorAll('[data-v]').forEach((b) => (b.onclick = () => toggleShow(b.dataset.v)));
     p.onclick = async (e) => {
       const b = e.target.closest('button.act'); if (!b || b.disabled) return;
@@ -612,7 +615,7 @@ async function downloadSurahs(list, panel) {
     }
   };
   await Promise.all(Array.from({ length: 6 }, worker));
-  downloading = false;
+  downloading = false; AIDX = {};
   toast(failed ? `Terminé avec ${failed} échecs : relance pour compléter` : 'Audio disponible hors ligne');
 }
 
@@ -1271,7 +1274,7 @@ function homeInstall() {
   const g = document.getElementById('instgo'); if (g) g.onclick = async () => { INSTALL_EVT.prompt(); await INSTALL_EVT.userChoice; INSTALL_EVT = null; homeInstall(); };
   document.getElementById('instx').onclick = () => { store.set('noinstall', 1); homeInstall(); };
 }
-async function audioCount() { try { const c = await caches.open(AUDIO_CACHE); const pre = `/audio/${recK()}/`; return (await c.keys()).filter((k) => new URL(k.url).pathname.startsWith(pre)).length; } catch { return 0; } }
+async function audioCount() { return (await audioIndex()).total; }
 async function viewReglages() {
   const ss = await surahs(); const totalV = ss.reduce((a, x) => a + x.v, 0);
   const have = await audioCount(); const tafN = await tafCount();
@@ -1691,12 +1694,16 @@ async function viewRoqya(p) {
   const R = await roqya(); const view = $('#view');
   if (p[1] === 'seance') {
     document.body.classList.add('reading'); let i = 0;
+    const ck = new URLSearchParams(location.hash.split('?')[1] || '').get('c') || 'moi';
+    const cfg = (R.configs || []).find((c) => c.k === ck) || { t: 'Sur moi', col: 'var(--teal)', steps: R.seance.map((_, k) => ({ ref: k })) };
+    const STEPS = cfg.steps.map((x) => (x.ref != null ? { ...R.seance[x.ref], ...Object.fromEntries(Object.entries(x).filter(([k]) => k !== 'ref')) } : x));
+    R.seanceCur = STEPS; const col = cfg.col || 'var(--teal)';
     const draw = async () => {
-      const st = R.seance[i];
-      view.innerHTML = `<div class="otop"><a class="icon-btn" href="#/roqya" aria-label="Fermer">${I.close}</a><div class="oprog" style="grid-template-columns:repeat(${R.seance.length},minmax(0,1fr))">${R.seance.map((_, k) => `<i style="background:${k < i ? 'var(--teal)' : k === i ? '#f5f1e6' : '#24304d'}"></i>`).join('')}</div><button class="icon-btn" id="rar" aria-label="Afficher l'arabe" style="font:700 22px Quran,serif;${S.ar ? 'background:var(--teal);color:#06201c' : ''}">ع</button></div>
-        <div class="obody"><span class="kicker" style="color:var(--teal)">Étape ${i + 1} sur ${R.seance.length}${st.n > 1 ? ` · ${st.n} fois` : ''}</span><h1 class="otitle">${esc(st.t)}</h1><p class="rhow">${esc(st.how)}</p>
+      const st = STEPS[i];
+      view.innerHTML = `<div class="otop"><a class="icon-btn" href="#/roqya" aria-label="Fermer">${I.close}</a><div class="oprog" style="grid-template-columns:repeat(${STEPS.length},minmax(0,1fr))">${STEPS.map((_, k) => `<i style="background:${k < i ? col : k === i ? '#f5f1e6' : '#24304d'}"></i>`).join('')}</div><button class="icon-btn" id="rar" aria-label="Afficher l'arabe" style="font:700 22px Quran,serif;${S.ar ? 'background:${col};color:#06201c' : ''}">ع</button></div>
+        <div class="obody"><span class="kicker" style="color:${col}">Étape ${i + 1} sur ${STEPS.length}${st.n > 1 ? ` · ${st.n} fois` : ''}</span><h1 class="otitle">${esc(st.t)}</h1><span class="rcfg">${esc(cfg.t)}</span><p class="rhow">${esc(st.how || '')}</p>${st.link ? `<a class="act" href="${st.link[0]}" style="margin:0 0 10px">${I.play}${esc(st.link[1])}</a>` : ''}
           ${await roqItemHtml(st)}${(st.srcs || []).length ? `<details class="rsrc"><summary>La preuve</summary>${st.srcs.map(srcBlock).join('')}</details>` : ''}</div>
-        <div class="odock"><button class="oback" id="oback" ${i ? '' : 'disabled'} aria-label="Étape précédente">${I.back}</button><button class="onext" id="onext" style="--c:var(--teal)">${st.end ? 'Terminer la séance' : 'Fait, étape suivante'}<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></button></div>`;
+        <div class="odock"><button class="oback" id="oback" ${i ? '' : 'disabled'} aria-label="Étape précédente">${I.back}</button><button class="onext" id="onext" style="--c:${col}">${st.end ? 'Terminer la séance' : 'Fait, étape suivante'}<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></button></div>`;
       bindRoq(view);
       $('#rar').onclick = () => { S.ar = !S.ar; save(); applyShow(); draw(); };
       $('#oback').onclick = () => { if (i) { i--; D.stop(); draw(); window.scrollTo(0, 0); } };
@@ -1705,12 +1712,13 @@ async function viewRoqya(p) {
     return draw();
   }
   const page = (title, sub, body) => { view.innerHTML = `<div class="top"><div style="display:flex;align-items:center;gap:10px"><a class="icon-btn" href="#/roqya" aria-label="Retour">${I.back}</a><div style="flex:1"><h1>${esc(title)}</h1><small class="muted">${esc(sub)}</small></div></div>${showSeg('var(--teal)')}</div><div class="list">${body}</div>`; bindRoq(view); bindSeg(view); };
-  if (p[1] === 'ayn') { const items = await Promise.all(R.ayn.items.map((x) => roqItemHtml({ ...x, showT: true }))); return page('Mauvais œil', "« L'œil est une réalité »", `${R.ayn.srcs.map(srcBlock).join('')}<h3 class="rh">Prévenir</h3>${items.join('')}<h3 class="rh">Traiter</h3><a class="persocard" href="#/roqya/seance" style="margin:0"><span style="flex:1"><b>Séance de roqya guidée</b><small>Al-Fâtiha, les protectrices, la roqya de Jibrîl…</small></span></a>`); }
+  if (p[1] === 'ayn') { const items = await Promise.all(R.ayn.items.map((x) => roqItemHtml({ ...x, showT: true }))); return page('Mauvais œil', "« L'œil est une réalité »", `${R.ayn.srcs.map(srcBlock).join('')}<h3 class="rh">Prévenir</h3>${items.join('')}<h3 class="rh">Traiter</h3><a class="persocard" href="#/roqya/seance?c=ayn" style="margin:0"><span style="flex:1"><b>Séance guidée contre le mauvais œil</b><small>Al-Fâtiha, les protectrices, la roqya de Jibrîl…</small></span></a>`); }
   if (p[1] === 'sihr') { const items = await Promise.all(R.sihr.items.map((x) => roqItemHtml({ ...x, showT: true }))); return page('Sihr', 'Protection et remède', `${R.sihr.srcs.map(srcBlock).join('')}<p class="dnote">Le rempart quotidien : les adhkar du matin et du soir, Al-Baqara dans la maison, et la séance de roqya. Les versets ci-dessous ne sont pas cités dans un hadith pour la roqya : ce sont des versets du Coran que des savants, dont Ibn Bâz, recommandent de réciter contre la sorcellerie. Le Coran entier est guérison (17:82).</p>${items.join('')}`); }
   if (p[1] === 'eviter') return page('À éviter', 'Ce qui contredit la roqya légiférée', `${R.eviter.map(srcBlock).join('')}<p class="dnote">Pas d'amulettes, de fils, de talismans, de formules incompréhensibles, ni de voyants ou de « guérisseurs » qui demandent ton nom ou celui de ta mère. La roqya n'est faite qu'avec le Coran, les noms d'Allah et les invocations connues.</p>`);
   view.innerHTML = `<section class="qhero2"><span class="kicker" style="color:#9fe7dc">Coran et Sunna authentique, rien d'autre</span><h1>Roqya légiférée</h1>
-      <a class="cta" href="#/roqya/seance" style="margin:12px 0 0;background:var(--teal);color:#06201c"><span class="play" style="background:#06201c">${I.play.replace('currentColor', '#3dd6c0')}</span><span style="flex:1"><b style="display:block;font-size:17px;font-weight:800">Lancer une séance guidée</b><span style="font-size:13px;font-weight:600">Sur toi ou sur un proche · ${R.seance.length} étapes</span></span></a></section>
+      <p style="margin:8px 0 0;color:#cfe9e4;font-size:14.5px">Choisis ta situation : je te guide étape par étape, avec la preuve de chaque geste.</p></section>
     <div class="list" style="margin-top:14px">
+      <div class="rcfgs">${(R.configs || []).map((c) => `<a class="rcfgc" href="#/roqya/seance?c=${c.k}" style="--c:${c.col}"><span class="rcdot">${I.play}</span><span style="flex:1;min-width:0"><b>${esc(c.t)}</b><small>${esc(c.sub)} · ${c.steps.length} étapes</small></span></a>`).join('')}</div>
       <div class="card" style="padding:14px"><span class="kicker" style="color:var(--teal)">Les conditions</span><ol class="rcond"><li>Avec les paroles d'Allah, Ses noms et attributs, ou des invocations connues.</li><li>Dans une langue compréhensible, sans rien d'obscur.</li><li>Le cœur sait que seul Allah guérit : la roqya n'est qu'une cause.</li></ol><details class="rsrc"><summary>La preuve</summary>${R.cond.map(srcBlock).join('')}</details></div>
       <div class="secgrid" style="padding:0">
         <a class="sec" href="#/roqya/ayn" style="--c:#e8c26a"><span class="sico">${SEC_ICON.protec}</span><b>Mauvais œil</b><small>Prévenir et traiter</small></a>
@@ -1779,4 +1787,4 @@ $('#nourfab').onclick = () => openNour();
 window.__t = { nourAnswer, hisn: () => HISN, P };
 applyShow();
 go();
-(window.requestIdleCallback || ((f) => setTimeout(f, 600)))(() => { surahs().then(pagesData).catch(() => {}); hisn().catch(() => {}); deeds().catch(() => {}); });
+(window.requestIdleCallback || ((f) => setTimeout(f, 600)))(() => { surahs().then(pagesData).catch(() => {}); hisn().catch(() => {}); deeds().catch(() => {}); setTimeout(() => audioIndex(), 1500); });
