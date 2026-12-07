@@ -533,7 +533,7 @@ a.olib{display:block;text-align:center;text-decoration:none}
 .daychips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
 .dchip{--p:0;position:relative;overflow:hidden;display:flex;flex-direction:column;gap:2px;padding:10px;border-radius:14px;background:var(--card2);text-decoration:none;color:var(--ink);min-height:78px}
 .dchip::after{content:'';position:absolute;left:0;bottom:0;height:3px;width:calc(var(--p)*100%);background:var(--green);transition:width .4s}
-.dchip span{font-size:16px}.dchip b{font-size:12.5px;line-height:1.25}.dchip small{font-size:11px;color:var(--mute);font-weight:700}
+.dchip b{font-size:12.5px;line-height:1.25}.dchip small{font-size:11px;color:var(--mute);font-weight:700}
 .dchip.ok{background:rgba(43,182,115,.14)}.dchip.ok span{color:var(--green);font-weight:900}
 .winbadge{width:64px;height:64px;margin:4px auto 10px;border-radius:50%;display:grid;place-items:center;background:var(--green);color:#06130d;animation:pop .5s cubic-bezier(.3,1.6,.5,1)}
 .winbadge.big{width:84px;height:84px}.winbadge svg{width:34px;height:34px}
@@ -566,3 +566,19 @@ a.olib{display:block;text-align:center;text-decoration:none}
 .learnc .lar{font-family:Quran,serif;font-size:30px;color:var(--c);line-height:1.6}
 .learnc b{font-size:20px}.learnc small{color:var(--mute);font-size:13px}
 .lbar{height:6px;margin-top:10px;border-radius:4px;background:var(--track);overflow:hidden}.lbar i{display:block;height:100%;background:var(--c)}
+.tiles3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:14px 16px 0}
+.t3{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:14px 12px;border-radius:20px;text-decoration:none;color:var(--ink);background:radial-gradient(120% 120% at 0% 0%,color-mix(in srgb,var(--c) 22%,transparent),transparent 65%),#141c31;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 22%,transparent);transition:transform .15s}
+.t3:active{transform:scale(.96)}
+.t3i{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;margin-bottom:8px;color:var(--c);background:color-mix(in srgb,var(--c) 16%,rgba(0,0,0,.25))}
+.t3i svg{width:22px;height:22px}
+.t3 b{font-size:14.5px}.t3 small{font-size:11.5px;color:var(--mute)}
+.dnico{color:#14120c}.dnico svg{width:26px;height:26px}
+.dci{display:grid;width:28px;height:28px;border-radius:9px;place-items:center;color:var(--ink2);background:rgba(255,255,255,.06)}
+.dci svg{width:18px;height:18px}
+.dchip.ok .dci{background:var(--green);color:#06130d}
+.tascard{justify-content:flex-start;gap:6px;min-height:128px;background:radial-gradient(120% 120% at 0% 0%,color-mix(in srgb,var(--c,#2bb673) 20%,transparent),transparent 65%),#141c31;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c,#2bb673) 22%,transparent)}
+.tascard small{color:color-mix(in srgb,var(--c,#2bb673) 60%,#cdd5e6)}
+.tascard i{top:auto;bottom:10px;right:10px;color:var(--c,#2bb673);background:color-mix(in srgb,var(--c,#2bb673) 16%,transparent);font-size:11px}
+.tcring{--p:0;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;margin-bottom:4px;color:var(--c,#2bb673);background:radial-gradient(closest-side,#141c31 76%,transparent 78%),conic-gradient(var(--c,#2bb673) calc(var(--p)*360deg),rgba(255,255,255,.08) 0)}
+.tcring svg{width:18px;height:18px}
+.tascard.add{min-height:128px}
