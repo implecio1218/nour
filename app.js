@@ -41,10 +41,11 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '71';
+const APP_V = '73';
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 const save = () => store.set('settings', S);
-if (S.nom === undefined && (S.last || Object.keys(store.get('jours', {})).length || (S.perso && S.perso.length))) { S.nom = 'Hafid'; save(); }
+if (S.acc === undefined) { S.acc = S.nom === 'Hafid'; save(); }
+if (S.nom) { delete S.nom; save(); }
 function applySize() {
   const k = S.size;
   document.documentElement.style.setProperty('--ar', `${Math.round(26 * k)}px`);
@@ -199,7 +200,7 @@ function closeSheet() { $('#sheet').hidden = true; $('#sheet').innerHTML = ''; }
 /* ---------- Avant le départ ---------- */
 const CK = [
   ['papiers', 'Papiers et Nusuk', '#5ab0ff', [
-    ['pass', 'Passeports valides', 'Au moins 6 mois après le retour, pour vous deux'],
+    ['pass', 'Passeports valides', 'Au moins 6 mois après la date du retour'],
     ['visa', 'Visas dans Nusuk', 'Omra ou tourisme, imprimés et en capture d’écran'],
     ['permis', 'Créneau de omra réservé dans Nusuk', 'Le QR code est contrôlé à l’entrée de la Mosquée sacrée'],
     ['rawdah', 'Permis Rawdah pour Médine', 'Gratuit, dans Nusuk, horaires séparés hommes et femmes'],
@@ -213,7 +214,7 @@ const CK = [
     ['sandales', 'Sandales confortables', 'Beaucoup de marche sur le marbre'],
     ['ciseaux', 'Petits ciseaux', 'Pour couper les cheveux à la fin de la omra'],
   ]],
-  ['elle', 'Pour elle et le fauteuil', '#c98cff', [
+  ['elle', 'Fauteuil roulant', '#c98cff', [
     ['fauteuil', 'Fauteuil vérifié ou réservé sur place', 'Pneus, freins, repose-pieds'],
     ['medic', 'Médicaments et ordonnances', 'En double, dans le bagage à main'],
     ['coussin', 'Coussin et vêtements amples', 'Pour les longues prières assise'],
@@ -242,7 +243,8 @@ async function ckLive() {
 }
 async function viewDepart() {
   const live = await ckLive(); const C = S.check || {};
-  const all = CK.flatMap(([, , , it]) => it.map(([k]) => !!C[k])).concat(live.map((x) => x[3]));
+  const CKS = CK.filter(([g]) => g !== 'elle' || S.acc);
+  const all = CKS.flatMap(([, , , it]) => it.map(([k]) => !!C[k])).concat(live.map((x) => x[3]));
   const done = all.filter(Boolean).length, tot = all.length, pc = Math.round((100 * done) / tot);
   const item = (k, t, s, on, href, col, auto) => `<${auto ? 'a' : 'button'} class="ckit ${on ? 'on' : ''}" ${auto ? `href="${href}"` : `data-k="${k}"`} style="--c:${col}"><span class="ckbox">${on ? CHECK : ''}</span><span class="ckt"><b>${esc(t)}</b><small>${esc(s)}</small></span>${auto ? `<span class="ckgo">${on ? 'Prêt' : 'Régler'}</span>` : ''}</${auto ? 'a' : 'button'}>`;
   $('#view').innerHTML = `<div class="top"><div style="display:flex;align-items:center;gap:10px"><a class="icon-btn" href="#/omra" aria-label="Retour">${I.back}</a><div style="flex:1"><h1>Avant le départ</h1><small class="muted">Coche au fur et à mesure, tout reste sur ton téléphone</small></div></div></div>
@@ -250,7 +252,7 @@ async function viewDepart() {
       <div class="ckpc"><b>${pc}<small>%</small></b><span>${done} / ${tot}</span></div>
       <p>${pc === 100 ? 'Tout est prêt. Qu’Allah facilite votre voyage.' : pc >= 70 ? 'Presque prêt, il reste quelques points.' : 'Une chose après l’autre, tu as le temps.'}</p></div>
     <section class="ckgrp" style="--c:#e8c26a"><h3><span class="ckdot"></span>Nour prêt<small>vérifié tout seul</small></h3>${live.map(([k, t, s, on, href]) => item(k, t, s, on, href, '#e8c26a', true)).join('')}</section>
-    ${CK.map(([g, title, col, it]) => `<section class="ckgrp" style="--c:${col}"><h3><span class="ckdot"></span>${title}<small>${it.filter(([k]) => C[k]).length}/${it.length}</small></h3>${it.map(([k, t, s]) => item(k, t, s, !!C[k], '', col, false)).join('')}</section>`).join('')}
+    ${CKS.map(([g, title, col, it]) => `<section class="ckgrp" style="--c:${col}"><h3><span class="ckdot"></span>${title}<small>${it.filter(([k]) => C[k]).length}/${it.length}</small></h3>${it.map(([k, t, s]) => item(k, t, s, !!C[k], '', col, false)).join('')}</section>`).join('')}
     <button class="act" id="ckreset" style="margin:6px 0 30px;color:var(--mute)">Tout décocher</button>`;
   document.querySelectorAll('.ckit[data-k]').forEach((b) => (b.onclick = () => {
     const k = b.dataset.k; S.check = { ...(S.check || {}), [k]: !(S.check || {})[k] }; save(); try { navigator.vibrate && navigator.vibrate(S.check[k] ? [8, 40, 8] : 6); } catch {}
@@ -273,7 +275,7 @@ const TR_PH = [
   ['Je ne parle pas arabe.', 'لا أتكلم العربية.', 'Lâ atakallamou l-‘arabiyya.', 'I don’t speak Arabic.'],
   ['Parlez lentement, s’il vous plaît.', 'تكلّم ببطء من فضلك.', 'Takallam bi-bout’ min fadlik.', 'Please speak slowly.'],
   ['Je suis perdu, pouvez-vous m’aider ?', 'أنا تائه، هل يمكنك مساعدتي؟', 'Anâ tâ’ih, hal youmkinouka mousâ‘adatî ?', 'I am lost. Can you help me?'],
-  ['Ma femme est en fauteuil roulant. Où est l’ascenseur ?', 'زوجتي على كرسي متحرك. أين المصعد؟', 'Zawjatî ‘alâ koursiyyin moutaharrik. Ayna l-mis‘ad ?', 'My wife is in a wheelchair. Where is the elevator?'],
+  ['Je suis avec une personne en fauteuil roulant. Où est l’ascenseur ?', 'معي شخص على كرسي متحرك. أين المصعد؟', 'Ma‘î chakhṣoun ‘alâ koursiyyin moutaḥarrik. Ayna l-miṣ‘ad ?', 'I am with someone in a wheelchair. Where is the elevator?'],
   ['Laissez passer, s’il vous plaît : nous avons un fauteuil roulant.', 'افسحوا الطريق من فضلكم، معنا كرسي متحرك.', 'Ifsahoû t-tarîq min fadlikoum, ma‘anâ koursiyyoun moutaharrik.', 'Please make way, we have a wheelchair.'],
   ['Où sont les toilettes ?', 'أين دورة المياه؟', 'Ayna dawratou l-miyâh ?', 'Where is the toilet?'],
   ['Où est l’entrée des femmes ?', 'أين مدخل النساء؟', 'Ayna madkhalou n-nisâ’ ?', 'Where is the women’s entrance?'],
@@ -281,7 +283,7 @@ const TR_PH = [
   ['Emmenez-moi à cet hôtel, s’il vous plaît.', 'من فضلك، خذني إلى هذا الفندق.', 'Min fadlik, khoudhnî ilâ hâdhâ l-founduq.', 'Please take me to this hotel.'],
   ['Combien ça coûte ?', 'بكم هذا؟', 'Bikam hâdhâ ?', 'How much is this?'],
   ['Où est la pharmacie ?', 'أين الصيدلية؟', 'Ayna s-saydaliyya ?', 'Where is the pharmacy?'],
-  ['Elle a besoin d’un médecin.', 'هي تحتاج إلى طبيب.', 'Hiya tahtâjou ilâ tabîb.', 'She needs a doctor.'],
+  ['Cette personne a besoin d’un médecin.', 'هذا الشخص يحتاج إلى طبيب.', 'Hâdhâ ch-chakhṣou yaḥtâjou ilâ ṭabîb.', 'This person needs a doctor.'],
   ['Où est l’hôpital le plus proche ?', 'أين أقرب مستشفى؟', 'Ayna aqrabou moustachfâ ?', 'Where is the nearest hospital?'],
   ['Appelez une ambulance !', 'اتصل بالإسعاف!', 'Ittasil bi-l-is‘âf !', 'Call an ambulance!'],
   ['Merci, qu’Allah vous récompense.', 'جزاك الله خيرًا.', 'Jazâka Llâhou khayran.', 'May Allah reward you.'],
@@ -321,7 +323,7 @@ function trSpeak2(text, code, btn) {
   } catch { toast('Lecture vocale indisponible'); }
 }
 async function trTranslate(text, from, to) {
-  const sys = `Tu es un interprète professionnel qui aide un pèlerin musulman francophone pendant sa omra à La Mecque et à Médine (sa femme est en fauteuil roulant). Traduis fidèlement le message de la langue « ${from.n} » vers la langue « ${to.n} ».
+  const sys = `Tu es un interprète professionnel qui aide un pèlerin musulman francophone pendant sa omra à La Mecque et à Médine. Traduis fidèlement le message de la langue « ${from.n} » vers la langue « ${to.n} ».
 Règles : sens exact, ton poli et naturel, phrases courtes faciles à lire à l'oral. Pour l'arabe, utilise un arabe standard simple, compréhensible par un Saoudien, avec les voyelles seulement si elles aident à la lecture. Garde les noms propres (portes, hôtels, lieux saints) tels quels. N'ajoute rien, n'explique rien, ne réponds pas au message : traduis-le seulement. Si le message est incompréhensible, traduis ce qui est compréhensible.
 Réponds uniquement avec un objet JSON, sans texte autour : {"t":"la traduction","p":"${to.rtl || to === TR_L.bn ? 'la prononciation en lettres latines, simple, pour un francophone' : ''}","b":"${to === TR_FR ? '' : 'la retraduction littérale de ta traduction en français, pour vérifier le sens'}"}`;
   const out = await callClaude(sys, text, 700);
@@ -514,7 +516,7 @@ async function viewHome() {
   $('#view').innerHTML = `
     <section class="hero"><div class="pat"></div><svg class="hmoon" viewBox="0 0 160 160" aria-hidden="true"><defs><radialGradient id="hmg" cx="40%" cy="40%" r="70%"><stop offset="0" stop-color="#fff4cf"/><stop offset="1" stop-color="#e8c26a"/></radialGradient></defs><circle cx="80" cy="80" r="74" fill="#f6dc95" opacity=".06"/><path d="M98 28a56 56 0 1 0 34 92A48 48 0 1 1 98 28z" fill="url(#hmg)" opacity=".9"/><g fill="#fff4cf"><circle cx="34" cy="38" r="1.6"/><circle cx="142" cy="30" r="1.2"/><circle cx="24" cy="112" r="1.1"/><circle cx="128" cy="140" r="1.4"/></g></svg>
       <span class="hdate" style="font-size:13px;font-weight:600;color:#d9cfe6">${esc(greg())}${hijri() ? ' · ' + esc(hijri()) : ''}</span>
-      <a class="hgear" href="#/reglages" aria-label="Réglages">${I.gear}</a><a class="hgear htr" href="#/traduire" aria-label="Traduire"><i class="htring"></i><span lang="ar">ع</span><b class="htb">⇄</b></a><h1>${S.nom ? `Salâm, ${esc(S.nom)}` : 'As-salâmou ‘alaykoum'}</h1>${S.nom ? '' : '<a href="#/reglages?n=1" style="font-size:13px;font-weight:700;color:var(--gold2)">Ajoute ton prénom</a>'}
+      <a class="hgear" href="#/reglages" aria-label="Réglages">${I.gear}</a><a class="hgear htr" href="#/traduire" aria-label="Traduire"><i class="htring"></i><span lang="ar">ع</span><b class="htb">⇄</b></a><h1>As-salâmou ‘alaykoum</h1>
       <span style="font-size:14px;color:#d9cfe6">Que ta journée soit bénie.</span>
       <button class="askbar" id="askbar">${NOUR_ICON(22)}<span>Demande à Nour : une doua, un acte, une situation…</span></button>
     </section>
@@ -1804,7 +1806,7 @@ async function nourAnswer(q) {
   const deathOk = /mort|deces|defunt|funer|tombe|condol|malad/.test(nq);
   const boost = new Set(); for (const [rx, ids] of INTENT_ITEMS) if (rx.test(nq)) ids.forEach((x) => boost.add(x));
   const sc = (it) => (boost.has(it.id) ? 9 : 0) + score(`${it.t || ''} ${it.fr}`, terms) + (chs.has(it.c) ? 6 : 0) + score(H.chap.get(it.c).t, terms) * 1.5 - (!deathOk && [52, 53, 55, 56, 57, 58, 59, 60, 61].includes(it.c) ? 20 : 0);
-  const duas = H.items.map((it) => ({ it, s: sc(it) })).filter((x) => x.s > 2).sort((a, b) => b.s - a.s).slice(0, 4).map((x) => x.it);
+  const duas = H.items.map((it) => ({ it, s: sc(it) })).filter((x) => x.s > 2).sort((a, b) => b.s - a.s).slice(0, 12).map((x) => x.it);
   const dl = Dd.deeds.map((d) => ({ d, s: score(`${d.t} ${d.t}`, terms) * 2 + score(d.s.map((x) => x.fr).join(' '), terms) * 0.5 + (cats.has(d.c) ? 4 : 0) })).filter((x) => x.s > 3.5).sort((a, b) => b.s - a.s).slice(0, 3).map((x) => x.d);
   return { duas, deeds: dl, terms };
 }
@@ -1903,7 +1905,9 @@ const THES = [
   ['vendredi', 'jumu'],
   ['nuit du destin', 'qadr', 'laylat'],
   ['ablution', 'wudu', 'purif'],
-  ['medine', 'mosquee du prophete', 'quba', 'baqi'],
+  ['mosquee du prophete', 'ma mosquee', 'mosquee de medine', 'medine'],
+  ['quba'],
+  ['baqi'],
   ['mecque', 'mosquee sacree', 'haram'],
 ];
 const nrm = (s) => norm2(String(s || '')).replace(/[’'`]/g, ' ').replace(/\s+/g, ' ');
@@ -1981,18 +1985,18 @@ async function semOnline(q, kind) {
 }
 
 // Classement des questions : un seul type par question, dans cet ordre de priorité
-const NI_PRAYER = /\b(heure|horaire|quand|a quelle heure)\b.{0,25}\b(fajr|sobh|soubh|aube|dhuhr|dhohr|dohr|asr|maghrib|maghreb|isha|icha|priere|prieres|adhan)\b|\bprochaine priere\b|\bheures? de(s)? prieres?\b/;
+const NI_PRAYER = /\b(heures?|horaires?|quand|a quelle heure)\b.{0,25}\b(fajr|sobh|soubh|aube|dhuhr|dhohr|dohr|asr|maghrib|maghreb|isha|icha|priere|prieres|adhan)\b|\bprochaine priere\b|\bheures? de(s)? prieres?\b/;
 const NI_QIBLA = /\bqibla\b|direction de la (mecque|kaaba)/;
 const NI_DATE = /\b(date|jour|mois|annee)\b.{0,15}\b(hegir\w*|hijri|islamique|musulman)\b|\bquel jour (sommes|on est)\b|\bhijri\b|\bhegirien/;
 const NI_REF = /^(sourate|surat|sura|surah)\s+.+|\b\d{1,3}\s*[:.]\s*\d{1,3}\b/;
 const NI_NAME = /\b(nom|noms|attribut)\b.{0,12}\ballah\b|\b(que (veut dire|signifie)|sens de|signification de)\s+(al|ar|as|ach|an|at|ad|az|adh|aq)[- ]/;
 const NI_WORD = /\b(que (veut dire|signifie)|sens du mot|traduction de|signification de)\b/;
 const NI_QURAN = /\b(coran|verset|versets|ayat|ayah)\b.{0,25}\b(sur|parle|parlent|dit|disent|evoque|concernant)\b|\bque dit (le coran|allah)\b|\bdans le coran\b/;
-const NI_FEEL = /\b(je suis|je me sens|je me sent|j ai|jai|on est|nous sommes|elle est|il est)\b.{0,20}\b(triste|deprim|angoiss|stress|inquiet|peur|seul|malade|fatigue|mal|en colere|desespe|decourag|epuise)\b|\b(ma femme|mon mari|mon enfant|ma mere|mon pere|ma fille|mon fils)\b.{0,25}\b(malade|mal|souffr|douleur|hopital)\b/;
+const NI_FEEL = /\b(je suis|je me sens|je me sent|j ai|jai|on est|nous sommes|elle est|il est)\b.{0,20}\b(triste|deprim|angoiss|stress|inquiet|peur|seul|malade|fatigue|mal|en colere|desespe|decourag|epuise)|\b(ma femme|mon mari|mon enfant|ma mere|mon pere|ma fille|mon fils)\b.{0,25}\b(malade|mal|souffr|douleur|hopital)\b/;
 const NI_GREET = /^(salam|salem|slt|salut|bonjour|bonsoir|as ?salamou?|assalam\w*|salamou? alaykoum|merci|jazak\w*|barak\w* allah\w*|qu allah te recompense)\b/;
 function nourIntent(q) {
   const n = nrm(q); const nn = ' ' + n + ' ';
-  if (FATWA.test(q)) return { type: 'fatwa' };
+  if (FATWA.test(q) || /\b(est[- ]il|est[- ]elle|est[- ]ce|c est|c'est)\s+(obligatoire|permis|haram|halal|interdit|autorise|licite|illicite|valable de)\b/.test(n)) return { type: 'fatwa' };
   if (NI_GREET.test(n) && n.split(' ').length <= 6) return { type: 'greet', thanks: /merci|jazak|barak|recompense/.test(n) };
   if (NI_QIBLA.test(n)) return { type: 'qibla' };
   if (NI_PRAYER.test(n)) return { type: 'prayer', which: (n.match(/fajr|sobh|soubh|aube|dhuhr|dhohr|dohr|asr|maghrib|maghreb|isha|icha/) || [])[0] };
@@ -2005,20 +2009,23 @@ function nourIntent(q) {
   if (HAD_Q.test(n) && !/\bdou?aa?s?\b/.test(n)) return { type: 'hadith' };
   if (NI_QURAN.test(n)) return { type: 'quran' };
   const om = /omra|umra|tawaf|kaaba|safa|marwa|sa.?i\b|zamzam|ihram|maqam|pierre noire|rak.?at|cheveux|rasage|fauteuil|iqama|tour\b|tours\b|regles|ablution/.test(nn);
-  if (om && (HOWTO_Q.test(n) || /\?|perdu|rompu|oubli|plus si|ne sais plus|pendant|arrive|besoin|valable|compte/.test(q + ' ' + n)) && !DUA_Q.test(n)) return { type: 'rite' };
+  if (om && (HOWTO_Q.test(n) || /\?|perdu|rompu|oubli|plus si|ne sais plus|pendant|arrive|besoin|valable|compte|combien|toit|etage|terrasse/.test(q + ' ' + n)) && !DUA_Q.test(n)) return { type: 'rite' };
   if (DUA_Q.test(n)) return { type: 'dua' };
   if (NI_FEEL.test(nn)) return { type: 'feel' };
   if (APP_LINKS.some(([rx]) => rx.test(n))) return { type: 'app' };
   return { type: 'open' };
 }
-window.__nourIntent = nourIntent;
+window.__nourIntent = (q) => nourIntent(nfix(q));
 
 const nBlock = (lead, body) => `${lead ? `<p class="nlead">${lead}</p>` : ''}${body}`;
 const nAct = (href, t, s, kick = 'Dans Nour', col = 'var(--teal)') => `<a class="nguide" href="${href}"><span class="kicker" style="color:${col}">${kick}</span><b>${t}</b>${s ? `<small>${s}</small>` : ''}</a>`;
 async function nourHandle(q, it) {
   const n = nrm(q); const out = { html: '', online: null, hadBind: false };
   const pos = store.get('pos', null);
+  const pg = it.page || 0;
   switch (it.type) {
+    case 'now': out.html = await nourNow(); return out;
+    case 'arabic': out.html = await nourArabic(q); if (!out.html) out.warn = 'Je ne trouve pas ce texte arabe dans le Coran, les douas et les hadiths de l’appli.'; return out;
     case 'fatwa': out.warn = 'C’est une question de jugement religieux : je ne donne pas d’avis. Pose-la à un savant de confiance. Je peux te montrer les textes (Coran, hadiths, douas) liés au sujet.'; return out;
     case 'greet': out.html = `<p class="nlead">${it.thanks ? 'Wa iyyâk. Qu’Allah te récompense en bien.' : 'Wa ‘alaykoum as-salâm wa raḥmatou Llâhi wa barakâtouh.'}</p><p class="muted">Demande-moi une doua, un hadith, un verset, le mérite d’une action, une étape de la omra, ou l’heure de la prière.</p>`; return out;
     case 'qibla': {
@@ -2060,7 +2067,7 @@ async function nourHandle(q, it) {
       it.type = 'quran'; return nourHandle(q, it);
     }
     case 'merit': {
-      const hf = await hadFind(q, 3, { merit: true }); if (hf && hf.hits.length) { await heMap(); out.html += nBlock('Son mérite, d’après les hadiths authentiques :', `<div class="nhad">${hf.hits.map(({ d, i }) => hadCard(d, i, hf.rx)).join('')}</div>`); out.hadBind = true; }
+      const hf0 = await hadFind(q, 3 * (pg + 1), { merit: true }); const hf = hf0 && { ...hf0, hits: hf0.hits.slice(3 * pg) }; if (hf && hf.hits.length) { await heMap(); out.html += nBlock('Son mérite, d’après les hadiths authentiques :', `<div class="nhad">${hf.hits.map(({ d, i }) => hadCard(d, i, hf.rx)).join('')}</div>`); out.hadBind = true; }
       const Dd = await deeds(); const gs = semGroups(q); const rx = gs.map((g) => grpRx(g));
       const md = rx.length ? Dd.deeds.map((d) => ({ d, k: rx.filter((r) => r.test(d.t)).length * 3 + rx.filter((r) => r.test(d.s.map((x) => x.fr).join(' '))).length })).filter((x) => x.k >= 3).sort((a, b) => b.k - a.k).slice(0, 2).map((x) => x.d) : [];
       if (md.length) out.html += nBlock('À retenir :', md.map(deedBtn).join(''));
@@ -2068,12 +2075,12 @@ async function nourHandle(q, it) {
       out.online = 'merit'; return out;
     }
     case 'hadith': {
-      const hf = await hadFind(q, 3); if (hf && hf.hits.length) { await heMap(); out.html = nBlock('Dans les recueils de hadiths :', `<div class="nhad">${hf.hits.map(({ d, i }) => hadCard(d, i, hf.rx)).join('')}</div>${hf.total > hf.hits.length ? nAct(`#/hadiths?q=${encodeURIComponent(hf.ws.join(' '))}`, `Voir les ${hf.total} hadiths trouvés`, '', 'Recueils', 'var(--gold)') : ''}`); out.hadBind = true; }
+      const hf0 = await hadFind(q, 3 * (pg + 1)); const hf = hf0 && { ...hf0, hits: hf0.hits.slice(3 * pg) }; if (hf && hf.hits.length) { await heMap(); out.html = nBlock('Dans les recueils de hadiths :', `<div class="nhad">${hf.hits.map(({ d, i }) => hadCard(d, i, hf.rx)).join('')}</div>${hf.total > hf.hits.length ? nAct(`#/hadiths?q=${encodeURIComponent(hf.ws.join(' '))}`, `Voir les ${hf.total} hadiths trouvés`, '', 'Recueils', 'var(--gold)') : ''}`); out.hadBind = true; }
       else if (!(await hadHave()).size) out.warn = 'Pour chercher dans les hadiths, télécharge d’abord les recueils : Apprendre › Les recueils de hadiths.';
       out.online = 'hadith'; return out;
     }
     case 'quran': {
-      const ss = await surahs(); const r = await qFind(q, 3);
+      const ss = await surahs(); const r0 = await qFind(q, 3 * (pg + 1)); const r = { ...r0, hits: r0.hits.slice(3 * pg) };
       if (r.hits.length) out.html = nBlock('Dans le Coran :', r.hits.map((h) => qCard(h, ss)).join('') + (r.total > 3 ? nAct(`#/coran/cherche?q=${encodeURIComponent(r.groups.map((g) => g[0]).join(' '))}`, `Voir les ${r.total} versets`, '', 'Coran', 'var(--gold)') : ''));
       out.online = 'quran'; return out;
     }
@@ -2088,7 +2095,7 @@ async function nourHandle(q, it) {
     case 'dua': case 'feel': {
       const r = await nourAnswer(q);
       for (const [k, rx] of DUA_ALIAS) if (k.test(n)) { const f = r.duas.filter((x) => rx.test(norm2(`${HISN.chap.get(x.c).t} ${x.t || ''}`))); if (f.length) r.duas = f; break; }
-      const dz = r.duas.slice(0, it.type === 'feel' ? 2 : 3);
+      const dz = r.duas.slice(pg * 3, pg * 3 + (it.type === 'feel' ? 2 : 3));
       if (dz.length) out.html += nBlock('Ce que la Sunna et le Coran donnent pour cela :', dz.map((x) => duaCard(x, { kicker: HISN.chap.get(x.c).t, col: 'var(--purple)' })).join(''));
       if (it.type === 'feel') {
         const hf = await hadFind(q, 1, { merit: true }); if (hf && hf.hits.length) { await heMap(); out.html += nBlock('Un hadith pour toi :', `<div class="nhad">${hadCard(hf.hits[0].d, hf.hits[0].i, hf.rx)}</div>`); out.hadBind = true; }
@@ -2113,18 +2120,90 @@ async function nourHandle(q, it) {
   }
 }
 const deedBtn = (d) => `<button class="ndeed" data-deed="${d.id}"><span class="kicker" style="color:${CAT_COL[d.c]}">${esc(DEEDS.cat.get(d.c))}</span><b>${esc(d.t)}</b><small>${esc(d.s.map((x) => x.r.split(' · ')[0]).join(' · '))}</small></button>`;
+// --- tolérance aux fautes et aux écritures variées ---
+const NLEX = [...new Set(['doua', 'douas', 'hadith', 'hadiths', 'coran', 'verset', 'versets', 'sourate', 'recompense', 'merite', 'vertu', 'bienfait', 'bienfaits', 'priere', 'prieres', 'tawaf', 'omra', 'ablution', 'ablutions', 'invocation', 'maintenant', 'patience', 'colere', 'parents', 'pardon', 'repentir', 'paradis', 'enfer', 'mosquee', 'malade', 'maladie', 'triste', 'tristesse', 'angoisse', 'peur', 'dette', 'voyage', 'pluie', 'sommeil', 'dormir', 'reveil', 'mariage', 'enfant', 'enfants', 'qibla', 'maghrib', 'fajr', 'dhohr', 'isha', 'jeune', 'ramadan', 'aumone', 'vendredi', 'misericorde', 'intention', 'sincerite', 'jalousie', 'mensonge', 'orgueil', 'science', 'traduire', 'perdu', 'zamzam', 'medine', 'rawdah', 'quba', ...THES.flat().filter((w) => !w.includes(' ') && w.length >= 5)])];
+function lev(a, b, max) { if (Math.abs(a.length - b.length) > max) return max + 1; const d = Array.from({ length: a.length + 1 }, (_, i) => [i]); for (let j = 1; j <= b.length; j++) d[0][j] = j; for (let i = 1; i <= a.length; i++) { let best = 99; for (let j = 1; j <= b.length; j++) { d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); best = Math.min(best, d[i][j]); } if (best > max) return max + 1; } return d[a.length][b.length]; }
+const NFIX_KEEP = new Set('salam salem salut merci bonjour bonsoir alaykoum alaykum aleykoum barak baraka jazak sourire fille fils femme homme mere pere frere soeur famille quelle quelles quels donne dites faites savoir sinon'.split(' '));
+function nfix(q) {
+  let s = ' ' + q + ' ';
+  const R = [[/\b(dou?['’3]?a+h?s?|du['’3]?a+s?|douaa+s?|dou'as?|do3a|dua'?a)\b/gi, 'doua'], [/\b(had[iy]th?e?s?|hadis|hadit|hadeeth)\b/gi, 'hadith'], [/\b(3omra|[ou]mrah?|ômra)\b/gi, 'omra'], [/\b(tawaf+|towaf|tawwaf)\b/gi, 'tawaf'], [/\b(quran|qur'?an|koran|qoran)\b/gi, 'coran'], [/\b(sourat|surate|surah|sura)\b/gi, 'sourate'], [/\b(recompence|recompanse)\b/gi, 'récompense'], [/\b(salat|salah|sala)\b/gi, 'prière'], [/\b(wudu|woudou|wudhu)\b/gi, 'ablutions'], [/\b(sabr)\b/gi, 'patience'], [/\b(istighfar)\b/gi, 'pardon istighfar']];
+  for (const [a, b] of R) s = s.replace(a, b);
+  s = s.replace(/[\p{L}']+/gu, (w) => { const n = nrm(w); if (n.length < 5 || NLEX.includes(n) || SEM_STOP.has(n) || NFIX_KEEP.has(n)) return w; let best = null, bd = 9; const mx = n.length >= 8 ? 2 : 1; for (const x of NLEX) { if (x[0] !== n[0] && n.length < 8) continue; const d = lev(n, x, mx); if (d < bd) { bd = d; best = x; } } return best && bd <= mx && !n.startsWith(best) ? best : w; });
+  return s.trim();
+}
+// --- contexte de conversation ---
+let NOUR_CTX = null;
+const NI_MORE = /^(et )?(un autre|une autre|d autres|encore|autre chose|la suite|suivant|plus|montre m en (un )?autre|d autres?)\b/;
+const NI_FOLLOW = /^(et|aussi|meme chose|pareil)\b/;
+const NI_NOW = /\b(maintenant|la tout de suite|tout de suite|a cette etape|a ce moment|en ce moment|que (dire|faire) la)\b/;
+const TYPE_PREFIX = { dua: 'doua pour', hadith: 'hadith sur', quran: 'que dit le coran sur', merit: 'mérite de', feel: 'je me sens' };
+function nourContext(q) {
+  const n = nrm(q);
+  if (NOUR_CTX && NI_MORE.test(n) && n.split(' ').length <= 6) return { q: NOUR_CTX.q, it: { ...NOUR_CTX.it, page: (NOUR_CTX.page || 0) + 1 }, more: true };
+  if (NOUR_CTX && NI_FOLLOW.test(n) && n.split(' ').length <= 7 && TYPE_PREFIX[NOUR_CTX.it.type]) {
+    const rest = q.replace(/^\s*(et|aussi|même chose|pareil)\s*(pour|pour un|pour une|sur|de|du)?\s*/i, '').replace(/\?$/, '').trim();
+    if (rest) { const nq = `${TYPE_PREFIX[NOUR_CTX.it.type]} ${rest}`; return { q: nq, it: nourIntent(nq), follow: true }; }
+  }
+  return null;
+}
+// --- Nour sait où tu en es ---
+async function nourNow() {
+  const at = store.get('omra.at', 0); const m = store.get('omra.m', 'o'); const pos = store.get(`omra.pos.${m}`, 0);
+  if (at && Date.now() - at < 4 * 3600e3 && pos > 0) {
+    const D = await omraData(); const st = (D[m] || [])[pos]; if (st) {
+      const fm = st.fm; let h = `<div class="nfact"><span class="kicker">Tu en es là · ${esc(st.st)} · ${esc(st.k || '')}</span><b>${esc(st.t)}</b>${(st.l || []).slice(0, 2).map((x) => `<small>${esc(x)}</small>`).join('')}</div>`;
+      if (fm) h += `<div class="nnote"><p class="nph">${esc(fm.ph)}</p><p>${esc(fm.fr)}</p><span>${esc(fm.src || '')}</span></div>`;
+      return h + nAct(`#/omra/run?m=${m}`, 'Reprendre le guide à cette étape', '', 'Guide', 'var(--gold)');
+    }
+  }
+  const W = adWin(new Date());
+  if (W.open) return `<div class="nfact"><span class="kicker">En ce moment</span><b>C’est le temps des adhkar du ${W.m}</b><small>${esc(W.label)}</small></div>` + nAct(`#/adhkar?m=${W.m}`, `Commencer les adhkar du ${W.m}`, '', 'Adhkar', 'var(--gold)');
+  const pz = store.get('pos', null);
+  if (pz) { const T = prayerTimes(new Date(), pz.lat, pz.lng, S.ptm || autoMethod(pz), !!S.hanafi); const nx = [['fajr', 'Fajr'], ['dhuhr', 'Dhohr'], ['asr', '‘Asr'], ['maghrib', 'Maghrib'], ['isha', '‘Ichâ']].find(([k]) => T[k] > new Date()); if (nx) return `<div class="nfact"><span class="kicker">En ce moment</span><b>Prochaine prière : ${nx[1]} à ${hm(T[nx[0]])}</b><small>Entre deux prières : un peu de Coran, l’istighfar ou une doua personnelle.</small></div>` + nAct('#/tasbih/istighfar', 'Istighfâr (100 fois)', 'Muslim 2702', 'Tasbih', 'var(--green)'); }
+  return nAct('#/', 'Ma journée', 'L’action conseillée en ce moment est en haut de l’accueil');
+}
+// --- questions en arabe ---
+async function nourArabic(q) {
+  const k = stripAr(q).replace(/[^ء-ي ]/g, '').trim(); if (k.length < 2) return '';
+  const ws = k.split(/\s+/).filter((w) => w.length > 1 && !['في', 'من', 'على', 'عن', 'ما', 'هل', 'عن', 'دعاء', 'حديث', 'اية', 'آية', 'سورة', 'فضل'].includes(w));
+  const terms = ws.length ? ws : k.split(/\s+/);
+  let html = '';
+  const H = await hisn(); const dz = H.items.filter((it) => it.ar && terms.every((w) => stripAr(it.ar).includes(w))).slice(0, 2);
+  if (dz.length) html += nBlock('Douas :', dz.map((x) => duaCard(x, { kicker: H.chap.get(x.c).t, col: 'var(--purple)' })).join(''));
+  const ss = await surahs(); const all = await Promise.all(ss.map((s) => surah(s.n))); const qh = [];
+  all.forEach((v, si) => v.forEach((r, ai) => { const t = stripAr(r[0]); if (terms.every((w) => t.includes(w))) qh.push({ s: si + 1, a: ai + 1, r }); }));
+  if (qh.length) html += nBlock(`Dans le Coran (${qh.length} verset${qh.length > 1 ? 's' : ''}) :`, qh.slice(0, 3).map((h) => qCard(h, ss)).join('') + (qh.length > 3 ? nAct(`#/coran/cherche?q=${encodeURIComponent(terms.join(' '))}`, `Voir les ${qh.length} versets`, '', 'Coran', 'var(--gold)') : ''));
+  const have = await hadHave(); const hh = [];
+  for (const b of HORDER) { if (!have.has(b) || hh.length >= 3) continue; const d = await hadBook(b); if (!d) continue; for (let i = 0; i < d.h.length && hh.length < 3; i++) { const t = stripAr(d.h[i][2] || ''); if (terms.every((w) => t.includes(w)) && !/faible|invent/i.test(d.h[i][4] || '')) hh.push({ d, i }); } }
+  if (hh.length) html += nBlock('Dans les hadiths :', `<div class="nhad">${hh.map(({ d, i }) => hadCard(d, i, null)).join('')}</div>`);
+  return html;
+}
+// --- écouter la réponse ---
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('.nsay'); if (!b) return;
+  const box = b.closest('.nans,.nai'); if (!box) return;
+  if (b.classList.contains('on')) { try { speechSynthesis.cancel(); } catch {} b.classList.remove('on'); return; }
+  const parts = [...box.querySelectorAll('.nlead, .nfact b, .nfact small, .nnote p:not(.nph), .fr, .hfr, .nqv p, .nguide b, .nwhy, .naitx p, .naitx li')].map((x) => x.innerText.replace(/[؀-ۿ]+/g, '').replace(/\[\d+\]/g, '').trim()).filter(Boolean);
+  const txt = parts.join('. ').replace(/ﷺ/g, ', paix et bénédictions sur lui,').slice(0, 3800); if (!txt) return;
+  b.classList.add('on');
+  try { speechSynthesis.cancel(); const chunks = txt.match(/[^.!?]{1,220}[.!?]?/g) || [txt]; chunks.forEach((c, i) => { const u = new SpeechSynthesisUtterance(c); const v = trVoice('fr'); if (v) u.voice = v; u.lang = 'fr-FR'; u.rate = 1; if (i === chunks.length - 1) u.onend = () => b.classList.remove('on'); speechSynthesis.speak(u); }); } catch { b.classList.remove('on'); }
+});
 async function askNour() {
   const panel = document.getElementById('nour'); const q0 = panel.querySelector('#nq').value.trim(); if (!q0) return;
   panel.querySelector('#nq').value = '';
   NOUR_LOG.push(`<div class="nme">${esc(q0)}</div>`);
-  const q = q0.replace(/\bsa\s?['’‘ʿ]?\s?[iïy]\b|\bsaï\b/gi, 'sai safa marwa').replace(/\b[ou]mrah?\b/gi, 'omra').replace(/\bt[ao]{1,2}waf\b/gi, 'tawaf');
-  const it = nourIntent(q);
+  let q = nfix(q0).replace(/\bsa\s?['’‘ʿ]?\s?[iïy]\b|\bsaï\b/gi, 'sai safa marwa').replace(/\b[ou]mrah?\b/gi, 'omra').replace(/\bt[ao]{1,2}waf\b/gi, 'tawaf');
+  let it;
+  const ar = /[\u0600-\u06ff]/.test(q0);
+  const cx = !ar && nourContext(q);
+  if (cx) { q = cx.q; it = cx.it; } else it = ar ? { type: 'arabic' } : NI_NOW.test(nrm(q)) && !HAD_Q.test(nrm(q)) ? { type: 'now' } : nourIntent(q);
   NOUR_LOG.push('<div class="nans" id="nwait"><span class="ndots"><i></i><i></i><i></i></span></div>'); drawNour();
   let out; try { out = await nourHandle(q, it); } catch (e) { out = { warn: 'Petite erreur de mon côté, réessaie autrement.' }; console.error(e); }
   NOUR_LOG.pop();
+  if (!['greet', 'fatwa', 'now', 'arabic'].includes(it.type)) NOUR_CTX = { q, it, page: it.page || 0 };
   const online = S.key && navigator.onLine;
   if (out.warn) NOUR_LOG.push(`<div class="nwarn">${esc(out.warn)}</div>`);
-  if (out.html) NOUR_LOG.push(`<div class="nans" data-it="${it.type}">${out.html}</div>`);
+  if (out.html) NOUR_LOG.push(`<div class="nans" data-it="${it.type}">${cx && cx.more ? '<p class="nlead" style="opacity:.75">Encore :</p>' : ''}${out.html}${['greet'].includes(it.type) ? '' : '<button class="nsay" aria-label="Écouter la réponse">🔊 Écouter</button>'}</div>`);
   if (!out.html && !out.warn) NOUR_LOG.push(`<div class="nwarn">Je ne trouve pas de texte sourcé sur ce sujet dans l’appli.${online ? ' Je cherche par le sens…' : ' Essaie avec d’autres mots, ou pose la question à un savant de confiance.'}</div>`);
   drawNour(); applyShow();
   if (online && out.online) {
@@ -2153,7 +2232,7 @@ const APP_LINKS = [
   [/tradui|langue|parler (?:arabe|anglais)|comprend|interpret|chauffeur|taxi/, '#/traduire', 'Traduire', 'Parle en français, la phrase est traduite et lue à voix haute dans sa langue'],
   [/medine|rawda|rawdah|quba|baqi|uhud|ohod|nabawi|mosquee du prophete|tombe du prophete/, '#/omra/run?m=m', 'Ma visite à Médine', 'Mosquée du Prophète ﷺ, Rawdah, salam, Quba, Baqî‘, Uhud, étape par étape'],
   [/heure.{0,6}priere|horaire|adhan|qibla/, '#/prieres', 'Heures de prière', 'Calculées là où tu es, avec la qibla'],
-  [/checklist|valise|bagage|avant (?:le |de )?depart|oublier|preparer/, '#/depart', 'Avant le départ', 'La checklist : papiers, ihram, fauteuil, téléphone, et ce que Nour doit avoir téléchargé'],
+  [/checklist|valise|bagage|avant (?:le |de )?depart|oublier|preparer|emporter|prendre avec moi|mes affaires/, '#/depart', 'Avant le départ', 'La checklist : papiers, ihram, fauteuil, téléphone, et ce que Nour doit avoir téléchargé'],
 ];
 const HWORDS = new Set('recompense recompenses merite merites vertu vertus bienfait bienfaits avantage avantages fadl retribution interet valeur importance gagne gagner pourquoi faire comment etape etapes guide'.split(' '));
 function hadDedupe(list, k) {
@@ -2408,7 +2487,7 @@ async function viewReglages() {
   let est = ''; try { const e = await navigator.storage.estimate(); est = `${(e.usage / 1e9).toFixed(2).replace('.', ',')} Go utilisés sur ${(e.quota / 1e9).toFixed(0)} Go disponibles`; } catch {}
   const masked = S.key ? `${S.key.slice(0, 10)}…${S.key.slice(-4)}` : '';
   $('#view').innerHTML = `<div class="top"><div style="display:flex;align-items:center;gap:10px"><a class="icon-btn" href="#/" aria-label="Retour">${I.back}</a><div style="flex:1"><h1>Réglages</h1><small class="muted">Tout reste sur ton téléphone</small></div></div></div>
-    <section class="rset" id="nomset"><h3>${IC.sprout} Ton prénom</h3><p class="muted">Pour que Nour t’accueille par ton prénom.</p><input id="nomin" class="nomin" value="${esc(S.nom || '')}" placeholder="Ton prénom" autocomplete="given-name" maxlength="24"></section>
+    <section class="rset" id="accset"><h3>♿ Accompagnement</h3><p class="muted">Si tu accompagnes une personne en fauteuil roulant, le guide de la omra, la checklist et le traducteur ajoutent les conseils pratiques (ascenseurs, couloirs, prière assise).</p><label class="trauto" style="margin-top:6px"><input type="checkbox" id="accin" ${S.acc ? 'checked' : ''}> J’accompagne une personne en fauteuil roulant</label></section>
     ${remSection()}
     <section class="rset" id="azset"><h3>🎙️ Voix naturelle du traducteur</h3>
       <p class="muted">Avec une clé Microsoft Azure Speech (gratuite jusqu’à 500 000 caractères par mois), le traducteur parle avec de vraies voix d’homme très naturelles : Hamed en arabe, Henri en français, Guy en anglais… Sans clé, il utilise les voix du téléphone.</p>
@@ -2472,7 +2551,7 @@ async function viewReglages() {
     const dl = $('#azdel'); if (dl) dl.onclick = () => { delete S.azKey; save(); viewReglages().then(() => document.getElementById('azset')?.scrollIntoView({ block: 'center' })); };
   }
 
-  $('#nomin').onchange = (e) => { S.nom = e.target.value.trim() || undefined; if (!S.nom) delete S.nom; save(); toast(S.nom ? `Enchanté, ${S.nom}` : 'Prénom retiré'); };
+  $('#accin').onchange = (e) => { S.acc = e.target.checked; save(); toast(S.acc ? 'Conseils fauteuil activés' : 'Conseils fauteuil désactivés'); };
   $('#recpick').onclick = () => recSheet(() => viewReglages());
   $('#forceupd').onclick = async () => {
     const b = $('#forceupd'); b.disabled = true; b.textContent = 'Téléchargement de la mise à jour…';
@@ -2891,7 +2970,7 @@ async function viewReperes() {
       }); }));
     $('#pshare').onclick = async () => {
       if (!NAV.pos) { toast('Position pas encore trouvée'); return; }
-      const url = `https://maps.google.com/?q=${NAV.pos.lat.toFixed(6)},${NAV.pos.lng.toFixed(6)}`; const text = `Je suis ici${S.nom ? ` (${S.nom})` : ''} :`;
+      const url = `https://maps.google.com/?q=${NAV.pos.lat.toFixed(6)},${NAV.pos.lng.toFixed(6)}`; const text = `Je suis ici :`;
       try { if (navigator.share) await navigator.share({ title: 'Ma position', text, url }); else { await navigator.clipboard.writeText(`${text} ${url}`); toast('Lien de ta position copié'); } } catch {}
     };
   };
@@ -3078,7 +3157,7 @@ async function viewOmraRun(m) {
       <div class="ohead ${map ? 'otaw' : ''}">${map ? `<div class="omap">${map}</div>` : ''}<div style="flex:1;min-width:0"><span class="kicker" style="color:${col}">${esc(st.st)} · ${esc(st.k)}</span>${dots}</div></div>
       <div class="obody">
         <h1 class="otitle">${esc(st.t)}</h1>
-        ${st.l && st.l.length ? `<ul class="olines">${st.l.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+        ${st.l && st.l.length ? `<ul class="olines">${st.l.filter((x) => !x.startsWith('♿') || S.acc).map((x) => `<li>${esc(x.replace(/^♿\s*/, ''))}</li>`).join('')}</ul>` : ''}
         ${fm ? `<div class="ofm" style="--c:${col}"><div class="ofm-top"><span class="kicker">Dis</span>${fm.au || fm.aup ? `<button class="oplay" id="oplay" aria-label="Écouter">${I.play}</button>` : ''}</div>
           ${S.ar && fm.ar ? `<div class="ar" lang="ar" style="font-size:26px">${esc(fm.ar)}</div>` : ''}
           <div class="oph">${esc(fm.ph)}</div><div class="ofr">${esc(fm.fr)}</div>
@@ -3094,7 +3173,7 @@ async function viewOmraRun(m) {
     $('#onext').onclick = () => {
       stopAudio(); try { navigator.vibrate && navigator.vibrate(12); } catch {}
       if (st.end || i >= seq.length - 1) { store.set(key, 0); keepAwake(false); toast(m === 'o' ? 'Omra accomplie, qu’Allah l’accepte' : m === 'm' ? 'Visite accomplie, qu’Allah l’accepte' : 'Tawaf terminé, qu’Allah l’accepte'); location.hash = '#/omra'; return; }
-      i++; store.set(key, i); draw(); window.scrollTo(0, 0);
+      i++; store.set(key, i); store.set('omra.at', Date.now()); store.set('omra.m', m); draw(); window.scrollTo(0, 0);
     };
     $('#oar').onclick = () => { S.ar = !S.ar; save(); draw(); };
     const pl = $('#oplay'); if (pl) pl.onclick = () => D.play(fm.aup || `audio/g/${fm.au}.mp3`, pl);
