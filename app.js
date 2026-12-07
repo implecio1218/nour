@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '63';
+const APP_V = '64';
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 const save = () => store.set('settings', S);
 if (S.nom === undefined && (S.last || Object.keys(store.get('jours', {})).length || (S.perso && S.perso.length))) { S.nom = 'Hafid'; save(); }
@@ -289,10 +289,17 @@ const TR_PH = [
 let TR_LOG = []; let TR_REC = null;
 const trLang = () => TR_L[S.trl] || TR_L.ar;
 const trSide = (who) => (who === 'me' ? TR_FR : trLang());
-function trVoice(code) { try { const vs = speechSynthesis.getVoices(); return vs.find((v) => v.lang && v.lang.toLowerCase().startsWith(code)) || null; } catch { return null; } }
+const TR_MALE = /\b(male|homme|masculin|man)\b|maged|tarik|naayf|hamed|hamdan|fahed|shakir|zayd|daniel|thomas|david|george|guy|ryan|arthur|oliver|henri|paul|mathieu|nicolas|asad|salman|ardi|ahmet|tolga|bashkar|pradeep|-arc-|-arz-|#male/i;
+const TR_FEM = /\bfemale\b|femme|feminin|woman|hoda|zariyah|salma|laila|amina|zeynep|filiz|gadis|damayanti|uzma|tanishaa|amelie|denise|julie|hortense|samantha|karen|zira|siri.?female|-ard-|#female/i;
+function trVoice(code) {
+  try {
+    const vs = speechSynthesis.getVoices().filter((v) => v.lang && v.lang.toLowerCase().replace('_', '-').startsWith(code)); if (!vs.length) return null;
+    return vs.find((v) => TR_MALE.test(`${v.name} ${v.voiceURI}`) && !TR_FEM.test(v.name)) || vs.find((v) => !TR_FEM.test(`${v.name} ${v.voiceURI}`)) || vs[0];
+  } catch { return null; }
+}
 function trSpeak(text, code, btn) {
   try {
-    speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); const v = trVoice(code); if (v) u.voice = v; u.lang = v ? v.lang : code; u.rate = code === 'fr' ? 1 : 0.92;
+    speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); const v = trVoice(code); if (v) u.voice = v; u.lang = v ? v.lang : code; u.rate = code === 'fr' ? 1 : 0.92; u.pitch = v && TR_MALE.test(`${v.name} ${v.voiceURI}`) ? 1 : 0.72;
     if (btn) { btn.classList.add('on'); u.onend = u.onerror = () => btn.classList.remove('on'); }
     speechSynthesis.speak(u); if (!v && code !== 'fr') toast('Voix absente du téléphone pour cette langue : montre l’écran');
   } catch { toast('Lecture vocale indisponible'); }
