@@ -40,7 +40,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '28';
+const APP_V = '30';
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 const save = () => store.set('settings', S);
 function applySize() {
@@ -248,7 +248,13 @@ window.addEventListener('hashchange', go);
 
 /* ---------- views ---------- */
 function hijri() {
-  try { return new Intl.DateTimeFormat('fr-FR-u-ca-islamic-umalqura', { day: 'numeric', month: 'long' }).format(new Date()); } catch { return ''; }
+  try {
+    const parts = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn', { day: 'numeric', month: 'numeric', year: 'numeric' }).formatToParts(new Date());
+    const g = (t) => +(parts.find((x) => x.type === t) || {}).value;
+    const M = ['mouharram', 'safar', 'rabî‘ al-awwal', 'rabî‘ ath-thânî', 'joumâdâ al-oûlâ', 'joumâdâ ath-thâniya', 'rajab', 'cha‘bân', 'ramadân', 'chawwâl', 'dhou l-qa‘da', 'dhou l-hijja'];
+    const d = g('day'), m = g('month'); if (!d || !m || m > 12) return '';
+    return `${d} ${M[m - 1]}`;
+  } catch { return ''; }
 }
 function greg() { return new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'short' }).format(new Date()); }
 
@@ -684,7 +690,7 @@ function duaCard(it, opts = {}) {
     ${it.ph ? `<div class="ph">${nbh(it.ph)}</div>` : ''}
     <div class="fr">${nl2(it.fr)}${it.frp ? ' <em class="muted">(traduction abrégée dans la source)</em>' : ''}</div>
     <div class="dfoot">
-      ${canPlay ? `<button class="dplay" data-act="play" aria-label="Écouter">${I.play}</button>` : ''}
+      ${canPlay ? `<button class="dplay" data-act="play" aria-label="Écouter">${I.play}</button>` : '<span class="noau">Pas d’enregistrement</span>'}
       <span class="dref">${esc(it.ref)}${it.trn ? ' · traduction : Nour' : ''}</span>
       ${it.mr ? `<button class="dinfo" data-act="merit" aria-label="Récompense mentionnée par le Prophète ﷺ">i</button>` : ''}
       <button class="dfav ${fav ? 'on' : ''}" data-act="fav" aria-label="${fav ? 'Retirer des favoris' : 'Ajouter aux favoris'}">${fav ? STAR : STARO}</button>
@@ -1752,7 +1758,7 @@ async function roqItemHtml(step) {
     return `<div class="dcard"><div class="ar" lang="ar">${esc(parts.map((r) => r[0] + ' ' + arNum(r[r.length - 1])).join(' '))}</div><div class="ph">${nbh(parts.map((r) => r[1]).join(' · '))}</div><div class="fr">${esc(parts.map((r) => r[2]).join(' '))}</div>
       <div class="dfoot"><button class="dplay" data-q='${JSON.stringify(step.q)}' aria-label="Écouter">${I.play}</button><span class="dref">Coran ${step.q.map(([s, a1, a2]) => `${s}:${a1}${a2 !== a1 ? '-' + a2 : ''}`).join(', ')} · Alafasy</span></div></div>`; }
   if (step.hisn) { const H = await hisn(); return duaCard(H.byId.get(step.hisn), { kicker: '' }); }
-  if (step.L) { const x = step.L; return `<div class="dcard">${x.t && step.showT ? `<h3 class="dtitle">${esc(x.t)}</h3>` : ''}${x.note ? `<p class="dnote">${esc(x.note)}</p>` : ''}<div class="ar" lang="ar">${esc(x.ar)}</div><div class="ph">${nbh(x.ph)}</div><div class="fr">${esc(x.fr)}</div><div class="dfoot">${x.au ? `<button class="dplay" data-au="${x.au}" aria-label="Écouter">${I.play}</button>` : ''}<span class="dref">${esc(x.ref)}</span></div></div>`; }
+  if (step.L) { const x = step.L; return `<div class="dcard">${x.t && step.showT ? `<h3 class="dtitle">${esc(x.t)}</h3>` : ''}${x.note ? `<p class="dnote">${esc(x.note)}</p>` : ''}<div class="ar" lang="ar">${esc(x.ar)}</div><div class="ph">${nbh(x.ph)}</div><div class="fr">${esc(x.fr)}</div><div class="dfoot">${x.au ? `<button class="dplay" data-au="${x.au}" aria-label="Écouter">${I.play}</button>` : '<span class="noau">Pas d’enregistrement : lis avec la phonétique</span>'}<span class="dref">${esc(x.ref)}</span></div></div>`; }
   return '';
 }
 function bindRoq(root) {
@@ -1760,6 +1766,7 @@ function bindRoq(root) {
   root.querySelectorAll('.dplay[data-au]').forEach((b) => (b.onclick = () => D.play(b.dataset.au, b)));
   bindCards(root); applyShow();
 }
+const RQ_ICO = {"moi": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"24\" cy=\"15\" r=\"7\"/><path d=\"M10 41c1.5-8 7-12 14-12s12.5 4 14 12\"/><path d=\"M36 8l2 3 3 1-3 1-2 3-1-3-3-1 3-1z\" fill=\"currentColor\"/></svg>", "proche": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"17\" cy=\"15\" r=\"6\"/><circle cx=\"33\" cy=\"18\" r=\"5\"/><path d=\"M5 40c1-7 6-11 12-11s11 4 12 11\"/><path d=\"M27 33c1.5-2 3.5-3 6-3 5 0 9 3.5 10 10\"/></svg>", "enfant": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"24\" cy=\"18\" r=\"9\"/><path d=\"M20 17h.01M28 17h.01\" stroke-width=\"4\"/><path d=\"M20.5 22c2 1.6 5 1.6 7 0\"/><path d=\"M14 41c1.5-5 5.5-8 10-8s8.5 3 10 8\"/><path d=\"M24 9c0-3 2-5 5-5\"/></svg>", "douleur": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M16 42V24l-3-4V12a3 3 0 016 0v8M19 20V9a3 3 0 016 0v11M25 20V11a3 3 0 016 0v10M31 21v-6a3 3 0 016 0v13c0 8-5 14-12 14h-3\"/></svg>", "ayn": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 24s7-12 20-12 20 12 20 12-7 12-20 12S4 24 4 24z\"/><circle cx=\"24\" cy=\"24\" r=\"6\"/><path d=\"M9 9l30 30\"/></svg>", "sihr": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M24 5l15 6v11c0 10-7 18-15 21-8-3-15-11-15-21V11z\"/><path d=\"M17 24l5 5 9-10\"/></svg>", "peur": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M33 7a16 16 0 1 0 8 26A13 13 0 0 1 33 7z\"/><path d=\"M36 13l1.5 3 3 1.5-3 1.5L36 22l-1.5-3-3-1.5 3-1.5z\" fill=\"currentColor\"/></svg>"};
 async function viewRoqya(p) {
   const R = await roqya(); const view = $('#view');
   if (p[1] === 'seance') {
@@ -1788,7 +1795,7 @@ async function viewRoqya(p) {
   view.innerHTML = `<section class="qhero2"><span class="kicker" style="color:#9fe7dc">Coran et Sunna authentique, rien d'autre</span><h1>Roqya légiférée</h1>
       <p style="margin:8px 0 0;color:#cfe9e4;font-size:14.5px">Choisis ta situation : je te guide étape par étape, avec la preuve de chaque geste.</p></section>
     <div class="list" style="margin-top:14px">
-      <div class="rcfgs">${(R.configs || []).map((c) => `<a class="rcfgc" href="#/roqya/seance?c=${c.k}" style="--c:${c.col}"><span class="rcdot">${I.play}</span><span style="flex:1;min-width:0"><b>${esc(c.t)}</b><small>${esc(c.sub)} · ${c.steps.length} étapes</small></span></a>`).join('')}</div>
+      <div class="rcfgs">${(R.configs || []).map((c, ix) => `<a class="rcfgc${ix === 0 ? ' big' : ''}" href="#/roqya/seance?c=${c.k}" style="--c:${c.col}"><span class="rcill">${RQ_ICO[c.k] || ''}</span><span class="rctx"><b>${esc(c.t)}</b><small>${esc(c.sub)}</small></span><span class="rcpill">${c.steps.length} étapes</span></a>`).join('')}</div>
       <div class="card" style="padding:14px"><span class="kicker" style="color:var(--teal)">Les conditions</span><ol class="rcond"><li>Avec les paroles d'Allah, Ses noms et attributs, ou des invocations connues.</li><li>Dans une langue compréhensible, sans rien d'obscur.</li><li>Le cœur sait que seul Allah guérit : la roqya n'est qu'une cause.</li></ol><details class="rsrc"><summary>La preuve</summary>${R.cond.map(srcBlock).join('')}</details></div>
       <div class="secgrid" style="padding:0">
         <a class="sec" href="#/roqya/ayn" style="--c:#e8c26a"><span class="sico">${SEC_ICON.protec}</span><b>Mauvais œil</b><small>Prévenir et traiter</small></a>
