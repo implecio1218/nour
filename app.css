@@ -384,15 +384,15 @@ body.reading #nourfab,body.nouropen #nourfab{display:none}
 #splash.out{opacity:0;transform:scale(1.06);pointer-events:none}
 #splash .sw{display:flex;flex-direction:column;align-items:center;gap:22px;transform:translateY(-4vh)}
 #splash .sg{position:relative;width:150px;height:150px}
-#splash .glow{position:absolute;inset:-101px -70px -39px;border-radius:50%;background:radial-gradient(circle,rgba(242,214,140,.55) 0%,rgba(232,194,106,.18) 32%,rgba(232,194,106,0) 66%);opacity:0;transform:scale(.4);animation:spGlow 1.4s .75s cubic-bezier(.2,.8,.2,1) forwards}
-#splash .rays{position:absolute;inset:-151px -120px -89px;opacity:0;background:repeating-conic-gradient(from 0deg,rgba(242,214,140,.10) 0deg 4deg,transparent 4deg 22.5deg);-webkit-mask:radial-gradient(circle,#000 18%,transparent 62%);mask:radial-gradient(circle,#000 18%,transparent 62%);animation:spRays 2.4s .9s ease-out forwards}
+#splash .glow{position:absolute;inset:-101px -70px -39px;border-radius:50%;background:radial-gradient(circle,rgba(242,214,140,.55) 0%,rgba(232,194,106,.18) 32%,rgba(232,194,106,0) 66%);opacity:0;transform:scale(.4);animation:spGlow 1.2s .6s cubic-bezier(.2,.8,.2,1) forwards}
+#splash .rays{position:absolute;inset:-151px -120px -89px;opacity:0;background:repeating-conic-gradient(from 0deg,rgba(242,214,140,.10) 0deg 4deg,transparent 4deg 22.5deg);-webkit-mask:radial-gradient(circle,#000 18%,transparent 62%);mask:radial-gradient(circle,#000 18%,transparent 62%);animation:spRays 2s .7s ease-out forwards}
 #splash svg{position:relative;width:150px;height:150px;overflow:visible;animation:spTurn 1.2s cubic-bezier(.2,.8,.2,1) both}
-#splash .st{fill:none;stroke:#fff;stroke-width:60;stroke-linecap:round;stroke-dasharray:380;stroke-dashoffset:380;animation:spDraw .9s cubic-bezier(.6,.1,.2,1) forwards}
-#splash .dot{fill:#f6dc9a;transform-box:fill-box;transform-origin:center;transform:scale(0);animation:spDot .6s .78s cubic-bezier(.3,1.6,.5,1) forwards;filter:drop-shadow(0 0 10px rgba(242,214,140,.9))}
-#splash .tx{display:flex;flex-direction:column;align-items:center;gap:2px;opacity:0;transform:translateY(10px);animation:spUp .7s 1s cubic-bezier(.2,.8,.2,1) forwards}
+#splash .st{fill:none;stroke:#fff;stroke-width:60;stroke-linecap:round;stroke-dasharray:380;stroke-dashoffset:380;animation:spDraw .75s cubic-bezier(.6,.1,.2,1) forwards}
+#splash .dot{fill:#f6dc9a;transform-box:fill-box;transform-origin:center;transform:scale(0);animation:spDot .5s .62s cubic-bezier(.3,1.6,.5,1) forwards;filter:drop-shadow(0 0 10px rgba(242,214,140,.9))}
+#splash .tx{display:flex;flex-direction:column;align-items:center;gap:2px;opacity:0;transform:translateY(10px);animation:spUp .6s .8s cubic-bezier(.2,.8,.2,1) forwards}
 #splash .tx b{font-size:40px;font-weight:800;letter-spacing:.14em;color:#f5f1e6;padding-left:.14em}
 #splash .tx .arn{font-family:Quran,serif;font-size:30px;color:#e8c26a;line-height:1.3;margin-top:-4px}
-#splash .tg{font-size:12px;font-weight:600;letter-spacing:.22em;text-transform:uppercase;color:#9aa3b8;opacity:0;animation:spFade .8s 1.3s ease forwards}
+#splash .tg{font-size:12px;font-weight:600;letter-spacing:.22em;text-transform:uppercase;color:#9aa3b8;opacity:0;animation:spFade .6s 1s ease forwards}
 @keyframes spDraw{to{stroke-dashoffset:0}}
 @keyframes spTurn{from{transform:translateY(8px) scale(.94);opacity:.6}to{transform:none;opacity:1}}
 @keyframes spDot{to{transform:scale(1)}}
@@ -463,3 +463,4 @@ body.reading #nourfab,body.nouropen #nourfab{display:none}
 .ctog{gap:12px}.cchk{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:var(--card2);color:var(--gold);font-weight:800}
 .ctog[aria-pressed=true] .cchk{background:rgba(232,194,106,.2);box-shadow:inset 0 0 0 1.5px var(--gold)}
 a.olib{display:block;text-align:center;text-decoration:none}
+.adstat.skel{height:108px;background:var(--card);opacity:.5}

@@ -244,7 +244,7 @@ async function viewHome() {
       <span style="font-size:14px;color:#d9cfe6">Que ta journée soit bénie.</span>
       <button class="askbar" id="askbar">${NOUR_ICON(22)}<span>Demande à Nour : une doua, un acte, une situation…</span></button>
     </section>
-    <div id="hadk" class="hadk"></div>
+    <div id="hadk" class="hadk">${adWin(new Date()).open ? '<div class="adstat skel"></div>' : ''}</div>
     <div id="hprayer" style="padding:14px 16px 0"></div>
     <div id="hinstall"></div>
     ${last ? `<a class="cta" href="#/coran/${S.last.s}?a=${S.last.a}"><span class="play">${I.play.replace('currentColor', '#e8c26a')}</span><span style="flex:1"><b style="display:block;font-size:17px;font-weight:800">Reprendre ma lecture</b><span style="font-size:13px;font-weight:600">${esc(last.tr)} · verset ${S.last.a}</span></span></a>`
@@ -1389,7 +1389,7 @@ async function homePrayer() {
   if (!pos) { box.innerHTML = `<a class="hpray locask" href="#/prieres"><span class="lico">${'<svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#e8c26a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 5.5l2.8 6.5h-5.6z" fill="#e8c26a"/><path d="M12 18.5l-2.8-6.5h5.6z" fill="#e8c26a" opacity=".35"/></svg>'}</span><span style="flex:1;min-width:0"><span class="kicker" style="color:var(--gold)">Horaires de prière et qibla</span><b>Calculés selon ta position</b><small>Sans internet, sur ton téléphone</small></span><span class="lbtn">Activer</span></a>`; return; }
   const np = nextPrayer(pos, S.ptm || autoMethod(pos), !!S.hanafi);
   box.innerHTML = `<a class="hpray" href="#/prieres"><span style="flex:1"><span class="kicker" style="color:var(--gold)">Prochaine prière · ${placeName(pos)}</span><b>${PNAMES[np.k]} · ${hm(np.at)}</b></span><span class="pleft">dans ${fmtLeft(np.at - new Date())}</span><span class="qmini" style="--q:${qiblaBearing(pos.lat, pos.lng)}deg" aria-label="Qibla">${'<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24"><path d="M12 3l4 9h-8z" fill="#e8c26a"/><path d="M12 21l-4-9h8z" fill="#3a4666"/></svg>'}</span></a>`;
-  getPos().then((p) => { if (p && route.name === 'home') {} });
+  if (!pos.t || Date.now() - pos.t > 30 * 60 * 1000) getPos();
 }
 
 
@@ -1623,3 +1623,4 @@ $('#nourfab').onclick = () => openNour();
 window.__t = { nourAnswer, hisn: () => HISN };
 applyShow();
 go();
+(window.requestIdleCallback || ((f) => setTimeout(f, 600)))(() => { surahs().then(pagesData).catch(() => {}); hisn().catch(() => {}); deeds().catch(() => {}); });
