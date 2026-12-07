@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '54';
+const APP_V = '55';
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 const save = () => store.set('settings', S);
 if (S.nom === undefined && (S.last || Object.keys(store.get('jours', {})).length || (S.perso && S.perso.length))) { S.nom = 'Hafid'; save(); }
@@ -367,7 +367,7 @@ function trPhrases() {
 async function viewTraduire() {
   const L = trLang(); const can = S.key && navigator.onLine;
   $('#view').innerHTML = `<div class="trwrap">
-    <div class="trtop"><a class="icon-btn" href="#/omra" aria-label="Retour">${I.back}</a>
+    <div class="trtop"><a class="icon-btn" href="#/" id="trback" aria-label="Retour">${I.back}</a>
       <button class="trpair" id="trpair"><span class="trme">Français</span><span class="trsw">⇄</span><span class="trother"><b>${esc(L.n)}</b><small dir="auto">${esc(L.own)}</small></span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></button>
       <button class="icon-btn" id="trclear" aria-label="Effacer" ${TR_LOG.length ? '' : 'hidden'}><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></button></div>
     ${can ? '' : `<div class="trwarn">${!S.key ? 'La traduction utilise ta clé Claude : ajoute-la dans Réglages. En attendant, les phrases utiles marchent sans clé.' : 'Pas de réseau : la traduction libre reviendra avec la connexion. Les phrases utiles marchent hors ligne.'}</div>`}
@@ -385,6 +385,7 @@ async function viewTraduire() {
   $('#trmic-me').onclick = () => need() && trListen('me');
   $('#trmic-you').onclick = () => need() && trListen('you');
   $('#trph').onclick = trPhrases;
+  $('#trback').onclick = (e) => { if (history.length > 1) { e.preventDefault(); history.back(); } };
   $('#trclear').onclick = () => { try { speechSynthesis.cancel(); } catch {} const b = $('#trlog'); b.classList.add('nwipe'); setTimeout(() => { TR_LOG = []; b.classList.remove('nwipe'); trDraw(); }, 300); };
   $('#trform').onsubmit = (e) => { e.preventDefault(); const v = $('#trin').value.trim(); if (!v || !need()) return; $('#trin').value = ''; $('#trin').blur(); trRun(v, 'me'); };
   $('#trpair').onclick = () => sheet(`<span class="kicker">Traduire vers</span><h2 style="margin:4px 0 14px">Quelle langue parle la personne ?</h2><div class="trlangs">${Object.entries(TR_L).map(([k, l]) => `<button data-l="${k}" class="${(S.trl || 'ar') === k ? 'on' : ''}"><span class="trg" dir="auto">${esc(l.g)}</span><b>${l.n}</b><small dir="auto">${esc(l.own)}</small></button>`).join('')}</div>
@@ -479,6 +480,7 @@ function hijri() {
 }
 function greg() { return new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'short' }).format(new Date()); }
 
+function inKSA() { const p = store.get('pos', null); const tz = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return ''; } })(); return tz === 'Asia/Riyadh' || !!(p && p.lat > 16 && p.lat < 32.2 && p.lng > 34.5 && p.lng < 55.7); }
 async function viewHome() {
   const ss = await surahs();
   const last = S.last && ss[S.last.s - 1];
@@ -487,8 +489,9 @@ async function viewHome() {
       <span style="font-size:13px;font-weight:600;color:#d9cfe6">${esc(greg())}${hijri() ? ' · ' + esc(hijri()) : ''}</span>
       <a class="hgear" href="#/reglages" aria-label="Réglages">${I.gear}</a><h1>${S.nom ? `Salâm, ${esc(S.nom)}` : 'As-salâmou ‘alaykoum'}</h1>${S.nom ? '' : '<a href="#/reglages?n=1" style="font-size:13px;font-weight:700;color:var(--gold2)">Ajoute ton prénom</a>'}
       <span style="font-size:14px;color:#d9cfe6">Que ta journée soit bénie.</span>
-      <button class="askbar" id="askbar">${NOUR_ICON(22)}<span>Demande à Nour : une doua, un acte, une situation…</span></button>
+      <div class="askrow"><button class="askbar" id="askbar">${NOUR_ICON(22)}<span>Demande à Nour : une doua, un acte, une situation…</span></button><a class="trq" href="#/traduire" aria-label="Traduire"><span>ع</span><i>⇄</i><span>Fr</span></a></div>
     </section>
+${inKSA() ? `<a class="trhome" href="#/traduire"><span class="trhg"><b>Fr</b><i>⇄</i><b>ع</b></span><span style="flex:1;min-width:0"><b>Traduire en parlant</b><small>Taxi, hôtel, agents de la mosquée : parle en français, il entend en ${esc(trLang().n.toLowerCase())}</small></span><span class="trhgo">${I.back.replace('M15 5l-7 7 7 7', 'M9 5l7 7-7 7')}</span></a>` : ''}
     <div id="hday" class="hday"><div class="dayc skel"></div></div>
     <div id="hadk" class="hadk">${adWin(new Date()).open ? '<div class="adstat skel"></div>' : ''}</div>
     <div id="hprayer" style="padding:14px 16px 0"></div>
