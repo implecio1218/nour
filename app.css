@@ -785,3 +785,18 @@ html,body{background:transparent}html{background:var(--bg)}
 .nwelcome h2{font-family:Fraunces,Jakarta,serif;font-weight:600;font-size:27px}
 .nsug button{border:1px solid rgba(255,255,255,.1);background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.02))}
 @media (prefers-reduced-motion:reduce){.hero .hmoon{animation:none}}
+
+/* bouton Suivant v2 (tous les écrans pas à pas) */
+.onext{position:relative;overflow:hidden;isolation:isolate;gap:12px;padding:0 10px 0 22px;background:linear-gradient(135deg,color-mix(in srgb,var(--c) 70%,#fff) 0%,var(--c) 42%,color-mix(in srgb,var(--c) 72%,#000) 100%);box-shadow:0 16px 34px -14px color-mix(in srgb,var(--c) 95%,transparent),inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 0 rgba(0,0,0,.18);transition:transform .12s}
+.onext:active{transform:scale(.97)}
+.onext::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(105deg,transparent 38%,rgba(255,255,255,.5) 50%,transparent 62%);transform:translateX(-130%);animation:tshine 3.2s 1s ease-in-out infinite}
+.onext>svg{flex:none;width:52px;height:52px;padding:14px;border-radius:50%;background:rgba(8,12,24,.88);color:var(--c);box-shadow:0 6px 16px -6px rgba(0,0,0,.6);transition:transform .2s}
+.onext:active>svg{transform:translateX(4px)}
+.onx{display:flex;flex-direction:column;min-width:0;flex:1}.onx b{font-size:19px;font-weight:800;line-height:1.15}
+.onx small{font-size:12.5px;font-weight:700;opacity:.72;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.oback{border:1px solid var(--edge);background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,0)),var(--card)}
+/* Kaaba 3D */
+.ohead.otaw{flex-direction:column;align-items:stretch;gap:4px}
+.ohead.otaw .omap{width:100%;display:flex;justify-content:center;margin:-4px 0 -6px}
+.kaaba3d{width:min(290px,80vw);height:auto;filter:drop-shadow(0 18px 24px rgba(0,0,0,.45))}
+@media (prefers-reduced-motion:reduce){.onext::before{animation:none}}

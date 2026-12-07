@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '45';
+const APP_V = '46';
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 const save = () => store.set('settings', S);
 if (S.nom === undefined && (S.last || Object.keys(store.get('jours', {})).length || (S.perso && S.perso.length))) { S.nom = 'Hafid'; save(); }
@@ -2160,9 +2160,38 @@ async function keepAwake(on) {
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && (route.name === 'omrarun' || route.name === 'continu')) keepAwake(true); });
 function omraMap(st) {
   if (st.dots && st.dots[0] === 't') {
-    const ang = st.t.startsWith('Ligne') ? -135 : st.t.startsWith('Côtés') ? -20 : 110;
-    const a = ((ang - 90) * Math.PI) / 180, x = 50 + 36 * Math.cos(a), y = 50 + 36 * Math.sin(a);
-    return `<svg viewBox="0 0 100 100" width="92" height="92" role="img" aria-label="Position sur le tour"><circle cx="50" cy="50" r="36" fill="none" stroke="#24304d" stroke-width="7"/><path d="M50 14 A36 36 0 0 1 ${x.toFixed(1)} ${y.toFixed(1)}" fill="none" stroke="${PH_COL.Tawaf}" stroke-width="7" stroke-linecap="round" opacity=".35"/><rect x="39" y="39" width="22" height="22" rx="2" fill="#0a0f1c" stroke="#e8c26a" stroke-width="2.5" transform="rotate(-10 50 50)"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="7" fill="${PH_COL.Tawaf}" stroke="#0a0f1c" stroke-width="2.5" class="glowdot"/></svg>`;
+    const t = st.t.startsWith('Ligne') ? 0 : st.t.startsWith('Côtés') ? 0.42 : 0.82; const tour = st.dots[1] || 1;
+    const cx = 100, cy = 122, rx = 88, ry = 34; const P = (u) => { const th = ((90 - 360 * u) * Math.PI) / 180; return [cx + rx * Math.cos(th), cy + ry * Math.sin(th)]; };
+    const [px, py] = P(t); const back = py < cy;
+    const arc = (u0, u1) => { let d = ''; for (let k = 0; k <= 40; k++) { const [x, y] = P(u0 + ((u1 - u0) * k) / 40); d += `${k ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`; } return d; };
+    const ring = `M${cx - rx} ${cy}a${rx} ${ry} 0 1 0 ${2 * rx} 0a${rx} ${ry} 0 1 0 ${-2 * rx} 0`;
+    const walkers = [5.5, 7, 8.5, 6.2, 9.3, 7.7].map((d, k) => `<circle r="${k % 2 ? 1.6 : 2}" fill="#f5f1e6" opacity="${0.35 + (k % 3) * 0.15}"><animateMotion dur="${d}s" begin="-${k * 1.3}s" repeatCount="indefinite" path="${ring}"/></circle>`).join('');
+    const dot = `<g class="kdot"><circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="11" fill="${PH_COL.Tawaf}" opacity=".25"><animate attributeName="r" values="8;14;8" dur="1.8s" repeatCount="indefinite"/></circle><circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="6.5" fill="${PH_COL.Tawaf}" stroke="#0a0f1c" stroke-width="2.4"/></g>`;
+    return `<svg class="kaaba3d" viewBox="0 8 200 154" role="img" aria-label="Tour ${tour} sur 7, ta position autour de la Kaaba">
+      <defs><radialGradient id="kfl" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#e9e4d6" stop-opacity=".22"/><stop offset=".7" stop-color="#c9c2ae" stop-opacity=".08"/><stop offset="1" stop-color="#c9c2ae" stop-opacity="0"/></radialGradient>
+        <linearGradient id="kL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b2d35"/><stop offset="1" stop-color="#101116"/></linearGradient>
+        <linearGradient id="kR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b1c22"/><stop offset="1" stop-color="#07080b"/></linearGradient>
+        <linearGradient id="kT" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3a3c46"/><stop offset="1" stop-color="#22242c"/></linearGradient>
+        <linearGradient id="kG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b8892f"/><stop offset=".5" stop-color="#f6dc95"/><stop offset="1" stop-color="#b8892f"/></linearGradient></defs>
+      <ellipse cx="${cx}" cy="${cy}" rx="98" ry="44" fill="url(#kfl)"/>
+      <ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="none" stroke="#3dd6c0" stroke-opacity=".18" stroke-width="10"/>
+      <ellipse cx="${cx}" cy="${cy}" rx="64" ry="24" fill="none" stroke="#f5f1e6" stroke-opacity=".08" stroke-dasharray="1 4"/>
+      <path d="${arc(0, t)}" fill="none" stroke="${PH_COL.Tawaf}" stroke-width="4" stroke-linecap="round" opacity=".85"/>
+      ${walkers}
+      ${back ? dot : ''}
+      <path d="M138 112Q184 94 120 74" fill="none" stroke="#e9e4d6" stroke-opacity=".4" stroke-width="3" stroke-linecap="round"/>
+      <ellipse cx="100" cy="128" rx="44" ry="9" fill="#000" opacity=".45"/>
+      <path d="M100 56l36 15v44l-36 15z" fill="url(#kR)"/>
+      <path d="M64 71l36-15v74l-36-15z" fill="url(#kL)"/>
+      <path d="M64 71l36-15 36 15-36 15z" fill="url(#kT)"/>
+      <path d="M64 71l36 15 36-15" fill="none" stroke="#fff" stroke-opacity=".08"/>
+      <path d="M64 79l36 15v6l-36-15z" fill="url(#kG)" opacity=".95"/><path d="M100 94l36-15v6l-36 15z" fill="url(#kG)" opacity=".8"/>
+      <path d="M64 81.5l36 15M100 96.5l36-15" stroke="#7a5a1c" stroke-width=".6" stroke-dasharray="2 1.5" opacity=".7"/>
+      <path d="M105 104l9-3.8v15l-9 3.8z" fill="url(#kG)"/><path d="M106.5 105.5l6-2.5v11.5l-6 2.5z" fill="#7a5a1c" opacity=".6"/>
+      <ellipse cx="100" cy="122" rx="3.2" ry="2.4" fill="#c9ccd6" stroke="#8d93a3" stroke-width=".8"/>
+      <g transform="translate(132 130)"><path d="M-4 0v-7a4 4 0 0 1 8 0v7z" fill="url(#kG)" opacity=".85"/><rect x="-5" y="0" width="10" height="2" rx="1" fill="#b8892f"/></g>
+      ${back ? '' : dot}
+    </svg>`;
   }
   if (st.dots && st.dots[0] === 's') {
     const i = st.dots[1], onHill = st.t.startsWith('Sur'); const fromSafa = (i - 1) % 2 === 0;
@@ -2196,8 +2225,8 @@ async function viewOmraRun(m) {
     const map = omraMap(st);
     $('#view').innerHTML = `
       <div class="otop"><a class="icon-btn" href="#/omra" aria-label="Fermer">${I.close}</a><div class="oprog" style="grid-template-columns:repeat(${m === 'o' ? PHASES.length : 1},minmax(0,1fr))">${prog}</div>
-        <button class="icon-btn" id="oar" aria-pressed="${S.ar}" aria-label="Afficher l'arabe" style="font:700 22px Quran,serif;${S.ar ? 'background:var(--gold);color:#14120c' : ''}">ع</button></div>
-      <div class="ohead">${map ? `<div class="omap">${map}</div>` : ''}<div style="flex:1;min-width:0"><span class="kicker" style="color:${col}">${esc(st.st)} · ${esc(st.k)}</span>${dots}</div></div>
+        <button class="icon-btn" id="oar" aria-pressed="${S.ar}" aria-label="Afficher l'arabe" style="font:700 23px system-ui,sans-serif;line-height:1;${S.ar ? 'background:var(--gold);color:#14120c' : ''}">ع</button></div>
+      <div class="ohead ${st.dots && st.dots[0] === 't' ? 'otaw' : ''}">${map ? `<div class="omap">${map}</div>` : ''}<div style="flex:1;min-width:0"><span class="kicker" style="color:${col}">${esc(st.st)} · ${esc(st.k)}</span>${dots}</div></div>
       <div class="obody">
         <h1 class="otitle">${esc(st.t)}</h1>
         ${st.l && st.l.length ? `<ul class="olines">${st.l.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
@@ -2209,7 +2238,7 @@ async function viewOmraRun(m) {
         ${st.lib ? `<a class="olib2" href="#/continu?b=${encodeURIComponent(location.hash)}"><span class="olico">${I.play}</span><span style="flex:1;min-width:0"><b>Mes douas en continu</b><small>Tes douas, les douas du Coran et de la Sunna, l’une après l’autre</small></span><span class="olgo">${I.back.replace('M15 5l-7 7 7 7', 'M9 5l7 7-7 7')}</span></a>` : ''}
       </div>
       <div class="odock"><button class="oback" id="oback" aria-label="Étape précédente" ${i ? '' : 'disabled'}>${I.back}</button>
-        <button class="onext" id="onext" style="--c:${col}">${esc(st.end ? 'Terminer' : st.next || 'Étape suivante')}<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></button></div>`;
+        <button class="onext" id="onext" style="--c:${col}"><span class="onx"><b>${esc(st.end ? 'Terminer' : st.next || 'Étape suivante')}</b>${!st.end && seq[i + 1] ? `<small>Ensuite : ${esc(seq[i + 1].t)}</small>` : ''}</span><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></button></div>`;
     $('#oback').onclick = () => { if (i) { i--; store.set(key, i); stopAudio(); draw(); window.scrollTo(0, 0); } };
     $('#onext').onclick = () => {
       stopAudio(); try { navigator.vibrate && navigator.vibrate(12); } catch {}
