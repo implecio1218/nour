@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '73';
+const APP_V = '74';
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 const save = () => store.set('settings', S);
 if (S.acc === undefined) { S.acc = S.nom === 'Hafid'; save(); }
@@ -462,6 +462,7 @@ async function go() {
   D.stop(); if (P.queue) { P.el.pause(); P.queue = null; }
   if (CAR.on && !h.startsWith('#/voiture')) { carStop(); keepAwake(false); }
   if (!h.startsWith('#/reperes')) navStop();
+  if (!h.startsWith('#/kaaba') && typeof kbStop === 'function') kbStop();
   closeSheet(); if (typeof closeNour === 'function' && document.getElementById('nour')) closeNour();
   if (p[0] === 'coran' && p[1] === 'cherche') { route = { name: 'qsearch' }; await viewQSearch(q.get('q') || ''); }
   else if (p[0] === 'hifz') { route = { name: 'hifz' }; await viewHifz(+q.get('s') || 1, +q.get('a') || 1); }
@@ -486,6 +487,7 @@ async function go() {
   else if (p[0] === 'nawawi') { route = { name: 'nawawi' }; await viewNawawi(p[1] ? +p[1] : null); window.scrollTo(0, 0); }
   else if (p[0] === 'acte') { history.replaceState(null, '', '#/'); route = { name: 'home' }; await viewHome(); await deeds(); if (DEEDS.byId.get(+p[1])) deedSheet(+p[1]); }
   else if (p[0] === 'depart') { route = { name: 'depart' }; await viewDepart(); window.scrollTo(0, 0); }
+  else if (p[0] === 'kaaba') { route = { name: 'kaaba' }; await viewKaaba(); window.scrollTo(0, 0); }
   else if (p[0] === 'traduire') { route = { name: 'traduire' }; await viewTraduire(); }
   else if (p[0] === 'reperes') { route = { name: 'reperes' }; await viewReperes(); window.scrollTo(0, 0); }
   else if (p[0] === 'reglages') { route = { name: 'reglages' }; await viewReglages(); if (q.get('r')) $('#remset')?.scrollIntoView({ block: 'center' }); if (q.get('n')) $('#nomin')?.focus(); }
@@ -514,7 +516,7 @@ async function viewHome() {
   const ss = await surahs();
   const last = S.last && ss[S.last.s - 1];
   $('#view').innerHTML = `
-    <section class="hero"><div class="pat"></div><svg class="hmoon" viewBox="0 0 160 160" aria-hidden="true"><defs><radialGradient id="hmg" cx="40%" cy="40%" r="70%"><stop offset="0" stop-color="#fff4cf"/><stop offset="1" stop-color="#e8c26a"/></radialGradient></defs><circle cx="80" cy="80" r="74" fill="#f6dc95" opacity=".06"/><path d="M98 28a56 56 0 1 0 34 92A48 48 0 1 1 98 28z" fill="url(#hmg)" opacity=".9"/><g fill="#fff4cf"><circle cx="34" cy="38" r="1.6"/><circle cx="142" cy="30" r="1.2"/><circle cx="24" cy="112" r="1.1"/><circle cx="128" cy="140" r="1.4"/></g></svg>
+    <section class="hero"><div class="pat"></div><div class="hstars" aria-hidden="true"></div><svg class="hmoon" viewBox="0 0 160 160" aria-hidden="true"><defs><radialGradient id="hmg" cx="40%" cy="40%" r="70%"><stop offset="0" stop-color="#fff4cf"/><stop offset="1" stop-color="#e8c26a"/></radialGradient></defs><circle cx="80" cy="80" r="74" fill="#f6dc95" opacity=".06"/><path d="M98 28a56 56 0 1 0 34 92A48 48 0 1 1 98 28z" fill="url(#hmg)" opacity=".9"/><g fill="#fff4cf"><circle cx="34" cy="38" r="1.6"/><circle cx="142" cy="30" r="1.2"/><circle cx="24" cy="112" r="1.1"/><circle cx="128" cy="140" r="1.4"/></g></svg>
       <span class="hdate" style="font-size:13px;font-weight:600;color:#d9cfe6">${esc(greg())}${hijri() ? ' · ' + esc(hijri()) : ''}</span>
       <a class="hgear" href="#/reglages" aria-label="Réglages">${I.gear}</a><a class="hgear htr" href="#/traduire" aria-label="Traduire"><i class="htring"></i><span lang="ar">ع</span><b class="htb">⇄</b></a><h1>As-salâmou ‘alaykoum</h1>
       <span style="font-size:14px;color:#d9cfe6">Que ta journée soit bénie.</span>
@@ -2875,6 +2877,138 @@ const fmtDist = (m) => (m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000
 const cardinal = (b) => ['le nord', 'le nord-est', 'l’est', 'le sud-est', 'le sud', 'le sud-ouest', 'l’ouest', 'le nord-ouest'][Math.round(b / 45) % 8];
 const mapsUrl = (p) => `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}&travelmode=walking`;
 const NAV = { pos: null, head: null, watch: null, ori: null };
+/* ---------- Relief 3D : inclinaison du téléphone + appui ---------- */
+(() => {
+  const RM = matchMedia('(prefers-reduced-motion: reduce)');
+  const root = document.documentElement; let tx = 0, ty = 0, gx = 0, gy = 0, raf = 0, on = false, b0 = null;
+  const tick = () => { tx += (gx - tx) * 0.12; ty += (gy - ty) * 0.12; root.style.setProperty('--tx', tx.toFixed(3)); root.style.setProperty('--ty', ty.toFixed(3)); raf = Math.abs(gx - tx) + Math.abs(gy - ty) > 0.002 ? requestAnimationFrame(tick) : 0; };
+  const ori = (e) => {
+    if (RM.matches || e.beta == null) return; if (b0 == null) b0 = e.beta;
+    b0 += (e.beta - b0) * 0.01; // la position de repos suit lentement la main
+    gx = Math.max(-1, Math.min(1, (e.gamma || 0) / 25)); gy = Math.max(-1, Math.min(1, (e.beta - b0) / 25));
+    if (!raf) raf = requestAnimationFrame(tick);
+  };
+  const start = () => { if (on) return; on = true; window.addEventListener('deviceorientation', ori); };
+  if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) {
+    const ask = () => { DeviceOrientationEvent.requestPermission().then((r) => r === 'granted' && start()).catch(() => {}); document.removeEventListener('click', ask, true); };
+    document.addEventListener('click', ask, true);
+  } else if (typeof DeviceOrientationEvent !== 'undefined') start();
+  const PRESS = '.t3,.srow,.act,.tile,.sec,.ncard,.learnc,.cta,.daynext,.dchip,.kbtaps button,.kbbtn,.hgear,.btn3d';
+  document.addEventListener('pointerdown', (e) => { if (e.target.closest && e.target.closest(PRESS)) { try { navigator.vibrate && navigator.vibrate(8); } catch {} } }, { passive: true });
+})();
+/* ---------- Me situer autour de la Kaaba ---------- */
+// Repères : angle = direction depuis le centre de la Kaaba (0 = nord, 90 = est). Coins orientés vers les 4 points cardinaux.
+const KB_MARKS = [
+  { k: 'pn', a: 90, n: 'Pierre noire', s: 'Coin est · début et fin de chaque tour', r: 1 },
+  { k: 'mz', a: 74, n: 'Multazam', s: 'Le mur entre la Pierre noire et la porte', r: 1 },
+  { k: 'po', a: 60, n: 'La porte', s: 'Porte dorée, en hauteur', r: 1 },
+  { k: 'mq', a: 45, n: 'Maqâm Ibrâhîm', s: 'Petite coupole dorée, face à la porte', r: 1.55 },
+  { k: 'ir', a: 0, n: 'Coin irakien', s: 'Coin nord', r: 1 },
+  { k: 'hj', a: 315, n: 'Hijr Ismâ‘îl', s: 'Le muret en arc de cercle : on passe à l’extérieur', r: 1.5 },
+  { k: 'sh', a: 270, n: 'Coin syrien', s: 'Coin ouest', r: 1 },
+  { k: 'ym', a: 180, n: 'Coin yéménite', s: 'Coin sud · on le touche si possible, sans l’embrasser', r: 1 },
+];
+const KB_FAR = [
+  { k: 'tw', a: 185, n: 'Tour de l’horloge', s: 'Au sud, la plus haute tour' },
+  { k: 'ga', a: 200, n: 'Porte Roi Abdelaziz', s: 'Au sud' },
+  { k: 'gf', a: 270, n: 'Porte Roi Fahd', s: 'À l’ouest' },
+  { k: 'sf', a: 115, n: 'Ṣafâ', s: 'Côté est, début du sa’i' },
+  { k: 'mw', a: 40, n: 'Marwa', s: 'Côté est, au nord' },
+];
+const KB_SIDES = [
+  { from: 90, to: 0, t: 'Côté de la porte', s: 'Multazam, porte, Maqâm Ibrâhîm derrière toi à droite' },
+  { from: 0, to: 270, t: 'Côté du Hijr Ismâ‘îl', s: 'Tu longes le muret en arc de cercle' },
+  { from: 270, to: 180, t: 'Côté ouest', s: 'Vers le coin yéménite' },
+  { from: 180, to: 90, t: 'Entre le coin yéménite et la Pierre noire', s: 'Rabbanâ âtinâ fi d-dounyâ ḥasanah…' },
+];
+const KB = { mode: 'tawaf', b: null, src: '', h: null, ori: null, gps: null };
+const angIn = (b, from, to) => { const d = (from - b + 360) % 360, span = (from - to + 360) % 360; return d <= span; };
+function kbNext(b) { // le tawaf tourne dans le sens inverse des aiguilles d'une montre : l'angle diminue
+  const L = [...KB_MARKS].sort((x, y) => ((b - x.a + 360) % 360 || 360) - ((b - y.a + 360) % 360 || 360));
+  return L;
+}
+function kbSvg(b) {
+  const C = 160, R = 50, RM = 122, P = (a, r) => [C + r * Math.sin((a * Math.PI) / 180), C - r * Math.cos((a * Math.PI) / 180)];
+  const N = P(0, R), E = P(90, R), S = P(180, R), W = P(270, R);
+  const lerp = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
+  const door = lerp(N, E, 0.68), mult = lerp(N, E, 0.86), mq = P(45, R * 1.62), mz = lerp(N, W, 0.5);
+  const you = b != null ? P(b, RM) : null; const nx = b != null ? kbNext(b)[0] : null;
+  const arc = (a1, a2, r) => { const [x1, y1] = P(a1, r), [x2, y2] = P(a2, r); return `M${x1} ${y1} A ${r} ${r} 0 0 0 ${x2} ${y2}`; };
+  const lab = (k, x, y, t, anchor = 'middle') => { const on = nx && nx.k === k; return `<text x="${x}" y="${y}" text-anchor="${anchor}" font-size="${on ? 11 : 9.5}" font-weight="${on ? 800 : 650}" fill="${on ? '#7ff0dd' : '#ece6d6'}" font-family="system-ui" paint-order="stroke" stroke="#0b1020" stroke-width="3">${t}</text>`; };
+  return `<svg class="kbmap" viewBox="0 0 320 320" role="img" aria-label="La Kaaba vue du dessus et ta position">
+    <defs><radialGradient id="kbg" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#f4efe3"/><stop offset="1" stop-color="#cfc6b2"/></radialGradient>
+    <radialGradient id="kby" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#7ff0dd"/><stop offset="1" stop-color="#7ff0dd" stop-opacity="0"/></radialGradient>
+    <marker id="kba" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto"><path d="M0 0L8 4L0 8z" fill="#e8c26a"/></marker></defs>
+    <circle cx="${C}" cy="${C}" r="150" fill="url(#kbg)" opacity=".1"/>
+    <circle cx="${C}" cy="${C}" r="${RM}" fill="none" stroke="#e8c26a" stroke-width="1" stroke-dasharray="3 5" opacity=".5"/>
+    <path d="${arc(75, 25, RM + 13)}" stroke="#e8c26a" stroke-width="2" fill="none" marker-end="url(#kba)" opacity=".75"/>
+    <line x1="${E[0]}" y1="${E[1]}" x2="${C + 150}" y2="${C}" stroke="#2bb673" stroke-width="2" stroke-dasharray="4 4"/>
+    <text x="${C + 148}" y="${C + 14}" text-anchor="end" font-size="9" fill="#5fdc9a" font-weight="700" font-family="system-ui">lumière verte</text>
+    <path d="M${N[0]} ${N[1]} A ${R * 0.82} ${R * 0.82} 0 0 0 ${W[0]} ${W[1]}" fill="none" stroke="#e6dfcf" stroke-width="6" stroke-linecap="round" opacity=".85"/>
+    <polygon points="${[N, E, S, W].map((p) => p.join(',')).join(' ')}" fill="#0d0d0d" stroke="#e8c26a" stroke-width="2"/>
+    <polygon points="${[0, 90, 180, 270].map((a) => P(a, R * 0.64).join(',')).join(' ')}" fill="none" stroke="#e8c26a" stroke-width="2.4" opacity=".9"/>
+    <rect x="${door[0] - 4}" y="${door[1] - 4}" width="8" height="8" fill="#e8c26a" transform="rotate(45 ${door[0]} ${door[1]})"/>
+    <circle cx="${mult[0]}" cy="${mult[1]}" r="2.6" fill="#ece6d6"/>
+    <circle cx="${mq[0]}" cy="${mq[1]}" r="6" fill="#e8c26a" stroke="#fff6d6" stroke-width="1.2"/>
+    <rect x="${mz[0] - 3}" y="${mz[1] - 1.5}" width="6" height="3" fill="#e8c26a" transform="rotate(45 ${mz[0]} ${mz[1]})"/>
+    <circle cx="${E[0]}" cy="${E[1]}" r="5.5" fill="#000" stroke="#fff" stroke-width="1.8"/>
+    ${lab('pn', E[0] + 9, E[1] + 4, 'Pierre noire', 'start')}
+    ${lab('mz', mult[0] + 9, mult[1] + 2, 'Multazam', 'start')}
+    ${lab('po', door[0] + 8, door[1] - 4, 'La porte', 'start')}
+    ${lab('mq', mq[0] + 9, mq[1] - 2, 'Maqâm Ibrâhîm', 'start')}
+    ${lab('ir', N[0], N[1] - 10, 'Coin irakien')}
+    ${lab('hj', W[0] + 2, N[1] - 4, 'Hijr Ismâ‘îl', 'end')}
+    ${lab('sh', W[0] - 8, W[1] + 4, 'Coin syrien', 'end')}
+    ${lab('ym', S[0], S[1] + 16, 'Coin yéménite')}
+    ${KB_FAR.map((m) => { const [x, y] = P(m.a, 150); return `<text x="${x}" y="${y + 3 + (m.a === 270 ? -16 : 0)}" text-anchor="${x > C + 40 ? 'end' : x < C - 40 ? 'start' : 'middle'}" font-size="8.5" fill="#9aa6c4" font-family="system-ui">${m.n}</text>`; }).join('')}
+    <text x="${C}" y="10" text-anchor="middle" font-size="10" font-weight="800" fill="#9aa6c4" font-family="system-ui">N ↑</text>
+    ${you ? `<circle cx="${you[0]}" cy="${you[1]}" r="18" fill="url(#kby)" class="kbpulse"/><circle cx="${you[0]}" cy="${you[1]}" r="7" fill="#7ff0dd" stroke="#03211c" stroke-width="2"/><text x="${you[0]}" y="${you[1] - 12}" text-anchor="middle" font-size="9.5" font-weight="800" fill="#7ff0dd" font-family="system-ui" paint-order="stroke" stroke="#0b1020" stroke-width="3">Toi</text>` : ''}
+  </svg>`;
+}
+function kbInfo(b) {
+  if (b == null) return `<div class="kbinfo"><b>Où es-tu ?</b><small>Active la boussole, ou touche plus bas le repère que tu vois devant toi.</small></div>`;
+  const side = KB_SIDES.find((s) => angIn(b, s.from, s.to)) || KB_SIDES[0];
+  const L = kbNext(b); const n1 = L[0], n2 = L[1];
+  return `<div class="kbinfo"><span class="kicker">${KB.src}</span><b>${side.t}</b><small>${side.s}</small>
+    <div class="kbnext"><span>Prochain repère</span><b>${n1.n}</b><small>${n1.s}</small><span style="margin-top:6px">Puis</span><b style="font-size:15px">${n2.n}</b></div></div>`;
+}
+function kbDraw() { const m = $('#kbm'), i = $('#kbi'); if (m) m.innerHTML = kbSvg(KB.b); if (i) i.innerHTML = kbInfo(KB.b); }
+function kbStop() { if (KB.ori) window.removeEventListener(KB.ori[0], KB.ori[1]); KB.ori = null; if (KB.gps != null) navigator.geolocation.clearWatch(KB.gps); KB.gps = null; }
+function kbStart() {
+  kbStop(); let last = 0;
+  const h = (e) => {
+    const v = e.webkitCompassHeading != null ? e.webkitCompassHeading : e.absolute || e.type === 'deviceorientationabsolute' ? 360 - e.alpha : null;
+    if (v == null || isNaN(v)) return; KB.h = v;
+    if (KB.lockGps && Date.now() - KB.lockGps < 8000) return;
+    KB.b = Math.round((KB.mode === 'tawaf' ? v + 90 : v + 180) % 360); KB.src = KB.mode === 'tawaf' ? 'Boussole · Kaaba à ta gauche' : 'Boussole · tu fais face à la Kaaba';
+    if (Date.now() - last > 250) { last = Date.now(); kbDraw(); }
+  };
+  const go = () => { const ev = 'ondeviceorientationabsolute' in window ? 'deviceorientationabsolute' : 'deviceorientation'; window.addEventListener(ev, h); KB.ori = [ev, h]; toast('Boussole activée : tiens le téléphone à plat, devant toi'); };
+  if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) DeviceOrientationEvent.requestPermission().then((r) => (r === 'granted' ? go() : toast('Boussole refusée'))).catch(() => toast('Boussole indisponible'));
+  else go();
+  if (navigator.geolocation) KB.gps = navigator.geolocation.watchPosition((p) => {
+    const pos = { lat: p.coords.latitude, lng: p.coords.longitude }; const K = { lat: 21.422487, lng: 39.826206 };
+    if (p.coords.accuracy <= 12 && geoDist(K, pos) < 130 && geoDist(K, pos) > 8) { KB.b = Math.round(geoBear(K, pos)); KB.src = `GPS · précision ${Math.round(p.coords.accuracy)} m`; KB.lockGps = Date.now(); kbDraw(); }
+  }, () => {}, { enableHighAccuracy: true, maximumAge: 3000 });
+}
+async function viewKaaba() {
+  $('#view').innerHTML = `<div class="top"><div style="display:flex;align-items:center;gap:10px"><a class="icon-btn" href="#/omra" id="kbback" aria-label="Retour">${I.back}</a><div style="flex:1"><h1>Me situer autour de la Kaaba</h1><small class="muted">Vue du dessus · le tawaf tourne dans le sens de la flèche dorée</small></div></div></div>
+    <div class="kbwrap"><div id="kbm" class="kbm"></div><div id="kbi"></div>
+    <div class="seg kbseg" style="grid-template-columns:1fr 1fr;--acc:#7ff0dd"><button data-m="tawaf" aria-selected="${KB.mode === 'tawaf'}">Je fais le tawaf</button><button data-m="face" aria-selected="${KB.mode === 'face'}">Je regarde la Kaaba</button></div>
+    <button class="act primary" id="kbgo" style="background:linear-gradient(160deg,#8ff5e4,#35c7b2);color:#03211c">${IC.compass}<span style="flex:1">Activer la boussole</span></button>
+    <h3 style="margin:18px 4px 8px;font-size:16px">Ou touche ce que tu vois devant toi</h3>
+    <div class="kbtaps">${[...KB_MARKS, ...KB_FAR].map((m) => `<button data-a="${m.a}" data-k="${m.k}"><b>${m.n}</b><small>${m.s}</small></button>`).join('')}</div>
+    <p class="muted" style="font-size:12.5px;margin:14px 4px 30px">Repères fixes : les coins de la Kaaba sont orientés vers les quatre points cardinaux, la Pierre noire est au coin est. Les directions des portes et de la Tour de l’horloge sont approximatives. Sous les toits et dans la foule, la boussole peut dévier : vérifie avec un repère que tu vois.</p></div>`;
+  kbDraw();
+  $('#kbback').onclick = (e) => { kbStop(); if (history.length > 1) { e.preventDefault(); history.back(); } };
+  $('#kbgo').onclick = () => { kbStart(); $('#kbgo').querySelector('span').textContent = 'Boussole active'; };
+  document.querySelectorAll('.kbseg [data-m]').forEach((b) => (b.onclick = () => { KB.mode = b.dataset.m; document.querySelectorAll('.kbseg [data-m]').forEach((x) => x.setAttribute('aria-selected', x === b)); if (KB.h != null) { KB.b = Math.round((KB.mode === 'tawaf' ? KB.h + 90 : KB.h + 180) % 360); kbDraw(); } }));
+  document.querySelectorAll('.kbtaps [data-a]').forEach((b) => (b.onclick = () => {
+    const a = +b.dataset.a; const far = KB_FAR.some((m) => m.k === b.dataset.k);
+    // « je vois X devant moi » : en tawaf, X est sur ta gauche s'il est sur la Kaaba ; un repère lointain est derrière la Kaaba si tu la regardes
+    KB.b = far ? (a + 180) % 360 : KB.mode === 'tawaf' ? (a + 8) % 360 : a; KB.src = `Repère choisi : ${b.querySelector('b').textContent}`; KB.lockGps = Date.now(); kbDraw(); window.scrollTo({ top: 0, behavior: 'smooth' }); try { navigator.vibrate && navigator.vibrate(10); } catch {}
+  }));
+}
 function navStop() { if (NAV.watch != null) navigator.geolocation.clearWatch(NAV.watch); NAV.watch = null; if (NAV.ori) window.removeEventListener(NAV.ori[0], NAV.ori[1]); NAV.ori = null; }
 function navStart(onUpd) {
   navStop();
@@ -3133,6 +3267,7 @@ async function viewOmra() {
       <a class="srow" href="#/douas/c/1001"><span class="num"><span>${SEC_ICON.coran}</span></span><span class="mid"><b>Douas du Coran</b><small>58 douas, avec audio</small></span></a>
       <a class="srow" href="#/omra/run?m=m"><span class="num"><span>${plIcon('porte', 20)}</span></span><span class="mid"><b>Ma visite à Médine</b><small>${store.get('omra.pos.m', 0) ? `Reprendre : ${esc(D3.m[store.get('omra.pos.m', 0)].t)}` : 'Mosquée du Prophète ﷺ, Rawdah, salam, Quba, Baqî‘'}</small></span></a>
       <a class="srow" href="#/depart"><span class="num" style="color:#5ab0ff;background:rgba(90,176,255,.14)"><span>${CHECK}</span></span><span class="mid"><b>Avant le départ</b><small>La checklist : papiers, ihram, fauteuil, Nour prêt</small></span></a>
+      <a class="srow" href="#/kaaba"><span class="num" style="color:#7ff0dd;background:rgba(127,240,221,.14)"><span>${IC.compass}</span></span><span class="mid"><b>Me situer autour de la Kaaba</b><small>Repères du tawaf et ta position, avec la boussole</small></span></a>
       <a class="srow" href="#/traduire"><span class="num" style="color:#3dd6c0;background:rgba(61,214,192,.14)"><span style="font:800 15px system-ui">ع⇄</span></span><span class="mid"><b>Traduire</b><small>Parler avec le personnel, un chauffeur, un pèlerin</small></span></a>
       <a class="srow" href="#/reperes"><span class="num"><span>${plIcon('rdv', 20)}</span></span><span class="mid"><b>Me repérer</b><small>Mes lieux, boussole, itinéraire, je suis perdu</small></span></a>
       ${po || pt ? '<button class="ghost" id="oreset">Recommencer depuis le début</button>' : ''}
@@ -3154,7 +3289,7 @@ async function viewOmraRun(m) {
       <div class="otop"><a class="icon-btn" href="#/omra" aria-label="Fermer">${I.close}</a><div class="oprog" style="grid-template-columns:repeat(${m !== 't' ? PHX.length : 1},minmax(0,1fr))">${prog}</div>
         <button class="icon-btn" id="ofaq" aria-label="Imprévus et questions" style="font:800 19px system-ui;color:var(--teal)">?</button>
         <button class="icon-btn" id="oar" aria-pressed="${S.ar}" aria-label="Afficher l'arabe" style="font:700 23px system-ui,sans-serif;line-height:1;${S.ar ? 'background:var(--gold);color:#14120c' : ''}">ع</button></div>
-      <div class="ohead ${map ? 'otaw' : ''}">${map ? `<div class="omap">${map}</div>` : ''}<div style="flex:1;min-width:0"><span class="kicker" style="color:${col}">${esc(st.st)} · ${esc(st.k)}</span>${dots}</div></div>
+      <div class="ohead ${map ? 'otaw' : ''}">${map ? `<div class="omap">${map}</div>` : ''}${st.st === 'Tawaf' || (st.dots && st.dots[0] === 't') ? `<a class="kbbtn" href="#/kaaba">${IC.compass}<span>Me situer autour de la Kaaba</span></a>` : ''}<div style="flex:1;min-width:0"><span class="kicker" style="color:${col}">${esc(st.st)} · ${esc(st.k)}</span>${dots}</div></div>
       <div class="obody">
         <h1 class="otitle">${esc(st.t)}</h1>
         ${st.l && st.l.length ? `<ul class="olines">${st.l.filter((x) => !x.startsWith('♿') || S.acc).map((x) => `<li>${esc(x.replace(/^♿\s*/, ''))}</li>`).join('')}</ul>` : ''}
