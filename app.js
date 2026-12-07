@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '58';
+const APP_V = '59';
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 const save = () => store.set('settings', S);
 if (S.nom === undefined && (S.last || Object.keys(store.get('jours', {})).length || (S.perso && S.perso.length))) { S.nom = 'Hafid'; save(); }
@@ -2860,7 +2860,7 @@ async function viewContinu(back) {
     const x = L[S.contI]; const n = L.length;
     const card = x.p ? `<article class="contcard"><span class="kicker" style="color:var(--gold)">${esc(x.src)}</span><h2>${esc(x.p.t || 'Ma doua')}</h2><p class="contfr big">${nl2(x.p.x)}</p></article>`
       : `<div class="contcard showall"><span class="kicker" style="color:var(--purple)">${esc(x.src)}</span>${duaCard(x.it, { kicker: '' })}</div>`;
-    view.innerHTML = `<div class="otop"><a class="icon-btn" href="${back}" aria-label="Retour">${I.back}</a><button class="ctitle" id="clist" aria-label="Voir la liste des douas"><b>Douas en continu</b><small>${S.contI + 1} sur ${n} · ${esc(x.src)} <span class="cldn">Liste ▾</span></small></button><button class="icon-btn" id="csrc" aria-label="Choisir les sources">${I.gear}</button></div>
+    view.innerHTML = `<div class="otop"><a class="icon-btn" href="${back}" aria-label="Retour">${I.back}</a><button class="ctitle" id="clist" aria-label="Voir la liste des douas"><b>Douas en continu</b><small>${esc(x.src)}</small></button><button class="icon-btn" id="csrc" aria-label="Choisir les sources">${I.gear}</button></div>
       <div class="contbar"><i style="width:${(100 * (S.contI + 1)) / n}%"></i></div>
       <div class="cnav"><span>Doua <b>${S.contI + 1}</b> sur ${n}</span>${S.contI ? `<button id="ctop"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>Revenir au début</button>` : ''}<button id="clist2"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Choisir</button></div>
       <div class="contwrap" id="cw">${card}</div>
