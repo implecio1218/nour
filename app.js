@@ -40,7 +40,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '32';
+const APP_V = '33';
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 const save = () => store.set('settings', S);
 function applySize() {
@@ -237,6 +237,9 @@ async function go() {
   else if (p[0] === 'roqya') { route = { name: 'roqya' }; await viewRoqya(p); window.scrollTo(0, 0); }
   else if (p[0] === 'tasbih') { route = { name: 'tasbih' }; await viewTasbih(p[1]); }
   else if (p[0] === 'continu') { route = { name: 'continu' }; await viewContinu(q.get('b') ? decodeURIComponent(q.get('b')) : '#/douas'); }
+  else if (p[0] === 'apprendre') { route = { name: 'apprendre' }; await viewApprendre(); }
+  else if (p[0] === 'noms') { route = { name: 'noms' }; await viewNoms(p[1] ? +p[1] : null); window.scrollTo(0, 0); }
+  else if (p[0] === 'nawawi') { route = { name: 'nawawi' }; await viewNawawi(p[1] ? +p[1] : null); window.scrollTo(0, 0); }
   else if (p[0] === 'reglages') { route = { name: 'reglages' }; await viewReglages(); }
   else if (p[0] === 'prieres') { route = { name: 'prieres' }; await viewPrieres(); }
   else if (p[0] === 'routine') { route = { name: 'routine' }; await viewRoutine(p, q); }
@@ -282,6 +285,7 @@ async function viewHome() {
       <a class="tile" href="#/douas/perso"><span class="ico" style="background:rgba(232,194,106,.16);color:var(--gold)">${SEC_ICON.perso}</span><span><b>Mes douas</b><small>Personnelles</small></span></a>
       <a class="tile" href="#/prieres"><span class="ico" style="background:rgba(232,194,106,.16);color:var(--gold)">${'<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 5l3 7h-6z" fill="currentColor"/></svg>'}</span><span><b>Prières et qibla</b><small>Selon ta position</small></span></a>
       <a class="tile" href="#/omra"><span class="ico" style="background:rgba(201,140,255,.16);color:var(--purple)">${TABS[2][2]}</span><span><b>Omra</b><small>Pas à pas</small></span></a>
+      <a class="tile" href="#/apprendre"><span class="ico" style="background:rgba(232,194,106,.16);color:var(--gold)">${I.book}</span><span><b>Apprendre</b><small>99 noms · 40 hadiths</small></span></a>
       <a class="tile" href="#/roqya"><span class="ico" style="background:rgba(61,214,192,.16);color:var(--teal)">${SEC_ICON.protec}</span><span><b>Roqya</b><small>Légiférée</small></span></a>
       <a class="tile" href="#/tasbih"><span class="ico" style="background:rgba(43,182,115,.16);color:var(--green)">${SEC_ICON.dhikr}</span><span><b>Tasbih</b><small>Compteurs</small></span></a>
     </div>
@@ -556,6 +560,68 @@ async function viewHifz(n, a) {
   const leave = () => { stopAll(); window.removeEventListener('hashchange', leave); };
   window.addEventListener('hashchange', leave);
   draw();
+}
+
+/* ---------- apprendre : 99 noms d'Allah et 40 hadiths de Nawawi ---------- */
+let NOMS = null, NAWA = null;
+async function noms() { if (!NOMS) NOMS = await (await fetch('data/noms.json')).json(); return NOMS; }
+async function nawa() { if (!NAWA) NAWA = await (await fetch('data/nawawi.json')).json(); return NAWA; }
+async function viewNoms(i) {
+  const D = await noms(); const L = D.names; if (!S.nomsOk) S.nomsOk = [];
+  const ok = new Set(S.nomsOk); const view = $('#view');
+  if (i == null) {
+    view.innerHTML = `<section class="nhero"><a class="icon-btn glass" href="#/apprendre" aria-label="Retour">${I.back}</a>
+      <span class="kicker" style="color:#f2d68c;margin-top:14px;display:block">Al-Asmâ’ al-Husnâ</span><h1>Les plus beaux noms d’Allah</h1>
+      <div class="nprog"><span class="dring" style="--p:${ok.size / L.length}"><b>${ok.size}<small>/${L.length}</small></b></span><p>« ${esc(D.intro.h.replace(/^.*?« |»\s*$/g, ''))} »<span>${esc(D.intro.ref)}</span></p></div></section>
+      <div class="ngrid">${L.map((x, k) => `<a class="ncard ${ok.has(k) ? 'ok' : ''}" href="#/noms/${k + 1}"><span class="nar">${esc(x.ar)}</span><b>${esc(x.t)}</b><small>${esc(x.fr)}</small>${ok.has(k) ? '<i>✓</i>' : ''}</a>`).join('')}</div>
+      <p class="muted" style="font-size:12.5px;line-height:1.5;padding:14px 20px 0">${esc(D.intro.src)} Les noms d’Allah ne se limitent pas à 99.</p>`;
+    return;
+  }
+  const k = i - 1; const x = L[k]; if (!x) { location.replace('#/noms'); return; }
+  let src = '';
+  if (x.q) { const v = await surah(x.q[0]); const r = v[x.q[1] - 1]; src = `<div class="dcard showall" style="margin-top:14px"><span class="kicker" style="color:var(--blue)">Dans le Coran · ${esc(SURAHS[x.q[0] - 1].tr)} ${x.q[0]}:${x.q[1]}</span><div class="ar" lang="ar">${esc(r[0])} ${arNum(x.q[1])}</div><div class="fr">${esc(r[2])}</div><div class="dfoot"><button class="dplay" id="nplay" aria-label="Écouter">${I.play}</button><button class="vtaf" id="ntaf">${I.book}<span>Explication du verset</span></button></div></div>`; }
+  else src = `<div class="hsrc" style="margin-top:14px"><span class="kicker" style="color:var(--gold)">Dans la Sunna</span><p style="margin-top:6px">${esc(x.h)}</p><span>${esc(x.ref)}</span></div>`;
+  view.innerHTML = `<div class="otop"><a class="icon-btn" href="#/noms" aria-label="Retour">${I.back}</a><span style="flex:1"><b style="display:block">Nom ${i} sur ${L.length}</b><small class="muted">${ok.size} appris</small></span></div>
+    <div class="nfull"><span class="nbig">${esc(x.ar)}</span><h1>${esc(x.t)}</h1><p class="nmean">${esc(x.fr)}</p>${src}
+      <button class="act ${ok.has(k) ? '' : 'primary'}" id="nok" style="${ok.has(k) ? '' : 'background:var(--green);color:#06130d'}">${ok.has(k) ? 'Retirer de mes noms appris' : `${CHECK} Je le connais et je le comprends`}</button></div>
+    <div class="odock"><button class="oback" id="nprev" ${k ? '' : 'disabled'} aria-label="Nom précédent">${I.back}</button><button class="onext" id="nnext" style="--c:var(--gold)">${k < L.length - 1 ? 'Nom suivant' : 'Retour à la liste'}<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></button></div>`;
+  document.body.classList.add('reading');
+  $('#nok').onclick = () => { ok.has(k) ? ok.delete(k) : ok.add(k); S.nomsOk = [...ok]; save(); if (ok.has(k)) { toast(ok.size === L.length ? 'Tous les noms appris, qu’Allah t’en fasse profiter' : `${ok.size} noms appris`); try { navigator.vibrate && navigator.vibrate([20, 40, 20]); } catch {} } viewNoms(i); };
+  $('#nprev').onclick = () => location.replace(`#/noms/${i - 1}`);
+  $('#nnext').onclick = () => location.replace(k < L.length - 1 ? `#/noms/${i + 1}` : '#/noms');
+  const t = $('#ntaf'); if (t) t.onclick = () => tafsirSheet(x.q[0], x.q[1]);
+  const pl = $('#nplay'); if (pl) pl.onclick = () => P.playList([[x.q[0], x.q[1]]]);
+}
+async function viewNawawi(i) {
+  const D = await nawa(); const L = D.h; if (!S.nawaOk) S.nawaOk = [];
+  const ok = new Set(S.nawaOk); const view = $('#view');
+  if (i == null) {
+    view.innerHTML = `<section class="nhero hw"><a class="icon-btn glass" href="#/apprendre" aria-label="Retour">${I.back}</a>
+      <span class="kicker" style="color:#9fe7dc;margin-top:14px;display:block">L’imam An-Nawawî</span><h1>Les 40 hadiths</h1>
+      <div class="nprog"><span class="dring" style="--p:${ok.size / L.length}"><b>${ok.size}<small>/${L.length}</small></b></span><p>Les fondements de la religion en quelques paroles du Prophète ﷺ. Lis-en un par jour.</p></div></section>
+      <div class="list">${L.map((h, k) => `<a class="hwrow ${ok.has(k) ? 'ok' : ''}" href="#/nawawi/${k + 1}"><span class="hwn">${ok.has(k) ? '✓' : h.n}</span><b>${esc(h.t)}</b></a>`).join('')}</div>
+      <p class="muted" style="font-size:12.5px;line-height:1.5;padding:14px 20px 0">${esc(D.src)}</p>`;
+    return;
+  }
+  const k = i - 1; const h = L[k]; if (!h) { location.replace('#/nawawi'); return; }
+  view.innerHTML = `<div class="otop"><a class="icon-btn" href="#/nawawi" aria-label="Retour">${I.back}</a><span style="flex:1"><b style="display:block">Hadith ${h.n} sur ${L.length}</b><small class="muted">${ok.size} lus</small></span></div>
+    <div class="nfull" style="text-align:left"><span class="kicker" style="color:var(--teal)">Hadith ${h.n}</span><h1 style="text-align:left;font-size:24px">${esc(h.t)}</h1>
+      <div class="dcard showall" style="margin-top:12px"><div class="fr" style="font-size:17px;line-height:1.7;color:var(--ink)">${esc(h.fr)}</div></div>
+      <details class="rsrc"><summary>Le texte arabe</summary><div class="ar" lang="ar" style="font-size:24px;line-height:2;margin-top:8px">${esc(h.ar)}</div></details>
+      <button class="act ${ok.has(k) ? '' : 'primary'}" id="hok" style="${ok.has(k) ? '' : 'background:var(--teal);color:#06201c'}">${ok.has(k) ? 'Retirer de mes hadiths lus' : `${CHECK} Je l’ai lu et médité`}</button></div>
+    <div class="odock"><button class="oback" id="hprev" ${k ? '' : 'disabled'} aria-label="Hadith précédent">${I.back}</button><button class="onext" id="hnext" style="--c:var(--teal)">${k < L.length - 1 ? 'Hadith suivant' : 'Retour à la liste'}<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></button></div>`;
+  document.body.classList.add('reading');
+  $('#hok').onclick = () => { ok.has(k) ? ok.delete(k) : ok.add(k); S.nawaOk = [...ok]; save(); if (ok.has(k)) toast(`${ok.size} hadiths lus sur 42`); viewNawawi(i); };
+  $('#hprev').onclick = () => location.replace(`#/nawawi/${i - 1}`);
+  $('#hnext').onclick = () => location.replace(k < L.length - 1 ? `#/nawawi/${i + 1}` : '#/nawawi');
+}
+async function viewApprendre() {
+  const nOk = (S.nomsOk || []).length, hOk = (S.nawaOk || []).length;
+  $('#view').innerHTML = `<div class="top"><div style="display:flex;align-items:center;gap:10px"><a class="icon-btn" href="#/" aria-label="Retour">${I.back}</a><div style="flex:1"><h1>Apprendre</h1><small class="muted">Connaître Allah et Son Messager ﷺ</small></div></div></div>
+    <div class="list">
+      <a class="learnc" href="#/noms" style="--c:#e8c26a"><span class="lar">الأسماء الحسنى</span><b>Les 99 noms d’Allah</b><small>Chaque nom avec son verset ou son hadith · ${nOk} / 99 appris</small><span class="lbar"><i style="width:${nOk / 99 * 100}%"></i></span></a>
+      <a class="learnc" href="#/nawawi" style="--c:#3dd6c0"><span class="lar">الأربعون النووية</span><b>Les 40 hadiths de Nawawi</b><small>Les fondements de la religion · ${hOk} / 42 lus</small><span class="lbar"><i style="width:${hOk / 42 * 100}%"></i></span></a>
+    </div>`;
 }
 
 /* ---------- tafsir Al-Mukhtasar (QuranEnc, traduction française) ---------- */
