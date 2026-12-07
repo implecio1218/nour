@@ -1065,13 +1065,13 @@ async function homeExtras() {
 
 /* ---------- assistant Nour (hors ligne : recherche dans les textes sourcés) ---------- */
 const NOUR_ICON = (sz = 26) => `<svg aria-hidden="true" width="${sz}" height="${sz}" viewBox="0 0 32 32"><defs><linearGradient id="ng${sz}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6dc95"/><stop offset="1" stop-color="#e3b4ff"/></linearGradient></defs><path d="M21.5 5.5A11 11 0 1026.5 21 9 9 0 0121.5 5.5z" fill="none" stroke="url(#ng${sz})" stroke-width="2.4" stroke-linecap="round"/><path d="M17 9.5l1.5 3.8 3.8 1.5-3.8 1.5L17 20.1l-1.5-3.8-3.8-1.5 3.8-1.5z" fill="url(#ng${sz})"/></svg>`;
-const SYN = { peur: ['crainte', 'frayeur', 'angoisse', 'effroi'], angoisse: ['souci', 'tristesse', 'détresse', 'peur'], triste: ['tristesse', 'souci', 'chagrin'], dette: ['dettes', 'dette'], argent: ['subsistance', 'richesse', 'dette', 'pauvreté'], travail: ['subsistance', 'entreprise'], malade: ['maladie', 'guérison', 'malade', 'douleur'], douleur: ['douleur', 'mal', 'guérison'], tete: ['douleur', 'guérison'], enfant: ['enfants', 'descendance', 'enfant'], femme: ['épouse', 'conjugaux', 'mariage'], mariage: ['marié', 'épouse', 'mariage'], parents: ['parents', 'père', 'mère'], dormir: ['dormir', 'sommeil', 'coucher', 'nuit'], sommeil: ['dormir', 'nuit'], voyage: ['voyage', 'voyageur', 'route'], colere: ['colère'], oeil: ['œil', 'yeux', 'envie'], sihr: ['sorcellerie', 'magie', 'sihr'], pardon: ['pardon', 'repentir', 'péchés'], decision: ['istikhâra', 'consultation', 'décision'], pluie: ['pluie', 'vent', 'tonnerre'], mort: ['défunt', 'mort', 'funéraire', 'tombe'], manger: ['repas', 'manger', 'nourriture'], mosquee: ['mosquée'], vendredi: ['vendredi'], jeune: ['jeûne', 'jeûner'], omra: ['omra', 'pèlerinage', 'tawaf', 'safa'], dajjal: ['dajjal', 'antéchrist', 'épreuves'], protection: ['protection', 'protège', 'mal'] };
+const SYN = { peur: ['crainte', 'frayeur', 'angoisse', 'effroi'], angoisse: ['souci', 'tristesse', 'détresse', 'peur'], triste: ['tristesse', 'souci', 'chagrin'], dette: ['dettes', 'dette'], argent: ['subsistance', 'richesse', 'dette', 'pauvreté'], travail: ['subsistance', 'entreprise'], malade: ['maladie', 'guérison', 'malade', 'douleur'], douleur: ['douleur', 'mal', 'guérison'], tete: ['douleur', 'guérison'], enfant: ['enfants', 'descendance', 'enfant'], femme: ['épouse', 'conjugaux', 'mariage'], mariage: ['marié', 'épouse', 'mariage'], parents: ['parents', 'père', 'mère'], dormir: ['dormir', 'sommeil', 'coucher', 'nuit'], sommeil: ['dormir', 'nuit'], voyage: ['voyage', 'voyageur', 'route'], colere: ['colère'], oeil: ['œil', 'yeux', 'envie'], sihr: ['sorcellerie', 'magie', 'sihr'], pardon: ['pardon', 'repentir', 'péchés'], decision: ['istikhâra', 'consultation', 'décision'], pluie: ['pluie', 'vent', 'tonnerre'], mort: ['défunt', 'mort', 'funéraire', 'tombe'], manger: ['repas', 'manger', 'nourriture'], mosquee: ['mosquée'], vendredi: ['vendredi'], jeune: ['jeûne', 'jeûner'], omra: ['omra', 'pèlerinage', 'tawaf', 'safa'], dajjal: ['dajjal', 'antéchrist', 'épreuves'], protection: ['protection', 'protège', 'mal'], examen: ['science', 'savoir', 'connaissance', 'facilite'], etud: ['science', 'savoir', 'connaissance'], reuss: ['facilite', 'aisé', 'succès'], lever: ['réveil', 'réveille', 'sommeil'], fajr: ['aube', 'réveil', 'fajr'], reveil: ['réveil', 'réveille'], kaaba: ['kaaba', 'tawaf'], zamzam: ['zamzam', 'boire', 'eau'], mosquee: ['mosquée'], maison: ['maison', 'demeure'], toilette: ['toilettes', 'lieux d’aisances'], ablution: ['ablutions', 'woudou'] };
 const STOP = new Set('je tu il on nous vous ils le la les un une des de du d l a au aux et ou pour par sur dans avec quoi que qui quelle quel quelles quels est ce cette ces mon ma mes ton ta tes son sa ses dire dis faire fais comment doua douaa duaa dou invocation dois peux veux il y en ne pas plus moi toi avant apres contre quand jour suis etre avoir fait'.split(' '));
 const words = (t) => norm2(t).split(/[^a-z0-9]+/).filter((w) => w.length > 2 && !STOP.has(w));
 const norm2 = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/œ/g, 'oe');
 function expand(q) {
   const base = words(q); const out = new Set(base);
-  for (const w of base) for (const [k, v] of Object.entries(SYN)) if (w.startsWith(k.slice(0, 4))) v.forEach((x) => words(x).forEach((y) => out.add(y)));
+  for (const w of base) for (const [k, v] of Object.entries(SYN)) if (w.startsWith(k.slice(0, Math.min(k.length, 5)))) v.forEach((x) => words(x).forEach((y) => out.add(y)));
   return [...out];
 }
 function score(text, terms) {
@@ -1101,6 +1101,8 @@ const INTENTS = [
   [/dajjal|fitan|fitna|epreuve|fin des temps/, [89, 1104], []],
   [/protection|proteg|securite/, [1100, 49], []],
 ];
+const NOTES = [[/kaaba|ka.?ba/, /voi|voy|vue|aper|premi|regard/, 'Aucune doua particulière n’est authentiquement rapportée en voyant la Kaaba, et rien ne prouve qu’une invocation faite à ce moment soit forcément exaucée. Tu peux invoquer librement, comme à tout moment.', 'Islamqa n° 11932, cheikh Sa’d al-Humayd']];
+const INTENT_ITEMS = [[/examen|etud|reuss|apprend|memor|concours|savoir|science/, [2031, 2129, 2075, 89]]];
 async function nourAnswer(q) {
   const [H, Dd] = await Promise.all([hisn(), deeds()]);
   const terms = expand(q);
@@ -1109,9 +1111,10 @@ async function nourAnswer(q) {
   const chs = new Set(), cats = new Set();
   for (const [rx, c, k] of INTENTS) if (rx.test(nq)) { c.forEach((x) => chs.add(x)); k.forEach((x) => cats.add(x)); }
   const deathOk = /mort|deces|defunt|funer|tombe|condol|malad/.test(nq);
-  const sc = (it) => score(`${it.t || ''} ${it.fr}`, terms) + (chs.has(it.c) ? 6 : 0) + score(H.chap.get(it.c).t, terms) * 0.5 - (!deathOk && [52, 53, 55, 56, 57, 58, 59, 60, 61].includes(it.c) ? 20 : 0);
+  const boost = new Set(); for (const [rx, ids] of INTENT_ITEMS) if (rx.test(nq)) ids.forEach((x) => boost.add(x));
+  const sc = (it) => (boost.has(it.id) ? 9 : 0) + score(`${it.t || ''} ${it.fr}`, terms) + (chs.has(it.c) ? 6 : 0) + score(H.chap.get(it.c).t, terms) * 1.5 - (!deathOk && [52, 53, 55, 56, 57, 58, 59, 60, 61].includes(it.c) ? 20 : 0);
   const duas = H.items.map((it) => ({ it, s: sc(it) })).filter((x) => x.s > 2).sort((a, b) => b.s - a.s).slice(0, 4).map((x) => x.it);
-  const dl = Dd.deeds.map((d) => ({ d, s: score(`${d.t} ${d.t}`, terms) * 2 + score(d.s.map((x) => x.fr).join(' '), terms) * 0.5 + (cats.has(d.c) ? 4 : 0) })).filter((x) => x.s > 2.5).sort((a, b) => b.s - a.s).slice(0, 3).map((x) => x.d);
+  const dl = Dd.deeds.map((d) => ({ d, s: score(`${d.t} ${d.t}`, terms) * 2 + score(d.s.map((x) => x.fr).join(' '), terms) * 0.5 + (cats.has(d.c) ? 4 : 0) })).filter((x) => x.s > 3.5).sort((a, b) => b.s - a.s).slice(0, 3).map((x) => x.d);
   return { duas, deeds: dl, terms };
 }
 const FATWA = /(est[- ]ce (que )?(c'est |c est )?(permis|autorise|haram|halal|licite|illicite|obligatoire|interdit)|haram|halal|licite|illicite|permis de|ai-je le droit|j'ai le droit|fatwa|avis religieux|jugement)/i;
@@ -1147,7 +1150,7 @@ function drawNour() {
   };
   bindCards(panel.querySelector('#nbody'));
   panel.querySelectorAll('[data-deed]').forEach((b) => (b.onclick = () => deedSheet(+b.dataset.deed)));
-  const nb = panel.querySelector('#nbody'); nb.scrollTop = nb.scrollHeight;
+  const nb = panel.querySelector('#nbody'); const qs = nb.querySelectorAll('.nme'); const lastQ = qs[qs.length - 1]; if (lastQ) nb.scrollTop += lastQ.getBoundingClientRect().top - nb.getBoundingClientRect().top - 10; else nb.scrollTop = nb.scrollHeight;
 }
 async function askNour() {
   const panel = document.getElementById('nour'); const q = panel.querySelector('#nq').value.trim(); if (!q) return;
@@ -1157,10 +1160,15 @@ async function askNour() {
     drawNour(); return;
   }
   const r = await nourAnswer(q);
+  const gd = (await retrieve(q, true)).filter((z) => (z.c.om || z.c.rq || z.c.tk) && z.s > 4).slice(0, 2);
+  const guide = gd.map(({ c }) => { const href = c.om ? `#/omra` : c.rq ? `#/roqya${c.sec && c.sec !== 'cond' ? '/' + c.sec : ''}` : `#/tasbih/${c.tk}`; const ex = c.x.replace(/^[^—]*—\s*/, ''); return `<a class="nguide" href="${href}"><span class="kicker" style="color:var(--teal)">${c.om ? 'Guide de la omra' : c.rq ? 'Roqya' : 'Tasbih'}</span><b>${esc(c.t || '')}</b><small>${esc(ex.length > 260 ? ex.slice(0, 260) + '…' : ex)}</small></a>`; }).join('');
+  if (guide) { r.guide = guide; }
+  const nq2 = norm2(q); const note = NOTES.find(([a, b]) => a.test(nq2) && b.test(nq2));
+  if (note) r.guide = r.guide || ' ';
   const online = S.key && navigator.onLine;
-  if (!r.duas.length && !r.deeds.length && online) { drawNour(); if (!(await onlineAsk(q))) { NOUR_LOG.push(`<div class="nwarn">Je ne trouve pas de texte sourcé sur ce sujet dans l'appli. Pose la question à un savant de confiance.</div>`); drawNour(); } return; }
-  if (!r.duas.length && !r.deeds.length) NOUR_LOG.push(`<div class="nwarn">Je ne trouve pas de texte sourcé sur ce sujet dans l'appli. Essaie avec d'autres mots (peur, dette, voyage, malade…), ou tes propres mots dans « Mes douas ».</div>`);
-  else NOUR_LOG.push(`<div class="nans">${r.duas.length ? `<p class="nlead">Voici ce que la Sunna et le Coran donnent pour cela :</p>${r.duas.map((it) => duaCard(it, { kicker: HISN.chap.get(it.c).t, col: 'var(--purple)' })).join('')}` : ''}
+  if (!r.duas.length && !r.deeds.length && !r.guide && online) { drawNour(); if (!(await onlineAsk(q))) { NOUR_LOG.push(`<div class="nwarn">Je ne trouve pas de texte sourcé sur ce sujet dans l'appli. Pose la question à un savant de confiance.</div>`); drawNour(); } return; }
+  if (!r.duas.length && !r.deeds.length && !r.guide) NOUR_LOG.push(`<div class="nwarn">Je ne trouve pas de texte sourcé sur ce sujet dans l'appli. Essaie avec d'autres mots (peur, dette, voyage, malade…), ou tes propres mots dans « Mes douas ».</div>`);
+  else NOUR_LOG.push(`<div class="nans">${note ? `<div class="nnote"><p>${esc(note[2])}</p><span>${esc(note[3])}</span></div>` : ''}${r.guide ? `<p class="nlead">Dans l’appli :</p>${r.guide}` : ''}${r.duas.length ? `<p class="nlead">Voici ce que la Sunna et le Coran donnent pour cela :</p>${r.duas.map((it) => duaCard(it, { kicker: HISN.chap.get(it.c).t, col: 'var(--purple)' })).join('')}` : ''}
       ${r.deeds.length ? `<p class="nlead">Des actes qui s'y rapportent :</p>${r.deeds.map((d) => `<button class="ndeed" data-deed="${d.id}"><span class="kicker" style="color:${CAT_COL[d.c]}">${esc(DEEDS.cat.get(d.c))}</span><b>${esc(d.t)}</b><small>${esc(d.s.map((x) => x.r.split(' · ')[0]).join(' · '))}</small></button>`).join('')}` : ''}</div>`);
   drawNour(); applyShow();
   if (online) onlineAsk(q);
@@ -1185,12 +1193,12 @@ async function corpus() {
   for (const it of H.items) C.push({ k: 'd' + it.id, c: it.c, x: `Doua — ${H.chap.get(it.c).t}. Phonétique : ${it.ph}. Sens : ${it.fr}.${it.n > 1 ? ` À dire ${it.n} fois.` : ''}${it.mr ? ` Mérite : ${it.mr}` : ''}${it.note ? ` Note : ${it.note}` : ''} Source : ${it.ref}` });
   for (const d of Dd.deeds) C.push({ k: 'a' + d.id, cat: d.c, x: `Bonne action — ${d.t}. ${d.s.map((z) => `${z.fr} (${z.r})`).join(' ')}` });
   const flat = (o) => (typeof o === 'string' ? o : Array.isArray(o) ? o.map(flat).join(' ') : o && typeof o === 'object' ? Object.entries(o).filter(([k]) => !['ar', 'au', 'dots', 'next', 'done', 'end'].includes(k)).map(([, v]) => flat(v)).join(' ') : '');
-  for (const m of ['o', 't']) (O[m] || []).forEach((st, i) => C.push({ k: `o${m}${i}`, om: 1, x: `Omra${m === 't' ? ' (version courte)' : ''}, étape ${i + 1} — ${flat(st)}` }));
-  for (const [sec, v] of Object.entries(R)) (Array.isArray(v) ? v : [v]).forEach((z, i) => C.push({ k: `r${sec}${i}`, rq: 1, x: `Roqya (${sec}) — ${flat(z)}` }));
-  for (const t of T) C.push({ k: 't' + t.k, x: `Tasbih — ${t.t}. ${t.steps.map((z) => `${z[0]} (${z[1]})${z[2] ? ` ×${z[2]}` : ''}`).join(' ; ')}. Source : ${t.src}. ${t.hfr}` });
+  for (const m of ['o', 't']) (O[m] || []).forEach((st, i) => C.push({ k: `o${m}${i}`, om: 1, m, i, t: `${st.st || ''} · ${st.t || ''}`, x: `Omra${m === 't' ? ' (version courte)' : ''}, étape ${i + 1} — ${flat(st)}` }));
+  for (const [sec, v] of Object.entries(R)) (Array.isArray(v) ? v : [v]).forEach((z, i) => C.push({ k: `r${sec}${i}`, rq: 1, sec, t: z.t || 'Roqya', x: `Roqya (${sec}) — ${flat(z)}` }));
+  for (const t of T) C.push({ k: 't' + t.k, tk: t.k, t: t.t, x: `Tasbih — ${t.t}. ${t.steps.map((z) => `${z[0]} (${z[1]})${z[2] ? ` ×${z[2]}` : ''}`).join(' ; ')}. Source : ${t.src}. ${t.hfr}` });
   CORPUS = C; return C;
 }
-async function retrieve(q) {
+async function retrieve(q, raw = false) {
   const C = await corpus(); const terms = expand(q); const nq = ' ' + norm2(q) + ' ';
   const chs = new Set(), cats = new Set();
   for (const [rx, c, k] of INTENTS) if (rx.test(nq)) { c.forEach((x) => chs.add(x)); k.forEach((x) => cats.add(x)); }
@@ -1198,6 +1206,7 @@ async function retrieve(q) {
   const rq = /roqya|ruqya|sihr|sorcel|oeil|envie|djinn|possession|mauvais/.test(nq);
   const r = C.map((c) => ({ c, s: score(c.x, terms) + (chs.has(c.c) ? 6 : 0) + (cats.has(c.cat) ? 4 : 0) + (om && c.om ? 5 : 0) + (rq && c.rq ? 5 : 0) }))
     .filter((z) => z.s > 2).sort((a, b) => b.s - a.s);
+  if (raw) return r;
   const out = []; let len = 0;
   for (const z of r) { const t = z.c.x.slice(0, 1400); if (len + t.length > 9000 || out.length >= 12) break; out.push(t); len += t.length; }
   return out;
