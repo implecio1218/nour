@@ -986,3 +986,6 @@ body[data-r="traduire"] #tabs,body[data-r="traduire"] #nourfab{display:none}
 .ckit.on .ckt b{color:#cfd6e8}
 .ckgo{flex:none;font:800 12px system-ui;padding:6px 10px;border-radius:10px;background:rgba(232,194,106,.14);color:var(--gold)}
 .ckit.on .ckgo{background:rgba(43,182,115,.15);color:#5fdc9a}
+button.acount{border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.08);border-radius:14px;height:40px;padding:0 12px;color:var(--gold2);font:800 15px system-ui;display:flex;align-items:center;gap:5px;cursor:pointer}
+button.acount span{font-size:11px;opacity:.8}
+button.acount:active{transform:scale(.95)}

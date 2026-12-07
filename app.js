@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '53';
+const APP_V = '54';
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 const save = () => store.set('settings', S);
 if (S.nom === undefined && (S.last || Object.keys(store.get('jours', {})).length || (S.perso && S.perso.length))) { S.nom = 'Hafid'; save(); }
@@ -1241,8 +1241,9 @@ async function viewAdhkar(mode) {
   const draw = () => {
     const done = ids.filter((id) => (st.c[id] || 0) >= H.byId.get(id).n).length;
     if (st.i >= ids.length) {
-      $('#view').innerHTML = adoneHtml(mode, done, ids.length) + `<button class="ghost" id="again">Revoir depuis le début</button></div>`;
+      $('#view').innerHTML = adoneHtml(mode, done, ids.length) + `<button class="ghost" id="again">Revoir depuis le début</button><button class="ghost" id="again0">Tout remettre à zéro</button></div>`;
       $('#again').onclick = () => { st.i = 0; saveSt(); draw(); };
+      $('#again0').onclick = () => { st.i = 0; st.c = {}; saveSt(); draw(); toast('Remis à zéro'); };
       return;
     }
     const id = ids[st.i]; const it = H.byId.get(id); const c = st.c[id] || 0;
@@ -1250,7 +1251,7 @@ async function viewAdhkar(mode) {
       <header class="ahead ${mode}">
         <div class="row"><a class="icon-btn glass" href="#/" aria-label="Fermer">${I.close}</a>
           <div class="t"><b>Adhkar du ${matin ? 'matin' : 'soir'}</b><small>${matin ? "De l'aube au lever du soleil, et jusqu'au midi" : "De l'après-midi ('asr) à la nuit"}</small></div>
-          <a class="carbtn" href="#/voiture?m=${mode}" aria-label="Mode voiture">${CAR_IC}</a><span class="acount">${st.i + 1} / ${ids.length}</span></div>
+          <a class="carbtn" href="#/voiture?m=${mode}" aria-label="Mode voiture">${CAR_IC}</a><button class="acount" id="alist" aria-label="Liste et remise à zéro">${st.i + 1} / ${ids.length} <span aria-hidden="true">▾</span></button></div>
         <div class="segbar" aria-hidden="true">${ids.map((x, k) => `<i class="${(st.c[x] || 0) >= H.byId.get(x).n ? 'ok' : k === st.i ? 'cur' : ''}"></i>`).join('')}</div>
         <div class="seg" role="tablist" style="grid-template-columns:repeat(2,minmax(0,1fr));--acc:${matin ? '#f2d68c' : '#a9b8ff'}">
           <button role="tab" data-m="matin" aria-selected="${matin}">Matin</button><button role="tab" data-m="soir" aria-selected="${!matin}">Soir</button></div>
@@ -1265,6 +1266,15 @@ async function viewAdhkar(mode) {
     bindCards($('.abody'));
     $('#prev').onclick = () => { if (st.i) { st.i--; stopAudio(); saveSt(); draw(); } };
     $('#next').onclick = () => { st.i++; stopAudio(); saveSt(); draw(); };
+    $('#alist').onclick = () => sheet(`<h2 style="margin:0 0 4px">Adhkar du ${matin ? 'matin' : 'soir'}</h2><p class="muted" style="margin:0 0 12px">${done} sur ${ids.length} terminés aujourd’hui</p>
+      <div class="cltop"><button class="act primary" id="azero" style="background:${matin ? '#f2d68c' : '#a9b8ff'};color:#14120c"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg><span style="flex:1">Tout remettre à zéro</span></button>
+      ${st.c[id] ? `<button class="act" id="aone" style="margin-top:8px">Remettre ce dhikr à zéro (${st.c[id]} / ${it.n})</button>` : ''}</div>
+      <div class="clist">${ids.map((x, k) => { const y = H.byId.get(x); const cc = st.c[x] || 0; return `<button class="cli ${k === st.i ? 'cur' : ''} ${cc >= y.n ? 'done' : ''}" data-k="${k}"><span class="cln">${k + 1}</span><span class="clt">${esc((y.t || y.ph || y.fr || '').replace(/\s+/g, ' ').slice(0, 70))}</span><small class="muted" style="flex:none;margin-left:6px">${cc}/${y.n}</small></button>`; }).join('')}</div>`, (p) => {
+      p.querySelector('#azero').onclick = () => { st.i = 0; st.c = {}; saveSt(); closeSheet(); stopAudio(); draw(); toast('Remis à zéro'); try { navigator.vibrate && navigator.vibrate(15); } catch {} };
+      const one = p.querySelector('#aone'); if (one) one.onclick = () => { st.c[id] = 0; saveSt(); closeSheet(); draw(); };
+      p.querySelectorAll('[data-k]').forEach((b) => (b.onclick = () => { st.i = +b.dataset.k; saveSt(); closeSheet(); stopAudio(); draw(); }));
+      setTimeout(() => p.querySelector('.cli.cur')?.scrollIntoView({ block: 'center' }), 60);
+    });
     $('#tap').onclick = () => {
       const cur = st.c[id] || 0;
       if (cur >= it.n) { st.i++; stopAudio(); saveSt(); draw(); return; }
