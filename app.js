@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '42';
+const APP_V = '43';
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 const save = () => store.set('settings', S);
 function applySize() {
@@ -1009,6 +1009,18 @@ function bindCards(root) {
 }
 
 /* Adhkar du matin / du soir */
+function adoneHtml(mode, done, total, extra = '') {
+  const matin = mode === 'matin'; const streak = typeof dayStreak === 'function' ? dayStreak() : 0;
+  const stars = Array.from({ length: 14 }, (_, k) => `<i style="--x:${(k * 37) % 100}%;--d:${(k % 5) * 0.35}s;--s:${0.6 + (k % 3) * 0.3}"></i>`).join('');
+  return `<div class="adone ${mode}"><div class="glow"></div><div class="astars">${stars}</div>
+    <div class="abadge"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="abr"/><path d="M38 62l15 15 30-33" class="abk"/></svg></div>
+    <span class="kicker adk">${matin ? 'Ton bouclier du jour est posé' : 'Ton bouclier de la nuit est posé'}</span>
+    <h1>Adhkar du ${matin ? 'matin' : 'soir'} terminés</h1>
+    <p>Qu’Allah les accepte de toi${matin ? ' et te protège aujourd’hui' : ' et te garde cette nuit'}.</p>
+    <div class="achips"><span><b>${done}/${total}</b>adhkar</span>${streak ? `<span><b>${streak} j</b>de suite</span>` : ''}<span><b>${matin ? 'Soir' : 'Matin'}</b>${matin ? 'après le ‘Asr' : 'après Fajr'}</span></div>
+    ${extra}
+    <a class="bigbtn shine" href="#/"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/></svg>Retour à l’accueil</a>`;
+}
 async function viewAdhkar(mode) {
   const H = await hisn();
   const ids = adIds(H, mode);
@@ -1020,9 +1032,7 @@ async function viewAdhkar(mode) {
   const draw = () => {
     const done = ids.filter((id) => (st.c[id] || 0) >= H.byId.get(id).n).length;
     if (st.i >= ids.length) {
-      $('#view').innerHTML = `<div class="adone ${mode}"><div class="glow"></div>
-        <h1>Adhkar du ${matin ? 'matin' : 'soir'} terminés</h1><p>${done} sur ${ids.length} complétés. Qu'Allah les accepte de toi.</p>
-        <a class="bigbtn" href="#/">Retour à l'accueil</a><button class="ghost" id="again">Revoir depuis le début</button></div>`;
+      $('#view').innerHTML = adoneHtml(mode, done, ids.length) + `<button class="ghost" id="again">Revoir depuis le début</button></div>`;
       $('#again').onclick = () => { st.i = 0; saveSt(); draw(); };
       return;
     }
@@ -1039,7 +1049,7 @@ async function viewAdhkar(mode) {
       <div class="abody">${duaCard(adItem(it, !matin), { kicker: `Dhikr ${st.i + 1}`, col: matin ? '#f2d68c' : '#a9b8ff', soir: !matin })}</div>
       <div class="adock">
         <button class="anav" id="prev" aria-label="Dhikr précédent" ${st.i ? '' : 'disabled'}>${I.back}</button>
-        <button class="tap ${c >= it.n ? 'full' : ''}" id="tap" aria-label="Compter : ${c} sur ${it.n}"><b>${c}</b><span>sur ${it.n} · ${c >= it.n ? 'terminé, touche pour continuer' : 'touche pour compter'}</span></button>
+        <button class="tap ${c >= it.n ? 'full' : ''}" id="tap" style="--p:${Math.min(1, c / it.n)};--acc:${matin ? '#f2d68c' : '#a9b8ff'}" aria-label="Compter : ${c} sur ${it.n}"><i class="tring"></i><i class="tsh"></i>${c >= it.n ? `<svg class="tchk" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>` : `<b>${c}</b>`}<span>${c >= it.n ? 'Bien joué · touche pour continuer' : `sur ${it.n} · touche pour compter`}</span></button>
         <button class="anav" id="next" aria-label="Dhikr suivant" style="transform:scaleX(-1)">${I.back}</button>
       </div>`;
     document.querySelectorAll('.ahead [data-m]').forEach((b) => (b.onclick = () => location.replace('#/adhkar?m=' + b.dataset.m)));
@@ -1052,7 +1062,7 @@ async function viewAdhkar(mode) {
       st.c[id] = cur + 1; saveSt();
       try { navigator.vibrate && navigator.vibrate(st.c[id] >= it.n ? [30, 60, 30] : 12); } catch {}
       if (st.c[id] >= it.n) { draw(); setTimeout(() => { if (route.name === 'adhkar' && ids[st.i] === id) { st.i++; stopAudio(); saveSt(); draw(); } }, 650); }
-      else { const t = $('#tap'); t.querySelector('b').textContent = st.c[id]; t.classList.remove('pop'); void t.offsetWidth; t.classList.add('pop'); }
+      else { const t = $('#tap'); t.querySelector('b').textContent = st.c[id]; t.style.setProperty('--p', st.c[id] / it.n); t.classList.remove('pop'); void t.offsetWidth; t.classList.add('pop'); }
     };
   };
   draw();
@@ -1116,7 +1126,7 @@ async function viewCar(mode, started) {
     if (CAR.r < reps(it) - 1) { CAR.r++; if (route.name === 'voiture') { const e = $('.carrep'); if (e) e.innerHTML = `${CAR.r + 1}<small> / ${reps(it)}</small>`; } playCur(); return; }
     finish(); CAR.r = 0; CAR.i++;
     if (CAR.i >= items.length) { carStop(); keepAwake(false); try { navigator.vibrate && navigator.vibrate([40, 80, 40]); } catch {}
-      if (route.name === 'voiture') view.innerHTML = `<div class="adone ${mode}"><div class="glow"></div><h1>Adhkar du ${matin ? 'matin' : 'soir'} terminés</h1><p>Qu’Allah les accepte de toi et te protège sur la route.</p>${skipped ? `<p class="muted">${skipped} adhkar du soir n’ont pas d’enregistrement dans leur forme du soir : lis-les une fois arrêté.</p>` : ''}<a class="bigbtn" href="#/">Retour à l’accueil</a></div>`; return; }
+      if (route.name === 'voiture') view.innerHTML = adoneHtml(mode, items.length, items.length + skipped, skipped ? `<p class="muted" style="font-size:14px">${skipped} adhkar du soir n’ont pas d’enregistrement dans leur forme du soir : lis-les une fois arrêté.</p>` : '') + '</div>'; return; }
     if (route.name === 'voiture') draw(); playCur();
   };
   window.carJump = (d) => { CAR.i = Math.max(0, Math.min(items.length - 1, CAR.i + d)); CAR.r = 0; CAR.p = 0; CAR.paused = false; draw(); playCur(); };
