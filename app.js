@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '51';
+const APP_V = '52';
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 const save = () => store.set('settings', S);
 if (S.nom === undefined && (S.last || Object.keys(store.get('jours', {})).length || (S.perso && S.perso.length))) { S.nom = 'Hafid'; save(); }
@@ -2434,9 +2434,9 @@ async function viewOmra() {
     <div class="list" style="margin-top:14px">
       <a class="cta" style="margin:0" href="#/omra/run?m=o"><span class="play">${I.play.replace('currentColor', '#e8c26a')}</span><span style="flex:1"><b style="display:block;font-size:17px;font-weight:800">${po ? 'Reprendre ma omra' : 'Commencer ma omra'}</b><span style="font-size:13px;font-weight:600">${po ? `${esc(D3.o[po].st)} · ${esc(D3.o[po].k)}` : 'Du départ à la coupe des cheveux'}</span></span></a>
       <a class="srow" href="#/omra/run?m=t"><span class="num" style="color:var(--gold);background:rgba(232,194,106,.14)"><span>7</span></span><span class="mid"><b>Tawaf hors omra</b><small>${pt ? `Reprendre : ${esc(D3.t[pt].k)}` : 'Tawaf surérogatoire, 7 tours puis 2 rak\'at'}</small></span></a>
-      <a class="srow" href="#/reperes"><span class="num"><span>${plIcon('rdv', 20)}</span></span><span class="mid"><b>Me repérer</b><small>Mes lieux, boussole, itinéraire, je suis perdu</small></span></a>
       <a class="srow" href="#/douas/perso"><span class="num" style="color:var(--gold);background:rgba(232,194,106,.14)"><span>${SEC_ICON.perso}</span></span><span class="mid"><b>Mes douas</b><small>À relire pendant le tawaf et le sa'i</small></span></a>
       <a class="srow" href="#/douas/c/1001"><span class="num"><span>${SEC_ICON.coran}</span></span><span class="mid"><b>Douas du Coran</b><small>58 douas, avec audio</small></span></a>
+      <a class="srow" href="#/reperes"><span class="num"><span>${plIcon('rdv', 20)}</span></span><span class="mid"><b>Me repérer</b><small>Mes lieux, boussole, itinéraire, je suis perdu</small></span></a>
       ${po || pt ? '<button class="ghost" id="oreset">Recommencer depuis le début</button>' : ''}
     </div>
     <p class="muted" style="font-size:12.5px;line-height:1.5;padding:14px 20px 0">Basé sur le Coran et la Sunna authentique. Chaque formule indique sa source. Pense à garder l'écran allumé : l'appli le fait pendant le pas-à-pas.</p>`;
