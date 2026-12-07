@@ -7,6 +7,7 @@ const store = {
 };
 
 const I = {
+  target: '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/></svg>',
   gear: '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>',
   back: '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg>',
   play: '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l14 8-14 8z"/></svg>',
@@ -293,7 +294,9 @@ async function viewCoran(tab) {
       </div>
     </div>
     ${last ? `<a class="resume" href="#/coran/${S.last.s}?a=${S.last.a}"><span style="flex:1"><span class="kicker" style="color:#8fc8ff">Reprendre</span><b style="display:block;font-size:16px;margin-top:2px">${esc(last.tr)} · verset ${S.last.a}</b></span>${I.play}</a>` : ''}
+    <div id="khat"></div>
     <div class="list" id="lst"></div>`;
+  khCard();
   document.querySelectorAll('.seg [role=tab]').forEach((b) => (b.onclick = () => { location.replace(`#/coran?t=${b.dataset.t}`); }));
   const row = (s) => `<a class="srow" href="#/coran/${s.n}"><span class="num"><span>${s.n}</span></span><span class="mid"><b>${esc(s.tr)}</b><small>${esc(s.fr)} · ${s.v} versets · ${s.p === 'M' ? 'Mecquoise' : 'Médinoise'}</small></span><span class="arn" lang="ar">${esc(s.ar)}</span></a>`;
   const lst = $('#lst');
@@ -1128,6 +1131,83 @@ async function viewReglages() {
     const url = `${location.origin}${location.pathname}#import=${b64}`;
     try { await navigator.clipboard.writeText(url); toast('Lien copié'); } catch { sheet(`<h2>Ton lien de sauvegarde</h2><textarea rows="6" style="width:100%" readonly>${esc(url)}</textarea>`); }
   };
+}
+
+/* ---------- objectif de lecture (khatma), pages du mushaf de Médine ---------- */
+let PAGES = null, VCUM = null;
+async function pagesData() {
+  if (PAGES) return PAGES;
+  const ss = await surahs(); VCUM = [0]; ss.forEach((s) => VCUM.push(VCUM[VCUM.length - 1] + s.v));
+  PAGES = await (await fetch('data/pages.json')).json(); return PAGES;
+}
+const absToSA = (abs) => { let s = 1; while (VCUM[s] < abs) s++; return { s, a: abs - VCUM[s - 1] }; };
+const pageStart = (p) => absToSA(PAGES[p - 1]);
+const pageEnd = (p) => absToSA((p < 604 ? PAGES[p] : 6237) - 1);
+function pageOf(s, a) { const abs = VCUM[s - 1] + a; let lo = 0, hi = 603; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (PAGES[m] <= abs) lo = m; else hi = m - 1; } return lo + 1; }
+const fr1 = (x) => (Math.round(x * 10) / 10).toLocaleString('fr-FR');
+const KH_PRESETS = [[7, '7 jours', 'Le plus court conseillé par le Prophète ﷺ'], [10, '10 jours', ''], [15, '15 jours', '2 fois par mois'], [29, '29 jours', 'Ramadan, même s’il fait 29 jours'], [30, '30 jours', '1 fois par mois'], [60, '2 mois', ''], [90, '3 mois', ''], [180, '6 mois', ''], [365, '1 an', '']];
+const dayDiff = (a, b) => Math.round((new Date(b + 'T12:00') - new Date(a + 'T12:00')) / 864e5);
+function khState() {
+  const k = S.plan; if (!k) return null;
+  const span = 604 - k.from + 1; const per = span / k.days;
+  const dayN = Math.min(k.days, dayDiff(k.start, today()) + 1);
+  const target = Math.min(604, k.from - 1 + Math.ceil(per * dayN - 1e-9));
+  const done = k.done; const left = 604 - done; const daysLeft = Math.max(1, k.days - dayN + 1);
+  const yest = Math.min(604, k.from - 1 + Math.ceil(per * (dayN - 1) - 1e-9));
+  return { k, per, dayN, target, done, left, daysLeft, behind: yest - done, finished: done >= 604, over: dayN >= k.days && done < 604 };
+}
+async function khCard() {
+  const box = $('#khat'); if (!box) return;
+  await pagesData();
+  const st = khState();
+  if (!st) {
+    box.innerHTML = `<button class="khcard empty" id="khset"><span class="khico">${I.target}</span><span style="flex:1;text-align:left"><b>Fixe-toi un objectif de lecture</b><small>Terminer le Coran en 7 jours, 1 mois, 6 mois… je calcule ta part du jour</small></span><span class="lbtn">Choisir</span></button>`;
+    $('#khset').onclick = khSheet; return;
+  }
+  const { k, per, dayN, target, done } = st;
+  const lastP = S.last ? pageOf(S.last.s, S.last.a) : 0;
+  let body;
+  if (st.finished) body = `<b class="khbig">Khatma terminée</b><p>Qu’Allah l’accepte de toi. ${k.n ? `C’est ta ${k.n + 1}e lecture complète avec Nour.` : ''}</p><button class="act primary" id="khagain" style="background:var(--gold);color:#14120c">Recommencer avec le même rythme</button>`;
+  else {
+    const from = done + 1; const to = Math.max(target, Math.min(604, done + Math.ceil(per)));
+    const a = pageStart(from), z = pageEnd(to); const ss = SURAHS;
+    const n = to - from + 1;
+    const stat = st.behind > 0 ? `<span class="khst late">${st.behind} page${st.behind > 1 ? 's' : ''} de retard</span>` : done > target ? `<span class="khst ok">En avance de ${done - target} page${done - target > 1 ? 's' : ''}</span>` : (done >= target ? `<span class="khst ok">À jour</span>` : `<span class="khst ok">Dans les temps</span>`);
+    body = `<div class="khrow"><span class="kicker" style="color:var(--blue)">Jour ${dayN} sur ${k.days}</span>${stat}</div>
+      <b class="khbig">Pages ${from} à ${to}</b>
+      <p>${esc(ss[a.s - 1].tr)} ${a.s}:${a.a} → ${esc(ss[z.s - 1].tr)} ${z.s}:${z.a} · ${n} page${n > 1 ? 's' : ''}${n >= 5 ? `, soit ${Math.ceil(n / 5)} après chaque prière` : ''}</p>
+      <div class="khbtns"><a class="act primary" href="#/coran/${a.s}?a=${a.a}" style="background:var(--blue);color:#06121f">${I.play.replace('currentColor', '#06121f')}Lire ma part</a>
+      <button class="act" id="khdone">${CHECK} C’est lu</button></div>
+      ${lastP > done && lastP < to ? `<button class="khlast" id="khlast">J’ai lu jusqu’à la page ${lastP} (${esc(ss[S.last.s - 1].tr)} ${S.last.s}:${S.last.a})</button>` : ''}`;
+  }
+  box.innerHTML = `<div class="khcard"><div class="khtop"><span class="khring" style="--p:${done / 604}"><b>${Math.floor((100 * done) / 604)}%</b></span><span style="flex:1"><span class="kicker" style="color:var(--gold)">Objectif : le Coran en ${KH_PRESETS.find((x) => x[0] === k.days)?.[1] || k.days + ' jours'}</span><small class="muted">${done} / 604 pages · ${per >= 1 ? `${fr1(per)} pages par jour` : `1 page tous les ${Math.round(1 / per)} jours`}</small></span><button class="icon-btn" id="khedit" aria-label="Modifier l'objectif">${I.gear}</button></div>${body}</div>`;
+  $('#khedit').onclick = khSheet;
+  const d = $('#khdone'); if (d) d.onclick = () => { const to = Math.max(st.target, Math.min(604, done + Math.ceil(per))); S.plan.done = to; save(); toast(to >= 604 ? 'Khatma terminée, qu’Allah l’accepte' : 'Bien, qu’Allah te récompense'); khCard(); };
+  const l = $('#khlast'); if (l) l.onclick = () => { S.plan.done = lastP; save(); khCard(); };
+  const g = $('#khagain'); if (g) g.onclick = () => { S.plan = { days: k.days, start: today(), from: 1, done: 0, n: (k.n || 0) + 1 }; save(); khCard(); };
+}
+async function khSheet() {
+  await pagesData();
+  const lastP = S.last ? pageOf(S.last.s, S.last.a) : 0;
+  let pick = S.plan?.days || 30, from = 1;
+  sheet(`<span class="kicker" style="color:var(--gold)">Objectif de lecture</span><h2 style="margin-top:4px">En combien de temps ?</h2>
+    <div class="khgrid">${KH_PRESETS.map(([d, t, s]) => `<button data-d="${d}" class="${d === pick ? 'on' : ''}"><b>${t}</b><small>${d === 7 ? '' : ''}${(604 / d) >= 1 ? `${fr1(604 / d)} p./jour` : `1 p. tous les ${Math.round(d / 604)} j`}</small>${s ? `<i>${s}</i>` : ''}</button>`).join('')}</div>
+    <label class="flabel">Ou un nombre de jours<input id="khd" type="number" inputmode="numeric" min="3" max="1000" placeholder="Ex. : 40"></label>
+    ${lastP > 1 ? `<div class="seg" style="grid-template-columns:1fr 1fr;--acc:var(--gold);margin-top:12px"><button data-f="1" aria-pressed="true">Depuis le début</button><button data-f="${lastP}" aria-pressed="false">Depuis la page ${lastP}</button></div>` : ''}
+    <p class="muted" id="khsum" style="font-size:14px;margin:12px 2px 0"></p>
+    <button class="act primary" id="khgo" style="background:var(--gold);color:#14120c">${CHECK} Commencer aujourd’hui</button>
+    ${S.plan ? '<button class="act" id="khstop" style="color:#ff9c7a">Arrêter l’objectif</button>' : ''}
+    <div class="hsrc" style="margin-top:14px"><p><b>Ce que dit la Sunna :</b> le Prophète ﷺ a dit à ‘Abdallah ibn ‘Amr : « Récite tout le Coran en un mois. » Il répondit qu’il pouvait davantage. Le Prophète ﷺ dit : « Alors termine-le en sept jours, et pas en moins. »</p><span>Al-Bukhârî n° 5054</span>
+    <p style="margin-top:10px">« Celui qui récite le Coran en moins de trois jours ne le comprend pas. »</p><span>Abou Daoud n° 1394 · authentifié par Al-Albânî</span>
+    <p style="margin-top:10px">Jibrîl révisait le Coran avec le Prophète ﷺ une fois chaque année pendant le Ramadan, et deux fois l’année de sa mort.</p><span>Al-Bukhârî n° 4998</span></div>`, (p) => {
+    const sum = () => { const span = 604 - from + 1, per = span / pick; p.querySelector('#khsum').textContent = `${span} pages en ${pick} jours : ${per >= 1 ? `${fr1(per)} pages par jour${per >= 5 ? `, environ ${Math.ceil(per / 5)} après chaque prière` : ''}` : `1 page tous les ${Math.round(1 / per)} jours`}.${pick < 3 ? ' Moins de 3 jours : voir le hadith ci-dessous.' : ''}`; };
+    p.querySelectorAll('[data-d]').forEach((b) => (b.onclick = () => { pick = +b.dataset.d; p.querySelector('#khd').value = ''; p.querySelectorAll('[data-d]').forEach((x) => x.classList.toggle('on', x === b)); sum(); }));
+    p.querySelector('#khd').oninput = (e) => { const v = +e.target.value; if (v >= 1) { pick = v; p.querySelectorAll('[data-d]').forEach((x) => x.classList.remove('on')); sum(); } };
+    p.querySelectorAll('[data-f]').forEach((b) => (b.onclick = () => { from = +b.dataset.f; p.querySelectorAll('[data-f]').forEach((x) => x.setAttribute('aria-pressed', x === b)); sum(); }));
+    p.querySelector('#khgo').onclick = () => { if (pick < 3) { toast('Choisis au moins 3 jours'); return; } S.plan = { days: pick, start: today(), from, done: from - 1, n: S.plan?.n || 0 }; save(); closeSheet(); khCard(); };
+    const sp = p.querySelector('#khstop'); if (sp) sp.onclick = () => { if (sp.dataset.ok) { delete S.plan; save(); closeSheet(); khCard(); } else { sp.dataset.ok = 1; sp.textContent = 'Touche encore pour confirmer'; } };
+    sum();
+  });
 }
 
 /* ---------- horaires de prière (calcul astronomique hors ligne) & qibla ---------- */
