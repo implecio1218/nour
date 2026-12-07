@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '56';
+const APP_V = '57';
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 const save = () => store.set('settings', S);
 if (S.nom === undefined && (S.last || Object.keys(store.get('jours', {})).length || (S.perso && S.perso.length))) { S.nom = 'Hafid'; save(); }
@@ -489,7 +489,7 @@ async function viewHome() {
       <span style="font-size:13px;font-weight:600;color:#d9cfe6">${esc(greg())}${hijri() ? ' · ' + esc(hijri()) : ''}</span>
       <a class="hgear" href="#/reglages" aria-label="Réglages">${I.gear}</a><h1>${S.nom ? `Salâm, ${esc(S.nom)}` : 'As-salâmou ‘alaykoum'}</h1>${S.nom ? '' : '<a href="#/reglages?n=1" style="font-size:13px;font-weight:700;color:var(--gold2)">Ajoute ton prénom</a>'}
       <span style="font-size:14px;color:#d9cfe6">Que ta journée soit bénie.</span>
-      <div class="askrow"><button class="askbar" id="askbar">${NOUR_ICON(22)}<span>Demande à Nour : une doua, un acte, une situation…</span></button><a class="trq" href="#/traduire" aria-label="Traduire"><span>ع</span><i>⇄</i><span>Fr</span></a></div>
+      <button class="askbar" id="askbar">${NOUR_ICON(22)}<span>Demande à Nour : une doua, un acte, une situation…</span></button>
     </section>
 ${inKSA() ? `<a class="trhome" href="#/traduire"><span class="trhg"><b>Fr</b><i>⇄</i><b>ع</b></span><span style="flex:1;min-width:0"><b>Traduire en parlant</b><small>Taxi, hôtel, agents de la mosquée : parle en français, il entend en ${esc(trLang().n.toLowerCase())}</small></span><span class="trhgo">${I.back.replace('M15 5l-7 7 7 7', 'M9 5l7 7-7 7')}</span></a>` : ''}
     <div id="hday" class="hday"><div class="dayc skel"></div></div>
@@ -505,6 +505,9 @@ ${inKSA() ? `<a class="trhome" href="#/traduire"><span class="trhg"><b>Fr</b><i>
       <a class="t3" href="#/douas/perso" style="--c:#ff8fb1"><span class="t3i">${SEC_ICON.perso}</span><b>Mes douas</b><small>Personnelles</small></a>
       <a class="t3" href="#/roqya" style="--c:#3dd6c0"><span class="t3i">${SEC_ICON.protec}</span><b>Roqya</b><small>Légiférée</small></a>
       <a class="t3" href="#/apprendre" style="--c:#c98cff"><span class="t3i">${I.book}</span><b>Apprendre</b><small>Noms, hadiths</small></a>
+      <a class="t3" href="#/traduire" style="--c:#7ff0dd"><span class="t3i"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h8M8 3v2M10 5c-.8 3.6-3 6.3-6 7.6M6 8.5c1 1.8 2.6 3.2 4.5 4"/><path d="M13 21l4-9 4 9M14.4 18h5.2"/></svg></span><b>Traduire</b><small>En parlant</small></a>
+      <a class="t3" href="#/reperes" style="--c:#5ab0ff"><span class="t3i">${plIcon('rdv', 24)}</span><b>Me repérer</b><small>Hôtel, portes</small></a>
+      <a class="t3" href="#/depart" style="--c:#ffb27a"><span class="t3i">${CHECK.replace(/width="18" height="18"/, 'width="24" height="24"')}</span><b>Checklist</b><small>Avant le départ</small></a>
     </div>
     <div id="homex" class="homex"></div>`;
   homeExtras(); homePrayer(); homeDay(); homeRem();
