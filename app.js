@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '70';
+const APP_V = '71';
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 const save = () => store.set('settings', S);
 if (S.nom === undefined && (S.last || Object.keys(store.get('jours', {})).length || (S.perso && S.perso.length))) { S.nom = 'Hafid'; save(); }
@@ -1860,45 +1860,277 @@ function drawNour() {
   panel.querySelectorAll('[data-deed]').forEach((b) => (b.onclick = () => deedSheet(+b.dataset.deed)));
   const nb = panel.querySelector('#nbody'); const qs = nb.querySelectorAll('.nme'); const lastQ = qs[qs.length - 1]; if (lastQ) nb.scrollTop += lastQ.getBoundingClientRect().top - nb.getBoundingClientRect().top - 10; else nb.scrollTop = nb.scrollHeight;
 }
+/* ---------- Nour v2 : cadre des capacités (voir la nomenclature) ---------- */
+// Dictionnaire de notions : chaque groupe = un concept, ses formes et synonymes (texte normalisé, sans accents)
+const THES = [
+  ['parent', 'parents', 'pere et mere', 'pere et sa mere', 'bonte envers', 'bienfaisance envers', 'ses pere'],
+  ['colere', 'emport', 'se fache', 'courrouc'],
+  ['patien', 'endur', 'sabr', 'persever', 'constan'],
+  ['mort', 'mourir', 'meurt', 'deces', 'defunt', 'tombe', 'au-dela', 'dernier jour', 'jour du jugement', 'resurrection'],
+  ['paradis', 'jardin', 'janna'],
+  ['enfer', 'feu', 'gehenne', 'jahannam'],
+  ['pardon', 'repent', 'istighfar', 'absou', 'pardonn'],
+  ['priere', 'prier', 'salat', 'prosterne', 'inclin'],
+  ['jeun', 'saum', 'siyam', 'ramadan'],
+  ['aumone', 'sadaqa', 'charite', 'depense', 'donn'],
+  ['zakat', 'aumone obligatoire', 'purification des biens'],
+  ['coran', 'qur', 'livre', 'recit', 'lecture', 'lire'],
+  ['dhikr', 'rappel d allah', 'evoqu', 'invoqu', 'glorifi', 'subhan', 'souviens'],
+  ['doua', 'invocation', 'implor', 'demande a allah'],
+  ['omra', 'umra', 'umrah'],
+  ['hajj', 'pelerinage', 'pelerin'],
+  ['tawaf', 'circumambul', 'tourn', 'kaaba', 'maison'],
+  ['malad', 'guer', 'soin', 'mal ', 'douleur', 'souffr'],
+  ['tristes', 'chagrin', 'peine', 'afflig', 'souci', 'angoiss', 'detresse'],
+  ['peur', 'crain', 'effroi', 'terreur', 'frayeur'],
+  ['dette', 'creanc', 'emprunt', 'pret'],
+  ['richesse', 'biens', 'argent', 'subsistance', 'rizq', 'pauvre'],
+  ['mariage', 'epous', 'mari ', 'femme', 'conjoint'],
+  ['enfant', 'fils', 'fille', 'descendance', 'progeniture'],
+  ['voisin'],
+  ['mensonge', 'menteur', 'mentir', 'verite', 'veridique', 'sincer'],
+  ['orgueil', 'arrogan', 'vanite', 'humilit'],
+  ['jalousie', 'envie', 'envieux'],
+  ['science', 'savoir', 'connaissance', 'apprend', 'savant'],
+  ['misericorde', 'misericord', 'clemen', 'compassion', 'rahma'],
+  ['intention', 'niyya', 'sincerite'],
+  ['justice', 'injustice', 'oppress', 'tyran', 'equit'],
+  ['bon caractere', 'comportement', 'moeurs', 'caractere', 'bienseance', 'politesse'],
+  ['sourire', 'visage souriant'],
+  ['langue', 'parole', 'medisance', 'calomni', 'commerage'],
+  ['confiance', 'tawakkul', 's en remettre', 'se fier'],
+  ['epreuve', 'eprouv', 'calamite', 'malheur', 'affliction', 'catastroph'],
+  ['vendredi', 'jumu'],
+  ['nuit du destin', 'qadr', 'laylat'],
+  ['ablution', 'wudu', 'purif'],
+  ['medine', 'mosquee du prophete', 'quba', 'baqi'],
+  ['mecque', 'mosquee sacree', 'haram'],
+];
+const nrm = (s) => norm2(String(s || '')).replace(/[’'`]/g, ' ').replace(/\s+/g, ' ');
+const SEM_STOP = new Set('que quoi qui quel quelle quels quelles est sont dans sur pour les des une un de du la le l d a au aux en et ou par avec sans ce cet cette ces mon ma mes ton ta tes son sa ses notre nos votre vos leur leurs je tu il elle on nous vous ils elles me te se y ne pas plus tres bien faire fait dit dire dis donne donner montre montrer cherche trouve explique expliquer veux voudrais peux comment pourquoi quand combien parle parler propos sujet concernant selon islam religion musulman allah prophete messager hadith hadiths sunna coran verset versets sourate dit-il rapporte parlent evoquent disent concernent parlant recompense recompenses merite merites vertu vertus bienfait bienfaits avantage avantages'.split(' '));
+function semGroups(q) {
+  const t = ' ' + nrm(q) + ' ';
+  const groups = []; const used = new Set();
+  for (const g of THES) {
+    if (g.some((w) => t.includes(' ' + w) || (w.length > 4 && t.includes(w)))) { groups.push(g); g.forEach((w) => w.split(' ').forEach((x) => used.add(x))); }
+  }
+  for (const w of t.split(' ')) {
+    if (w.length < 3 || SEM_STOP.has(w) || used.has(w) || [...used].some((u) => u.length > 3 && (w.startsWith(u) || u.startsWith(w)))) continue;
+    const stem = w.length > 5 ? w.replace(/(ements|ement|ations|ation|euses|euse|eurs|eur|ees|ee|es|s|x|e)$/, '') : w.replace(/s$/, '');
+    if (stem.length >= 3) groups.push([w.length <= 5 ? w.replace(/s$/, '') + '$' : stem]);
+  }
+  return groups.slice(0, 5);
+}
+const AC2 = { a: '[aàâä]', e: '[eéèêë]', i: '[iîï]', o: '[oôö]', u: '[uùûü]', c: '[cç]' };
+const grpRx = (g, flags = 'iu') => new RegExp(`(?<![\\p{L}])(?:${g.map((w) => { const end = w.endsWith('$'); const ww = end ? w.slice(0, -1) : w; return ww.split('').map((c) => (c === ' ' ? '\\s+' : AC2[c] || c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))).join('') + (end ? 's?(?![\\p{L}])' : ''); }).join('|')})`, flags);
+
+// Recherche par le sens dans le Coran (traduction française)
+async function qFind(q, k = 3, groupsIn) {
+  const groups = groupsIn || semGroups(q); if (!groups.length) return { hits: [], total: 0, groups };
+  const rx = groups.map((g) => grpRx(g)); const need = groups.length >= 3 ? groups.length - 1 : groups.length;
+  const alts = groups.length === 1 && groups[0].length > 3 ? groups[0].map((w) => grpRx([w])) : null;
+  const ss = await surahs(); const all = await Promise.all(ss.map((s) => surah(s.n)));
+  const hits = [];
+  all.forEach((v, si) => v.forEach((r, ai) => {
+    const t = r[2] || ''; let m = 0; for (const x of rx) if (x.test(t)) m++;
+    if (m >= need) { const al = alts ? alts.filter((x) => x.test(t)).length * 8 : 0; hits.push({ s: si + 1, a: ai + 1, r, sc: m * 10 + al - Math.min(t.length, 900) / 90 }); }
+  }));
+  if (!hits.length && groups.length > 1 && !groupsIn) return qFind(q, k, groups.slice(0, 1));
+  hits.sort((a, b) => b.sc - a.sc);
+  return { hits: hits.slice(0, k), total: hits.length, groups, all: hits.slice(0, 40) };
+}
+function qCard(h, ss) {
+  const s = ss[h.s - 1];
+  return `<a class="nqv" href="#/coran/${h.s}?a=${h.a}"><span class="kicker" style="color:var(--teal)">${esc(s.tr)} · ${h.s}:${h.a}</span><span class="ar" lang="ar" dir="rtl">${esc(h.r[0])}</span><small class="nqph">${esc(h.r[1])}</small><p>${esc(h.r[2])}</p></a>`;
+}
+
+// Recherche par le sens en ligne : l'IA comprend la question, puis choisit seulement parmi les textes trouvés
+async function semPlan(q) {
+  const t = await callClaude('Tu aides à chercher dans une traduction française du Coran et des hadiths. Donne des mots-clés français susceptibles d\'apparaître dans les textes (synonymes, formes verbales, notions liées). Réponds uniquement en JSON : {"kw":["...", "..."]} avec 4 à 8 mots ou expressions courtes, sans accents ni ponctuation.', q, 200);
+  const m = t.match(/\{[\s\S]*\}/); const j = m ? JSON.parse(m[0]) : {}; return (j.kw || []).map((x) => nrm(x)).filter((x) => x.length > 2).slice(0, 8);
+}
+async function semRerank(q, cands) {
+  const list = cands.map((c, i) => `[${i + 1}] ${c.ref} — ${c.txt.slice(0, 420)}`).join('\n');
+  const t = await callClaude('Tu choisis, parmi des textes numérotés (versets du Coran et hadiths authentiques), ceux qui répondent le mieux à la question. Tu ne cites que des numéros de la liste, tu n\'inventes rien. Si aucun ne répond, renvoie une liste vide. Réponds uniquement en JSON : {"pick":[n1,n2,n3],"why":{"n1":"raison en 10 mots maximum"}}', `QUESTION : ${q}\n\nTEXTES :\n${list}`, 400);
+  const m = t.match(/\{[\s\S]*\}/); const j = m ? JSON.parse(m[0]) : {};
+  return { pick: (j.pick || []).map(Number).filter((n) => n >= 1 && n <= cands.length).slice(0, 3), why: j.why || {} };
+}
+async function semOnline(q, kind) {
+  const id = 'sem' + Date.now();
+  NOUR_LOG.push(`<div class="nai" id="${id}"><span class="kicker" style="color:var(--gold)">${NOUR_ICON(16)} Recherche par le sens</span><div class="naitx"><span class="ndots"><i></i><i></i><i></i></span></div></div>`);
+  drawNour();
+  let html = '';
+  try {
+    const kw = await semPlan(q);
+    const groups = [...semGroups(q), ...kw.map((k) => [k])];
+    const cands = [];
+    if (kind !== 'hadith') { const ss = await surahs(); const r = await qFind(q, 12, [groups.flat()]); r.all.slice(0, kind === 'quran' ? 18 : 9).forEach((h) => cands.push({ t: 'q', h, ref: `Coran ${ss[h.s - 1].tr} ${h.s}:${h.a}`, txt: h.r[2] })); }
+    if (kind !== 'quran') { const hf = await hadFind(q, kind === 'hadith' ? 18 : 9, { groups: [groups.flat()], any: true }); if (hf) hf.hits.forEach(({ d, i }) => cands.push({ t: 'h', d, i, ref: hadRefTxt(d, i), txt: d.h[i][3] || '' })); }
+    if (!cands.length) throw new Error('none');
+    const { pick, why } = await semRerank(q, cands);
+    if (!pick.length) html = '<p class="muted">Aucun texte de l’appli ne répond précisément à cette question. Pose-la à un savant de confiance.</p>';
+    else {
+      const ss = await surahs();
+      html = pick.map((n) => { const c = cands[n - 1]; const w = why[n] || why[String(n)]; return `${w ? `<p class="nwhy">${esc(w)}</p>` : ''}${c.t === 'q' ? qCard(c.h, ss) : `<div class="nhad">${hadCard(c.d, c.i, null)}</div>`}`; }).join('')
+        + `<small class="naifoot">L’IA a choisi ces textes parmi ${cands.length} textes trouvés dans l’appli. Elle n’en invente aucun.</small>`;
+    }
+  } catch (e) { html = e.message === 'none' ? '<p class="muted">Rien trouvé de plus dans le Coran et les hadiths de l’appli.</p>' : `<p class="muted">${esc(e.message)}</p>`; }
+  const i = NOUR_LOG.findIndex((x) => x.includes(`id="${id}"`));
+  NOUR_LOG[i] = NOUR_LOG[i].replace(/<div class="naitx">[\s\S]*<\/div><\/div>$/, `<div class="naitx">${html}</div></div>`);
+  if (!document.getElementById('nour').hidden) { drawNour(); document.querySelectorAll(`#${id} .nhad`).forEach((x) => hadBind(x)); }
+}
+
+// Classement des questions : un seul type par question, dans cet ordre de priorité
+const NI_PRAYER = /\b(heure|horaire|quand|a quelle heure)\b.{0,25}\b(fajr|sobh|soubh|aube|dhuhr|dhohr|dohr|asr|maghrib|maghreb|isha|icha|priere|prieres|adhan)\b|\bprochaine priere\b|\bheures? de(s)? prieres?\b/;
+const NI_QIBLA = /\bqibla\b|direction de la (mecque|kaaba)/;
+const NI_DATE = /\b(date|jour|mois|annee)\b.{0,15}\b(hegir\w*|hijri|islamique|musulman)\b|\bquel jour (sommes|on est)\b|\bhijri\b|\bhegirien/;
+const NI_REF = /^(sourate|surat|sura|surah)\s+.+|\b\d{1,3}\s*[:.]\s*\d{1,3}\b/;
+const NI_NAME = /\b(nom|noms|attribut)\b.{0,12}\ballah\b|\b(que (veut dire|signifie)|sens de|signification de)\s+(al|ar|as|ach|an|at|ad|az|adh|aq)[- ]/;
+const NI_WORD = /\b(que (veut dire|signifie)|sens du mot|traduction de|signification de)\b/;
+const NI_QURAN = /\b(coran|verset|versets|ayat|ayah)\b.{0,25}\b(sur|parle|parlent|dit|disent|evoque|concernant)\b|\bque dit (le coran|allah)\b|\bdans le coran\b/;
+const NI_FEEL = /\b(je suis|je me sens|je me sent|j ai|jai|on est|nous sommes|elle est|il est)\b.{0,20}\b(triste|deprim|angoiss|stress|inquiet|peur|seul|malade|fatigue|mal|en colere|desespe|decourag|epuise)\b|\b(ma femme|mon mari|mon enfant|ma mere|mon pere|ma fille|mon fils)\b.{0,25}\b(malade|mal|souffr|douleur|hopital)\b/;
+const NI_GREET = /^(salam|salem|slt|salut|bonjour|bonsoir|as ?salamou?|assalam\w*|salamou? alaykoum|merci|jazak\w*|barak\w* allah\w*|qu allah te recompense)\b/;
+function nourIntent(q) {
+  const n = nrm(q); const nn = ' ' + n + ' ';
+  if (FATWA.test(q)) return { type: 'fatwa' };
+  if (NI_GREET.test(n) && n.split(' ').length <= 6) return { type: 'greet', thanks: /merci|jazak|barak|recompense/.test(n) };
+  if (NI_QIBLA.test(n)) return { type: 'qibla' };
+  if (NI_PRAYER.test(n)) return { type: 'prayer', which: (n.match(/fajr|sobh|soubh|aube|dhuhr|dhohr|dohr|asr|maghrib|maghreb|isha|icha/) || [])[0] };
+  if (NI_DATE.test(n)) return { type: 'date' };
+  if (NI_REF.test(n) && !NI_QURAN.test(n)) return { type: 'ref' };
+  if (NI_NAME.test(n)) return { type: 'name' };
+  if (NI_WORD.test(n)) return { type: 'word' };
+  const merit = MERIT_Q.test(q) || MERIT_Q.test(n);
+  if (merit) return { type: 'merit' };
+  if (HAD_Q.test(n) && !/\bdou?aa?s?\b/.test(n)) return { type: 'hadith' };
+  if (NI_QURAN.test(n)) return { type: 'quran' };
+  const om = /omra|umra|tawaf|kaaba|safa|marwa|sa.?i\b|zamzam|ihram|maqam|pierre noire|rak.?at|cheveux|rasage|fauteuil|iqama|tour\b|tours\b|regles|ablution/.test(nn);
+  if (om && (HOWTO_Q.test(n) || /\?|perdu|rompu|oubli|plus si|ne sais plus|pendant|arrive|besoin|valable|compte/.test(q + ' ' + n)) && !DUA_Q.test(n)) return { type: 'rite' };
+  if (DUA_Q.test(n)) return { type: 'dua' };
+  if (NI_FEEL.test(nn)) return { type: 'feel' };
+  if (APP_LINKS.some(([rx]) => rx.test(n))) return { type: 'app' };
+  return { type: 'open' };
+}
+window.__nourIntent = nourIntent;
+
+const nBlock = (lead, body) => `${lead ? `<p class="nlead">${lead}</p>` : ''}${body}`;
+const nAct = (href, t, s, kick = 'Dans Nour', col = 'var(--teal)') => `<a class="nguide" href="${href}"><span class="kicker" style="color:${col}">${kick}</span><b>${t}</b>${s ? `<small>${s}</small>` : ''}</a>`;
+async function nourHandle(q, it) {
+  const n = nrm(q); const out = { html: '', online: null, hadBind: false };
+  const pos = store.get('pos', null);
+  switch (it.type) {
+    case 'fatwa': out.warn = 'C’est une question de jugement religieux : je ne donne pas d’avis. Pose-la à un savant de confiance. Je peux te montrer les textes (Coran, hadiths, douas) liés au sujet.'; return out;
+    case 'greet': out.html = `<p class="nlead">${it.thanks ? 'Wa iyyâk. Qu’Allah te récompense en bien.' : 'Wa ‘alaykoum as-salâm wa raḥmatou Llâhi wa barakâtouh.'}</p><p class="muted">Demande-moi une doua, un hadith, un verset, le mérite d’une action, une étape de la omra, ou l’heure de la prière.</p>`; return out;
+    case 'qibla': {
+      if (!pos) { out.html = nAct('#/prieres', 'Activer ma position', 'Pour calculer la qibla là où tu es'); return out; }
+      const b = Math.round(geoBear(pos, { lat: 21.422487, lng: 39.826206 })); out.html = `<div class="nfact"><span class="kicker">Qibla</span><b>${b}° depuis le nord</b><small>Calculé là où tu es.</small></div>` + nAct('#/prieres', 'Ouvrir la boussole', 'La flèche t’indique la Kaaba'); return out;
+    }
+    case 'prayer': {
+      if (!pos) { out.html = nAct('#/prieres', 'Activer ma position', 'Les heures sont calculées là où tu es, sans internet'); return out; }
+      const T = prayerTimes(new Date(), pos.lat, pos.lng, S.ptm || autoMethod(pos), !!S.hanafi);
+      const L = [['fajr', 'Fajr'], ['sunrise', 'Lever du soleil'], ['dhuhr', 'Dhohr'], ['asr', '‘Asr'], ['maghrib', 'Maghrib'], ['isha', '‘Ichâ']];
+      const alias = { sobh: 'fajr', soubh: 'fajr', aube: 'fajr', dhohr: 'dhuhr', dohr: 'dhuhr', maghreb: 'maghrib', icha: 'isha' };
+      const w = it.which && (alias[it.which] || it.which); const now = new Date();
+      const nx = L.find(([k]) => k !== 'sunrise' && T[k] > now);
+      out.html = w && T[w] ? `<div class="nfact"><span class="kicker">${L.find(([k]) => k === w)[1]}</span><b>${hm(T[w])}</b><small>Aujourd’hui, là où tu es.</small></div>`
+        : `<div class="nfact"><span class="kicker">Prochaine prière</span><b>${nx ? `${nx[1]} à ${hm(T[nx[0]])}` : `Fajr demain`}</b><small>${L.map(([k, l]) => `${l} ${hm(T[k])}`).join(' · ')}</small></div>`;
+      out.html += nAct('#/prieres', 'Toutes les heures et la qibla', ''); return out;
+    }
+    case 'date': { out.html = `<div class="nfact"><span class="kicker">Aujourd’hui</span><b>${esc(hijri() || '')}</b><small>${esc(greg())}. Le calendrier hégirien peut varier d’un jour selon l’observation de la lune.</small></div>`; return out; }
+    case 'ref': {
+      const ss = await surahs(); const m = n.match(/\b(\d{1,3})\s*[:.]\s*(\d{1,3})\b/);
+      if (m) { const s = +m[1], a = +m[2]; if (s >= 1 && s <= 114) { const v = await surah(s); if (v[a - 1]) { out.html = qCard({ s, a, r: v[a - 1] }, ss); return out; } } }
+      const name = n.replace(/^(sourate|surat|sura|surah)\s+/, '').trim(); const num = +name;
+      const sx = num ? ss[num - 1] : ss.find((s) => { const a = nrm(s.tr).replace(/^(al|an|ar|as|at|ad|az|ash|ach)[ -]/, ''), b = nrm(s.fr).replace(/^(la|le|les|l) /, ''); const t = name.replace(/^(al|an|ar|as|at|ad|az|ash|ach)[ -]/, '').replace(/^(la|le|les|l) /, ''); return a === t || b === t || a.startsWith(t) || nrm(s.tr) === name; });
+      if (sx) { out.html = nAct(`#/coran/${sx.n}`, `${esc(sx.tr)} · ${esc(sx.fr)}`, `Sourate ${sx.n} · ${sx.v} versets · ${sx.p === 'M' ? 'mecquoise' : 'médinoise'}`, 'Ouvrir la sourate', 'var(--gold)'); return out; }
+      out.warn = 'Je ne trouve pas cette sourate. Écris son numéro ou son nom (ex. « sourate 18 » ou « sourate Al-Kahf »).'; return out;
+    }
+    case 'name': {
+      const N = await noms(); const t = n.replace(/.*\b(que (veut dire|signifie)|sens de|signification de|nom d allah|noms? d allah|attribut d allah)\s*/, '').trim();
+      const key = (s) => nrm(s).replace(/^(al|ar|as|ach|an|at|ad|az|adh|aq)[ -]?/, '').replace(/[^a-z]/g, '').replace(/ou/g, 'u').replace(/oo/g, 'u').replace(/ee/g, 'i');
+      const x = t && N.names.find((z) => key(z.t) === key(t) || (key(t).length > 3 && key(z.t).startsWith(key(t))));
+      if (!x) { out.html = nAct('#/noms', 'Les 99 noms d’Allah', 'Avec leur sens, un verset et l’audio'); return out; }
+      const i = N.names.indexOf(x) + 1; out.html = `<div class="nfact"><span class="kicker">Nom d’Allah</span><span class="ar" lang="ar" style="font-size:30px">${esc(x.ar)}</span><b>${esc(x.t)}</b><small>${esc(x.fr)}</small></div>` + nAct(`#/noms/${i}`, 'Voir le verset et l’explication', ''); return out;
+    }
+    case 'word': {
+      const V = await vocab(); const t = n.replace(/.*\b(que (veut dire|signifie)|sens du mot|traduction de|signification de)\s*(le mot\s*)?/, '').trim();
+      const key = (s) => nrm(s).replace(/[^a-z]/g, '');
+      const x = t && V.find((z) => key(z.ph) === key(t));
+      if (x) { out.html = `<div class="nfact"><span class="kicker">Mot du Coran</span><span class="ar" lang="ar" style="font-size:30px">${esc(x.ar)}</span><b>${esc(x.ph)} : ${esc(x.fr)}</b><small>Revient ${x.n} fois dans le Coran.</small></div>` + nAct('#/apprendre/vocab', 'Les 156 mots les plus fréquents du Coran', ''); return out; }
+      it.type = 'quran'; return nourHandle(q, it);
+    }
+    case 'merit': {
+      const hf = await hadFind(q, 3, { merit: true }); if (hf && hf.hits.length) { await heMap(); out.html += nBlock('Son mérite, d’après les hadiths authentiques :', `<div class="nhad">${hf.hits.map(({ d, i }) => hadCard(d, i, hf.rx)).join('')}</div>`); out.hadBind = true; }
+      const Dd = await deeds(); const gs = semGroups(q); const rx = gs.map((g) => grpRx(g));
+      const md = rx.length ? Dd.deeds.map((d) => ({ d, k: rx.filter((r) => r.test(d.t)).length * 3 + rx.filter((r) => r.test(d.s.map((x) => x.fr).join(' '))).length })).filter((x) => x.k >= 3).sort((a, b) => b.k - a.k).slice(0, 2).map((x) => x.d) : [];
+      if (md.length) out.html += nBlock('À retenir :', md.map(deedBtn).join(''));
+      if (!out.html) out.warn = (await hadHave()).size ? 'Je ne trouve pas de hadith authentique qui parle précisément du mérite de cela dans les recueils de l’appli. Je préfère ne rien avancer sans source.' : 'Pour chercher le mérite dans les hadiths, télécharge d’abord les recueils : Apprendre › Les recueils de hadiths.';
+      out.online = 'merit'; return out;
+    }
+    case 'hadith': {
+      const hf = await hadFind(q, 3); if (hf && hf.hits.length) { await heMap(); out.html = nBlock('Dans les recueils de hadiths :', `<div class="nhad">${hf.hits.map(({ d, i }) => hadCard(d, i, hf.rx)).join('')}</div>${hf.total > hf.hits.length ? nAct(`#/hadiths?q=${encodeURIComponent(hf.ws.join(' '))}`, `Voir les ${hf.total} hadiths trouvés`, '', 'Recueils', 'var(--gold)') : ''}`); out.hadBind = true; }
+      else if (!(await hadHave()).size) out.warn = 'Pour chercher dans les hadiths, télécharge d’abord les recueils : Apprendre › Les recueils de hadiths.';
+      out.online = 'hadith'; return out;
+    }
+    case 'quran': {
+      const ss = await surahs(); const r = await qFind(q, 3);
+      if (r.hits.length) out.html = nBlock('Dans le Coran :', r.hits.map((h) => qCard(h, ss)).join('') + (r.total > 3 ? nAct(`#/coran/cherche?q=${encodeURIComponent(r.groups.map((g) => g[0]).join(' '))}`, `Voir les ${r.total} versets`, '', 'Coran', 'var(--gold)') : ''));
+      out.online = 'quran'; return out;
+    }
+    case 'rite': {
+      const R = (await retrieve(q, true)).filter((z) => z.c.om);
+      const faq = R.find((z) => z.c.k.startsWith('of') && z.s > 6); const step = R.find((z) => z.c.m && z.s > 4);
+      if (faq) { const O = await omraData(); const f = O.faq[+faq.c.k.slice(2)]; out.html += `<div class="nnote"><p><b>${esc(f.q)}</b></p><p>${esc(f.r)}</p><span>${esc(f.s)}</span></div>`; }
+      if (step) out.html += nAct(`#/omra/run?m=${step.c.m}&i=${step.c.i}`, esc(step.c.t), 'Ouvrir cette étape du guide', 'Guide de la omra', 'var(--gold)');
+      if (!out.html) { it.type = 'open'; return nourHandle(q, it); }
+      return out;
+    }
+    case 'dua': case 'feel': {
+      const r = await nourAnswer(q);
+      for (const [k, rx] of DUA_ALIAS) if (k.test(n)) { const f = r.duas.filter((x) => rx.test(norm2(`${HISN.chap.get(x.c).t} ${x.t || ''}`))); if (f.length) r.duas = f; break; }
+      const dz = r.duas.slice(0, it.type === 'feel' ? 2 : 3);
+      if (dz.length) out.html += nBlock('Ce que la Sunna et le Coran donnent pour cela :', dz.map((x) => duaCard(x, { kicker: HISN.chap.get(x.c).t, col: 'var(--purple)' })).join(''));
+      if (it.type === 'feel') {
+        const hf = await hadFind(q, 1, { merit: true }); if (hf && hf.hits.length) { await heMap(); out.html += nBlock('Un hadith pour toi :', `<div class="nhad">${hadCard(hf.hits[0].d, hf.hits[0].i, hf.rx)}</div>`); out.hadBind = true; }
+        if (/malad|mal\b|douleur|souffr|oeil|sihr|hopital/.test(n)) out.html += nAct('#/roqya', 'La roqya légiférée', 'Séance guidée, étape par étape, avec les preuves', 'Roqya', 'var(--teal)');
+      }
+      if (!dz.length && r.deeds.length) out.html += nBlock('Des actes qui s’y rapportent :', r.deeds.slice(0, 2).map(deedBtn).join(''));
+      if (!out.html) { it.type = 'open'; return nourHandle(q, it); }
+      return out;
+    }
+    case 'app': {
+      out.html = APP_LINKS.filter(([rx]) => rx.test(n)).map(([, h, t, s]) => nAct(h, t, s)).join(''); return out;
+    }
+    default: {
+      const r = await nourAnswer(q); const nq2 = n; const note = NOTES.find(([a, b]) => a.test(nq2) && b.test(nq2));
+      if (note) out.html += `<div class="nnote"><p>${esc(note[2])}</p><span>${esc(note[3])}</span></div>`;
+      const apl = APP_LINKS.filter(([rx]) => rx.test(n)); if (apl.length) out.html += apl.map(([, h, t, s]) => nAct(h, t, s)).join('');
+      if (r.duas.length && !(note && note[4])) out.html += nBlock('Ce que la Sunna et le Coran donnent pour cela :', r.duas.slice(0, 2).map((x) => duaCard(x, { kicker: HISN.chap.get(x.c).t, col: 'var(--purple)' })).join(''));
+      if (r.deeds.length && !(note && note[4])) out.html += nBlock('Des actes qui s’y rapportent :', r.deeds.slice(0, 2).map(deedBtn).join(''));
+      const hf = await hadFind(q, 2); if (hf && hf.hits.length) { await heMap(); out.html += nBlock('Dans les recueils de hadiths :', `<div class="nhad">${hf.hits.map(({ d, i }) => hadCard(d, i, hf.rx)).join('')}</div>`); out.hadBind = true; }
+      out.online = 'open'; return out;
+    }
+  }
+}
+const deedBtn = (d) => `<button class="ndeed" data-deed="${d.id}"><span class="kicker" style="color:${CAT_COL[d.c]}">${esc(DEEDS.cat.get(d.c))}</span><b>${esc(d.t)}</b><small>${esc(d.s.map((x) => x.r.split(' · ')[0]).join(' · '))}</small></button>`;
 async function askNour() {
   const panel = document.getElementById('nour'); const q0 = panel.querySelector('#nq').value.trim(); if (!q0) return;
+  panel.querySelector('#nq').value = '';
   NOUR_LOG.push(`<div class="nme">${esc(q0)}</div>`);
   const q = q0.replace(/\bsa\s?['’‘ʿ]?\s?[iïy]\b|\bsaï\b/gi, 'sai safa marwa').replace(/\b[ou]mrah?\b/gi, 'omra').replace(/\bt[ao]{1,2}waf\b/gi, 'tawaf');
-  if (FATWA.test(q)) {
-    NOUR_LOG.push(`<div class="nwarn">C'est une question de jugement religieux : je ne donne pas d'avis. Pose-la à un savant de confiance. Je peux te montrer les douas et les actes de la Sunna liés à un sujet.</div>`);
-    drawNour(); return;
-  }
-  const r = await nourAnswer(q);
-  const nq0 = norm2(q); const QM = MERIT_Q.test(q) || MERIT_Q.test(nq0), QD = DUA_Q.test(nq0), QH = HOWTO_Q.test(nq0), QHad = HAD_Q.test(nq0);
-  const gd = QM || (QHad && !QH) ? [] : (await retrieve(q, true)).filter((z) => (z.c.om || z.c.rq || z.c.tk) && z.s > (QH ? 4 : 7)).slice(0, QH ? 2 : 1);
-  const guide = gd.map(({ c }) => { const href = c.om ? `#/omra` : c.rq ? `#/roqya${c.sec && c.sec !== 'cond' ? '/' + c.sec : ''}` : `#/tasbih/${c.tk}`; const ex = c.x.replace(/^[^—]*—\s*/, ''); return `<a class="nguide" href="${href}"><span class="kicker" style="color:var(--teal)">${c.om ? 'Guide de la omra' : c.rq ? 'Roqya' : 'Tasbih'}</span><b>${esc(c.t || '')}</b><small>${esc(ex.length > 260 ? ex.slice(0, 260) + '…' : ex)}</small></a>`; }).join('');
-  if (guide) { r.guide = guide; }
-  const nq2 = norm2(q); const note = NOTES.find(([a, b]) => a.test(nq2) && b.test(nq2));
-  if (note) { r.guide = r.guide || ' '; if (note[4]) { r.duas = []; r.deeds = []; } }
-  if (QM && !QD) r.duas = [];
-  const apl = APP_LINKS.filter(([rx]) => rx.test(nq0));
-  if (apl.length && !QM) { r.guide = apl.map(([, h, t, s]) => `<a class="nguide" href="${h}"><span class="kicker" style="color:var(--teal)">Dans Nour</span><b>${t}</b><small>${s}</small></a>`).join('') + (r.guide || ''); if (!QD && QH) { r.duas = []; r.deeds = []; } }
-  for (const [k, rx] of DUA_ALIAS) if (k.test(nq0)) { const f = r.duas.filter((it) => rx.test(norm2(`${HISN.chap.get(it.c).t} ${it.t || ''}`))); if (f.length) r.duas = f; break; }
-  if (QM) {
-    const Dd = await deeds(); const tw = words(q).filter((w) => !HWORDS.has(w) && !HQSTOP.has(w)).map((w) => w.slice(0, Math.max(4, w.length - 2)));
-    const md = tw.length ? Dd.deeds.map((d) => { const t = norm2(d.t), b = norm2(d.s.map((x) => x.fr).join(' ')); const n = tw.filter((w) => t.includes(w)).length * 3 + tw.filter((w) => b.includes(w)).length; return { d, n: n + (HMERIT.test(d.s.map((x) => x.fr).join(' ')) ? 1 : 0) }; }).filter((x) => x.n >= 3).sort((x, y) => y.n - x.n).slice(0, 2).map((x) => x.d) : [];
-    r.deeds = md;
-  }
-  const wantH = QM || /hadith|hadis|proph[eè]te|messager|sunna/i.test(q) || (!r.duas.length && !(apl.length && !QD));
-  const hf = wantH ? await hadFind(q, QM ? 3 : /hadith|hadis/i.test(q) ? 4 : 2, { merit: QM }) : null; if (hf) await heMap();
-  r.had = hf && hf.hits.length ? hf : null;
-  if (r.had && /hadith|hadis/i.test(q) && !r.duas.length) { r.deeds = r.deeds.slice(0, 1); }
+  const it = nourIntent(q);
+  NOUR_LOG.push('<div class="nans" id="nwait"><span class="ndots"><i></i><i></i><i></i></span></div>'); drawNour();
+  let out; try { out = await nourHandle(q, it); } catch (e) { out = { warn: 'Petite erreur de mon côté, réessaie autrement.' }; console.error(e); }
+  NOUR_LOG.pop();
   const online = S.key && navigator.onLine;
-  if (!r.duas.length && !r.deeds.length && !r.guide && !r.had && /hadith|hadis/i.test(q) && !(await hadHave()).size) { NOUR_LOG.push(`<div class="nwarn">Pour chercher dans les recueils de hadiths, télécharge-les d’abord : Apprendre › Les recueils de hadiths.</div>`); drawNour(); return; }
-  if (!r.duas.length && !r.deeds.length && !r.guide && !r.had && online) { drawNour(); if (!(await onlineAsk(q))) { NOUR_LOG.push(`<div class="nwarn">Je ne trouve pas de texte sourcé sur ce sujet dans l'appli. Pose la question à un savant de confiance.</div>`); drawNour(); } return; }
-  if (QM && !r.duas.length && !r.deeds.length && !r.guide && !r.had) NOUR_LOG.push(`<div class="nwarn">Je ne trouve pas de hadith authentique qui parle précisément du mérite de cela dans les recueils de l’appli. Je préfère ne rien avancer sans source.</div>`);
-  else if (!r.duas.length && !r.deeds.length && !r.guide && !r.had) NOUR_LOG.push(`<div class="nwarn">Je ne trouve pas de texte sourcé sur ce sujet dans l'appli. Essaie avec d'autres mots (peur, dette, voyage, malade…), ou tes propres mots dans « Mes douas ».</div>`);
-  else NOUR_LOG.push(`<div class="nans">${note ? `<div class="nnote"><p>${esc(note[2])}</p><span>${esc(note[3])}</span></div>` : ''}${r.guide ? `<p class="nlead">Dans l’appli :</p>${r.guide}` : ''}${r.duas.length ? `<p class="nlead">Voici ce que la Sunna et le Coran donnent pour cela :</p>${r.duas.map((it) => duaCard(it, { kicker: HISN.chap.get(it.c).t, col: 'var(--purple)' })).join('')}` : ''}
-      ${r.deeds.length ? `<p class="nlead">${QM ? 'À retenir :' : 'Des actes qui s\'y rapportent :'}</p>${r.deeds.map((d) => `<button class="ndeed" data-deed="${d.id}"><span class="kicker" style="color:${CAT_COL[d.c]}">${esc(DEEDS.cat.get(d.c))}</span><b>${esc(d.t)}</b><small>${esc(d.s.map((x) => x.r.split(' · ')[0]).join(' · '))}</small></button>`).join('')}` : ''}</div>`);
-  if (r.had) { const hh = `<p class="nlead">${QM ? 'Son mérite, d’après les hadiths authentiques :' : 'Dans les recueils de hadiths :'}</p><div class="nhad">${r.had.hits.map(({ d, i }) => hadCard(d, i, r.had.rx)).join('')}</div>${r.had.total > r.had.hits.length ? `<a class="nguide" href="#/hadiths?q=${encodeURIComponent(r.had.ws.join(' '))}"><b>Voir les ${r.had.total} hadiths trouvés</b><small class="muted">Recherche : ${esc(r.had.ws.join(' '))}</small></a>` : ''}`;
-    const last = NOUR_LOG.length - 1; if (NOUR_LOG[last].startsWith('<div class="nans">')) NOUR_LOG[last] = QM ? NOUR_LOG[last].replace('<div class="nans">', '<div class="nans">' + hh) : NOUR_LOG[last].replace(/<\/div>$/, hh + '</div>'); else NOUR_LOG.push(`<div class="nans">${hh}</div>`); }
+  if (out.warn) NOUR_LOG.push(`<div class="nwarn">${esc(out.warn)}</div>`);
+  if (out.html) NOUR_LOG.push(`<div class="nans" data-it="${it.type}">${out.html}</div>`);
+  if (!out.html && !out.warn) NOUR_LOG.push(`<div class="nwarn">Je ne trouve pas de texte sourcé sur ce sujet dans l’appli.${online ? ' Je cherche par le sens…' : ' Essaie avec d’autres mots, ou pose la question à un savant de confiance.'}</div>`);
   drawNour(); applyShow();
-  if (online) onlineAsk(q, r.had && (await hadFind(q, 8, { merit: QM })));
+  if (online && out.online) {
+    if (['merit', 'hadith', 'quran'].includes(out.online) || !out.html) await semOnline(q, out.online === 'open' ? 'all' : out.online);
+    else onlineAsk(q, null);
+  }
 }
 
 
@@ -1915,7 +2147,7 @@ const MERIT_Q = /\b(r[ée]compenses?|m[ée]rites?|vertus?|bienfaits?|avantages?|
 const HOWTO_Q = /\b(comment|etapes?|[ée]tapes?|deroul|d[ée]roul|proced|proc[ée]d|que faire|quoi faire|ou est|o[uù] (?:est|se|trouv)|quand|guide|pas a pas)\b/i;
 const DUA_Q = /\b(dou?aa?s?|du.?a|invocations?|invoquer|que dire|quoi dire|formules?|adhkar|dhikr)\b/i;
 const HAD_Q = /\b(hadiths?|hadis|sunna)\b/i;
-const DUA_ALIAS = [[/tawaf|tour/, /pierre noire|yemenite|tawaf|kaaba/], [/sa.?i\b|safa|marwa/, /safa|marwa/], [/talbiy|ihram/, /talbiy|ihram/], [/arafa/, /arafa/], [/zamzam/, /zamzam/]];
+const DUA_ALIAS = [[/\b(mal|douleur|malad\w*|souffr\w*|hopital)\b/, /malad|douleur|mal |souffr|gueri|visite/], [/triste|souci|angoiss|deprim|stress/, /souci|tristesse|angoisse/], [/\bpeur\b|crain|effray/, /peur|frayeur|crain|effroi/], [/tawaf|tour/, /pierre noire|yemenite|tawaf|kaaba/], [/sa.?i\b|safa|marwa/, /safa|marwa/], [/talbiy|ihram/, /talbiy|ihram/], [/arafa/, /arafa/], [/zamzam/, /zamzam/]];
 const APP_LINKS = [
   [/perdu|perd[su]?\b|perdre|egare|retrouv|foule|separe|plus (?:la|le) voir|hotel|porte|rentrer|parking/, '#/reperes', 'Me repérer', 'Tes lieux enregistrés, la flèche vers l’hôtel ou le point de rendez-vous, et « Je suis perdu » avec une photo'],
   [/tradui|langue|parler (?:arabe|anglais)|comprend|interpret|chauffeur|taxi/, '#/traduire', 'Traduire', 'Parle en français, la phrase est traduite et lue à voix haute dans sa langue'],
@@ -1932,30 +2164,30 @@ function hadDedupe(list, k) {
 }
 async function hadFind(q, limit = 4, opt = {}) {
   const have = await hadHave(); if (!have.size) return null; const HE = (await heMap()) || {};
-  const ws = words(q).filter((w) => !HQSTOP.has(w) && !(opt.merit && HWORDS.has(w))).map((w) => (w.length > 5 ? w.replace(/(es|s|x)$/, '').slice(0, -1) : w.replace(/s$/, ''))).filter((w) => w.length > 2).slice(0, 6);
-  if (!ws.length) return { hits: [], ws };
-  const AC = { a: '[aàâä]', e: '[eéèêë]', i: '[iîï]', o: '[oôö]', u: '[uùûü]', c: '[cç]' };
-  const src = (w) => { const s = HSYN.find(([k]) => w.startsWith(k) || k.startsWith(w)); return s ? s[1] : `${w.split('').map((c) => AC[c] || c).join('')}`; };
-  const full = new Set(words(q).filter((w) => w.length <= 5));
-  const rx = ws.map((w) => new RegExp(`(?<![\\p{L}])${src(w)}${full.has(w) && !HSYN.some(([k]) => w.startsWith(k) || k.startsWith(w)) ? 's?(?![\\p{L}])' : ''}`, 'iu'));
-  const need = ws.length >= 3 ? ws.length - 1 : ws.length; let hits = [];
-  const rxg = rx.map((r) => new RegExp(r.source, 'giu'));
+  let groups = opt.groups || semGroups(q);
+  if (opt.merit) groups = groups.filter((g) => !g.every((w) => /^(recompens|merit|vertu|bienfait|avantage)/.test(w)));
+  if (!groups.length) return { hits: [], ws: [] };
+  const ws = groups.map((g) => g[0].replace(/\$$/, ''));
+  const rx = groups.map((g) => grpRx(g)); const rxg = groups.map((g) => grpRx(g, 'giu'));
+  const alts = opt.any ? groups.flat().map((w) => grpRx([w])) : null;
+  const need = opt.any ? 1 : groups.length >= 3 ? groups.length - 1 : groups.length; let hits = [];
   for (const [bi, b] of HORDER.entries()) {
     if (!have.has(b)) continue; const d = await hadBook(b); if (!d) continue;
     for (let i = 0; i < d.h.length; i++) {
       const x = d.h[i]; const t = x[3] || ''; if (!t) continue; let m = 0; for (const r of rx) if (r.test(t)) m++;
       if (m >= need) {
         const g = x[4] || 'Authentique'; if (/faible|invent/i.test(g)) continue; let occ = 0; for (const r of rxg) { r.lastIndex = 0; occ += Math.min(4, (t.match(r) || []).length); }
-        const qs = t.search(/(?:a dit|disait|a déclaré)\s*:/); const mer = opt.merit && HMERIT.test(qs >= 0 ? t.slice(qs) : ''); const he = HE[`${b}:${Math.floor(x[0])}`] ? 9 : 0;
+        const qs = t.search(/(?:a dit|disait|a déclaré)\s*:/); const mer = opt.merit && HMERIT.test(qs >= 0 ? t.slice(qs) : ''); const he = HE[`${b}:${Math.floor(x[0])}`] ? 14 : 0;
         const q0 = t.search(/a dit\s*:?\s*[«“"]/); const qt = q0 >= 0 ? t.slice(q0) : ''; let inQ = 0; for (const r of rx) if (qt && r.test(qt)) inQ++;
         let near = 0; if (mer) { const mm = t.match(HMERIT); const mi = t.indexOf(mm[0]); for (const r of rxg) { r.lastIndex = 0; let z; while ((z = r.exec(t))) { if (Math.abs(z.index - mi) < 110) { near = 8; break; } } if (near) break; } }
-        hits.push({ d, i, mer, near, s: m * 10 + Math.min(occ, 3) * 2 + (700 * occ) / t.length - bi * 1.5 - Math.min(t.length, 3000) / (opt.merit ? 90 : 130) + (mer ? 14 : 0) + near + he + inQ * 3 + (/^.{0,140}?(?:Messager d.Allah|Proph[eè]te)\s*(?:\(ﷺ\)|ﷺ)?\s*a dit\s*:?\s*[«“"]/.test(t) ? 7 : 0) });
+        const al = alts ? alts.filter((r) => r.test(t)).length * 6 : 0;
+        hits.push({ d, i, mer, near, s: m * 10 + al + Math.min(occ, 3) * 2 + (700 * occ) / t.length - bi * 1.5 - Math.min(t.length, 3000) / (opt.merit ? 90 : 130) + (mer ? 14 : 0) + near + he + inQ * 3 + (/^.{0,140}?(?:Messager d.Allah|Proph[eè]te)\s*(?:\(ﷺ\)|ﷺ)?\s*a dit\s*:?\s*[«“"]/.test(t) ? 7 : 0) });
       }
     }
   }
   if (opt.merit) hits = hits.filter((h) => h.mer && h.near);
   hits.sort((x, y) => y.s - x.s);
-  return { hits: hadDedupe(hits.slice(0, 60), limit), total: hits.length, ws, rx: ws.map((w) => new RegExp(`(?<![\\p{L}])${src(w)}[\\p{L}]*`, 'giu')) };
+  return { hits: hadDedupe(hits.slice(0, 60), limit), total: hits.length, ws, rx: groups.map((g) => new RegExp(grpRx(g).source + '[\\p{L}]*', 'giu')) };
 }
 const hadRefTxt = (d, i) => `${HSHORT[d.b]} n° ${hNum(d.h[i][0])}`;
 const hadExcerpt = (d, i) => { const x = d.h[i]; const g = x[4] || (['bukhari', 'muslim'].includes(d.b) ? 'Authentique' : ''); return `Hadith — ${hadRefTxt(d, i)}${g ? ` (${g})` : ''}, livre « ${d.s[x[1]]} » : ${(x[3] || x[2]).slice(0, 1500)}`; };
@@ -2831,6 +3063,7 @@ async function viewOmra() {
 }
 async function viewOmraRun(m) {
   const D3 = await omraData(); const seq = D3[m] || D3.o; const key = `omra.pos.${m}`;
+  const qi = +(new URLSearchParams(location.hash.split('?')[1] || '').get('i') || NaN); if (Number.isFinite(qi)) store.set(key, qi);
   let i = Math.min(store.get(key, 0), seq.length - 1);
   document.body.classList.add('reading'); keepAwake(true);
   const draw = () => {

@@ -1057,3 +1057,12 @@ button.dring{border:0;padding:0;color:var(--ink);cursor:pointer;position:relativ
 .tripr a>b{font-size:13px}
 .tripr .trhg b{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font:800 19px system-ui;background:linear-gradient(160deg,#8ff5e4,#35c7b2);color:#03211c}
 .trpi{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:rgba(127,240,221,.14);color:#7ff0dd}
+/* Nour v2 */
+.nfact{display:flex;flex-direction:column;gap:4px;padding:16px;border-radius:18px;background:linear-gradient(150deg,rgba(232,194,106,.14),rgba(255,255,255,.03));border:1px solid rgba(232,194,106,.3);margin:4px 0 10px}
+.nfact b{font-size:22px;font-weight:800}.nfact small{color:var(--mute);font-size:13px;line-height:1.4}
+.nfact .ar{text-align:right;color:var(--gold2)}
+.nqv{display:block;padding:14px;border-radius:18px;background:rgba(255,255,255,.04);border:1px solid rgba(61,214,192,.25);text-decoration:none;color:var(--ink);margin:0 0 10px}
+.nqv .ar{display:block;font-size:22px;line-height:1.9;text-align:right;margin:6px 0 2px;color:#f5efe0}
+.nqv .nqph{display:block;color:#cfd6ee;font-style:italic;font-size:13.5px;margin-bottom:4px}
+.nqv p{margin:0;font-size:14.5px;line-height:1.5}
+.nwhy{margin:10px 2px 4px;font-size:13px;font-weight:700;color:var(--gold2)}
