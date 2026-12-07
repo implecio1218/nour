@@ -218,7 +218,9 @@ async function go() {
   const q = new URLSearchParams(h.split('?')[1] || '');
   document.body.classList.remove('reading'); if (route.name === 'continu') keepAwake(false);
   closeSheet(); if (typeof closeNour === 'function' && document.getElementById('nour')) closeNour();
-  if (p[0] === 'coran' && p[1]) { route = { name: 'read', s: +p[1], a: +(q.get('a') || 0) }; await viewRead(route.s, route.a); }
+  if (p[0] === 'coran' && p[1] === 'cherche') { route = { name: 'qsearch' }; await viewQSearch(q.get('q') || ''); }
+  else if (p[0] === 'hifz') { route = { name: 'hifz' }; await viewHifz(+q.get('s') || 1, +q.get('a') || 1); }
+  else if (p[0] === 'coran' && p[1]) { route = { name: 'read', s: +p[1], a: +(q.get('a') || 0) }; await viewRead(route.s, route.a); }
   else if (p[0] === 'coran') { route = { name: 'coran', tab: q.get('t') || 's' }; await viewCoran(route.tab); }
   else if (p[0] === 'adhkar') { route = { name: 'adhkar' }; await viewAdhkar(q.get('m') || adWin(new Date()).m); }
   else if (p[0] === 'douas' && p[1] === 'perso') { route = { name: 'douas' }; await viewPerso(); window.scrollTo(0, 0); }
@@ -297,7 +299,7 @@ async function viewCoran(tab) {
   $('#view').innerHTML = `
     <div class="top">
       <h1>Coran</h1>
-      <label class="search">${I.search}<input id="q" type="search" placeholder="Sourate, numéro, ex. Kahf ou 18" autocomplete="off" aria-label="Chercher une sourate"></label>
+      <label class="search">${I.search}<input id="q" type="search" placeholder="Sourate, numéro, ou un mot du Coran" autocomplete="off" aria-label="Chercher une sourate"></label>
       <div class="seg" role="tablist" style="grid-template-columns:repeat(3,minmax(0,1fr));--acc:var(--blue)">
         <button role="tab" data-t="s" aria-selected="${tab === 's'}">Sourates</button>
         <button role="tab" data-t="j" aria-selected="${tab === 'j'}">Juz'</button>
@@ -309,7 +311,7 @@ async function viewCoran(tab) {
     <div class="list" id="lst"></div>`;
   khCard();
   document.querySelectorAll('.seg [role=tab]').forEach((b) => (b.onclick = () => { location.replace(`#/coran?t=${b.dataset.t}`); }));
-  const row = (s) => `<a class="srow" href="#/coran/${s.n}"><span class="num"><span>${s.n}</span></span><span class="mid"><b>${esc(s.tr)}</b><small>${esc(s.fr)} · ${s.v} versets · ${s.p === 'M' ? 'Mecquoise' : 'Médinoise'}</small></span><span class="arn" lang="ar">${esc(s.ar)}</span></a>`;
+  const row = (s) => `<a class="srow" href="#/coran/${s.n}"><span class="num"><span>${s.n}</span></span><span class="mid"><b>${esc(s.tr)}</b><small>${esc(s.fr)} · ${s.v} versets · ${s.p === 'M' ? 'Mecquoise' : 'Médinoise'}${S.hifz && S.hifz[s.n] && S.hifz[s.n].length ? ` · <b class="hzb">${S.hifz[s.n].length >= s.v ? 'Apprise ✓' : `${S.hifz[s.n].length} appris`}</b>` : ''}</small></span><span class="arn" lang="ar">${esc(s.ar)}</span></a>`;
   const lst = $('#lst');
   const draw = () => {
     const q = norm($('#q').value || '');
@@ -325,7 +327,9 @@ async function viewCoran(tab) {
       lst.innerHTML = JUZ_START.map(([s, a], i) => `<div class="jhead">Juz' ${i + 1}</div><a class="srow" href="#/coran/${s}?a=${a}"><span class="num"><span>${i + 1}</span></span><span class="mid"><b>${esc(ss[s - 1].tr)} · ${a}</b><small>${esc(ss[s - 1].fr)}</small></span><span class="arn">${esc(ss[s - 1].ar)}</span></a>`).join('');
       return;
     }
-    lst.innerHTML = list.length ? list.map(row).join('') : `<div class="empty">Aucune sourate trouvée.</div>`;
+    const raw = ($('#q').value || '').trim();
+    const ft = raw.length >= 2 ? `<a class="qft" href="#/coran/cherche?q=${encodeURIComponent(raw)}">${I.search}<span>Chercher « ${esc(raw)} » dans tous les versets</span></a>` : '';
+    lst.innerHTML = ft + (list.length ? list.map(row).join('') : (ft ? '' : `<div class="empty">Aucune sourate trouvée.</div>`));
   };
   $('#q').oninput = draw;
   draw();
@@ -410,11 +414,13 @@ function verseSheet(n, k, r) {
     <button class="act" data-k="loop">${I.rep}Répéter ce verset en boucle</button>
     <button class="act" data-k="bm">${isBm ? I.bm : I.bmo}${isBm ? 'Retirer le marque-page' : 'Marque-page'}</button>
     <button class="act" data-k="taf">${I.book}Explication (tafsir)</button>
+    <button class="act" data-k="hifz">${I.rep}Mémoriser à partir d'ici</button>
     <button class="act" data-k="copy">${I.copy}Copier le verset</button>`, (p) => {
     p.onclick = async (e) => {
       const b = e.target.closest('.act'); if (!b) return;
       const k2 = b.dataset.k;
       if (k2 === 'taf') { tafsirSheet(n, k); return; }
+      if (k2 === 'hifz') { closeSheet(); location.hash = `#/hifz?s=${n}&a=${k}`; return; }
       if (k2 === 'play') { P.repeat = false; P.load(n, k); }
       if (k2 === 'loop') { P.repeat = true; P.load(n, k); toast('Verset en boucle'); }
       if (k2 === 'bm') {
@@ -469,6 +475,76 @@ function recSheet(after) {
     p.querySelectorAll('.recopt').forEach((b) => (b.onclick = () => { ex.pause(); S.rec = b.dataset.r; save(); closeSheet(); toast(RECITERS[S.rec].n); if (P.s) P.load(P.s, P.a, !P.el.paused); if (after) after(); }));
   });
 }
+/* ---------- recherche dans tout le Coran ---------- */
+const stripAr = (t) => t.replace(/[ؐ-ًؚ-ٰٟۖ-ࣰۭ-ࣲ]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه');
+async function viewQSearch(q) {
+  const view = $('#view'); const ss = await surahs();
+  view.innerHTML = `<div class="top"><div style="display:flex;align-items:center;gap:10px"><a class="icon-btn" href="#/coran" aria-label="Retour">${I.back}</a><div style="flex:1"><h1>Chercher dans le Coran</h1><small class="muted">Français, phonétique ou arabe</small></div></div>
+    <label class="search">${I.search}<input id="qs" type="search" value="${esc(q)}" placeholder="Ex. : patience, miséricorde, sabr" autocomplete="off" aria-label="Mot à chercher"></label></div><div class="list" id="qres"></div>`;
+  const inp = $('#qs'); inp.onkeydown = (e) => { if (e.key === 'Enter') location.replace(`#/coran/cherche?q=${encodeURIComponent(inp.value.trim())}`); };
+  inp.onsearch = () => inp.onkeydown({ key: 'Enter' });
+  const box = $('#qres');
+  if (q.trim().length < 2) { box.innerHTML = '<div class="empty">Écris au moins 2 lettres.</div>'; inp.focus(); return; }
+  box.innerHTML = '<div class="empty"><span class="ndots"><i></i><i></i><i></i></span></div>';
+  const isAr = /[؀-ۿ]/.test(q); const nq = isAr ? stripAr(q) : norm(q);
+  const all = await Promise.all(ss.map((s) => surah(s.n)));
+  const res = [];
+  all.forEach((v, i) => v.forEach((r, j) => { const hay = isAr ? stripAr(r[0]) : norm(r[2] + ' ' + r[1]); if (hay.includes(nq)) res.push([i + 1, j + 1, r]); }));
+  const hl = (t) => {
+    if (isAr) return esc(t);
+    let ns = ''; const map = [];
+    for (let i = 0; i < t.length; i++) { const c = norm(t[i]); for (let j = 0; j < c.length; j++) { ns += c[j]; map.push(i); } }
+    const k = ns.indexOf(nq); if (k < 0) return esc(t.length > 180 ? t.slice(0, 180) + '…' : t);
+    const s0 = map[k], e0 = map[k + nq.length - 1] + 1; const a = Math.max(0, s0 - 70), z = Math.min(t.length, e0 + 110);
+    return (a ? '…' : '') + esc(t.slice(a, s0)) + '<mark>' + esc(t.slice(s0, e0)) + '</mark>' + esc(t.slice(e0, z)) + (z < t.length ? '…' : '');
+  };
+  box.innerHTML = `<p class="muted" style="margin:4px 6px 10px;font-size:13px">${res.length} verset${res.length > 1 ? 's' : ''}${res.length > 150 ? ', les 150 premiers affichés' : ''}</p>` + (res.slice(0, 150).map(([s, a, r]) => `<a class="qhit" href="#/coran/${s}?a=${a}"><span class="kicker" style="color:var(--blue)">${esc(ss[s - 1].tr)} ${s}:${a}</span>${isAr ? `<span class="ar" lang="ar" style="font-size:22px;line-height:1.9">${esc(r[0])}</span>` : `<span>${hl(norm(r[2]).includes(nq) ? r[2] : r[1])}</span>`}</a>`).join('') || '<div class="empty">Aucun verset trouvé. Essaie un autre mot.</div>');
+}
+
+/* ---------- mémorisation ---------- */
+async function viewHifz(n, a) {
+  const ss = await surahs(); const v = await surah(n); const s = ss[n - 1];
+  if (!S.hifz) S.hifz = {}; const known = new Set(S.hifz[n] || []);
+  let rep = S.hifzRep || 5, hide = false, count = 0, playing = false;
+  document.body.classList.add('reading');
+  const view = $('#view');
+  const el = new Audio(); P.el.pause();
+  const stopAll = () => { playing = false; el.pause(); el.onended = null; };
+  const draw = () => {
+    const r = v[a - 1];
+    view.innerHTML = `<div class="otop"><a class="icon-btn" href="#/coran/${n}?a=${a}" aria-label="Retour">${I.back}</a><span style="flex:1;min-width:0"><b style="display:block;font-size:16px">Mémoriser · ${esc(s.tr)}</b><small class="muted">${known.size} / ${s.v} versets appris</small></span></div>
+      <div class="contbar"><i style="width:${(100 * known.size) / s.v}%"></i></div>
+      <div class="hzwrap">
+        <span class="kicker" style="color:var(--blue)">Verset ${a} sur ${s.v}${known.has(a) ? ' · ✓ appris' : ''}</span>
+        <div class="ar hzar ${hide ? 'hid' : ''}" lang="ar" id="hzar">${esc(r[0])} <span aria-hidden="true">${arNum(a)}</span></div>
+        ${hide ? '<p class="muted" style="text-align:center;font-size:13px;margin:-4px 0 10px">Récite de mémoire, puis touche le texte pour vérifier</p>' : ''}
+        <div class="ph ${hide ? 'hid' : ''}">${esc(r[1])}</div>
+        <div class="fr">${esc(r[2])}</div>
+        <div class="hzrow"><span class="muted" style="font-size:13px">Répéter</span>${[3, 5, 10, 20].map((x) => `<button class="hzr ${rep === x ? 'on' : ''}" data-r="${x}">${x}×</button>`).join('')}</div>
+        <button class="act primary hzplay" id="hzplay" style="background:var(--blue);color:#06121f">${playing ? I.pause : I.play}<span style="flex:1">${playing ? `Écoute ${count} / ${rep}` : `Écouter ${rep} fois`}</span></button>
+        <div class="rrow2"><button class="act" id="hzhide">${hide ? 'Afficher le texte' : 'Masquer le texte'}</button><button class="act" id="hzok" style="color:${known.has(a) ? 'var(--mute)' : 'var(--green)'}">${known.has(a) ? 'Retirer « appris »' : '✓ Je le connais'}</button></div>
+        <p class="muted" style="font-size:12.5px;margin:10px 2px 0">Récitateur : ${esc(RECITERS[recK()].n)}. ${RECITERS[recK()].learn ? '' : 'Pour apprendre, choisis Al-Husary version enseignement dans le menu de la sourate.'}</p>
+      </div>
+      <div class="odock"><button class="oback" id="hzprev" ${a > 1 ? '' : 'disabled'} aria-label="Verset précédent">${I.back}</button><button class="onext" id="hznext" style="--c:var(--blue)">${a < s.v ? 'Verset suivant' : 'Fin de la sourate'}<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></button></div>`;
+    view.querySelectorAll('.hzr').forEach((b) => (b.onclick = () => { rep = +b.dataset.r; S.hifzRep = rep; save(); draw(); }));
+    $('#hzhide').onclick = () => { hide = !hide; draw(); };
+    $('#hzar').onclick = () => { if (hide) { $('#hzar').classList.toggle('hid'); } };
+    $('#hzok').onclick = () => { known.has(a) ? known.delete(a) : known.add(a); S.hifz[n] = [...known]; save(); draw(); };
+    $('#hzprev').onclick = () => { stopAll(); a--; count = 0; draw(); };
+    $('#hznext').onclick = () => { stopAll(); if (a < s.v) { a++; count = 0; draw(); } else location.hash = `#/coran/${n}`; };
+    $('#hzplay').onclick = async () => {
+      if (playing) { stopAll(); draw(); return; }
+      playing = true; count = 1; D.stop(); P.el.pause();
+      const local = await cachedAudio(n, a); el.src = local || recHosts()[0](n, a);
+      el.onended = () => { if (!playing) return; if (count < rep) { count++; el.currentTime = 0; el.play(); draw(); } else { stopAll(); draw(); } };
+      el.play().catch(() => { stopAll(); toast('Audio indisponible'); draw(); }); draw();
+    };
+  };
+  const leave = () => { stopAll(); window.removeEventListener('hashchange', leave); };
+  window.addEventListener('hashchange', leave);
+  draw();
+}
+
 /* ---------- tafsir Al-Mukhtasar (QuranEnc, traduction française) ---------- */
 const TAF_CACHE = 'nour-tafsir-v1';
 const TAF_KEY = 'french_mokhtasar';
