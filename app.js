@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '76';
+const APP_V = '78';
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 const save = () => store.set('settings', S);
 if (S.acc === undefined) { S.acc = S.nom === 'Hafid'; save(); }
@@ -514,11 +514,30 @@ function hijri() {
 function greg() { return new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'short' }).format(new Date()); }
 
 function inKSA() { const p = store.get('pos', null); const tz = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return ''; } })(); return tz === 'Asia/Riyadh' || !!(p && p.lat > 16 && p.lat < 32.2 && p.lng > 34.5 && p.lng < 55.7); }
+function skyNow() {
+  if (window.__sky) return window.__sky;
+  const now = new Date(); const pos = store.get('pos', null); let T = null;
+  try { if (pos) T = prayerTimes(now, pos.lat, pos.lng, S.ptm || autoMethod(pos), !!S.hanafi); } catch {}
+  const at = (h, m = 0) => { const d = new Date(now); d.setHours(h, m, 0, 0); return d; };
+  const F = T ? T.fajr : at(5, 45), R = T ? T.sunrise : at(7, 15), M = T ? T.maghrib : at(17, 30), I2 = T ? T.isha : at(19);
+  if (now >= F && now < new Date(+R + 25 * 60000)) return 'dawn';
+  if (now >= new Date(+R + 25 * 60000) && now < new Date(+M - 35 * 60000)) return 'day';
+  if (now >= new Date(+M - 35 * 60000) && now < I2) return 'dusk';
+  return 'night';
+}
+function skyArt(k, moon) {
+  if (k === 'night') return moon;
+  const low = k !== 'day';
+  return `<svg class="hmoon hsun ${low ? 'low' : ''}" viewBox="0 0 160 160" aria-hidden="true"><defs><radialGradient id="hsg" cx="45%" cy="40%" r="60%"><stop offset="0" stop-color="#fffbe6"/><stop offset=".55" stop-color="${low ? '#ffc46b' : '#ffe08a'}"/><stop offset="1" stop-color="${low ? '#ff8a4c' : '#f7b733'}"/></radialGradient><radialGradient id="hsh" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="${low ? '#ffb070' : '#fff1b8'}" stop-opacity=".55"/><stop offset="1" stop-color="#fff1b8" stop-opacity="0"/></radialGradient></defs>
+    <circle cx="80" cy="80" r="78" fill="url(#hsh)"/><g class="hrays" stroke="${low ? '#ffd29a' : '#fff1b8'}" stroke-width="3" stroke-linecap="round" opacity="${low ? '.5' : '.75'}">${Array.from({ length: 12 }, (_, n) => { const r = (n * 30 * Math.PI) / 180; return `<line x1="${80 + 46 * Math.cos(r)}" y1="${80 + 46 * Math.sin(r)}" x2="${80 + (n % 2 ? 58 : 66) * Math.cos(r)}" y2="${80 + (n % 2 ? 58 : 66) * Math.sin(r)}"/>`; }).join('')}</g>
+    <circle cx="80" cy="80" r="36" fill="url(#hsg)"/></svg>`;
+}
 async function viewHome() {
+  const SKY = skyNow();
   const ss = await surahs();
   const last = S.last && ss[S.last.s - 1];
   $('#view').innerHTML = `
-    <section class="hero"><div class="pat"></div><div class="hstars" aria-hidden="true"></div><svg class="hmoon" viewBox="0 0 160 160" aria-hidden="true"><defs><radialGradient id="hmg" cx="40%" cy="40%" r="70%"><stop offset="0" stop-color="#fff4cf"/><stop offset="1" stop-color="#e8c26a"/></radialGradient></defs><circle cx="80" cy="80" r="74" fill="#f6dc95" opacity=".06"/><path d="M98 28a56 56 0 1 0 34 92A48 48 0 1 1 98 28z" fill="url(#hmg)" opacity=".9"/><g fill="#fff4cf"><circle cx="34" cy="38" r="1.6"/><circle cx="142" cy="30" r="1.2"/><circle cx="24" cy="112" r="1.1"/><circle cx="128" cy="140" r="1.4"/></g></svg>
+    <section class="hero sky-${SKY}"><div class="pat"></div>${SKY === 'day' ? '' : '<div class="hstars" aria-hidden="true"></div>'}${SKY === 'day' ? '<div class="hcloud" aria-hidden="true"></div>' : ''}${skyArt(SKY, `<svg class="hmoon" viewBox="0 0 160 160" aria-hidden="true"><defs><radialGradient id="hmg" cx="40%" cy="40%" r="70%"><stop offset="0" stop-color="#fff4cf"/><stop offset="1" stop-color="#e8c26a"/></radialGradient></defs><circle cx="80" cy="80" r="74" fill="#f6dc95" opacity=".06"/><path d="M98 28a56 56 0 1 0 34 92A48 48 0 1 1 98 28z" fill="url(#hmg)" opacity=".9"/><g fill="#fff4cf"><circle cx="34" cy="38" r="1.6"/><circle cx="142" cy="30" r="1.2"/><circle cx="24" cy="112" r="1.1"/><circle cx="128" cy="140" r="1.4"/></g></svg>`)}
       <span class="hdate" style="font-size:13px;font-weight:600;color:#d9cfe6">${esc(greg())}${hijri() ? ' · ' + esc(hijri()) : ''}</span>
       <a class="hgear" href="#/reglages" aria-label="Réglages">${I.gear}</a><a class="hgear htr" href="#/traduire" aria-label="Traduire"><i class="htring"></i><span lang="ar">ع</span><b class="htb">⇄</b></a><h1>As-salâmou ‘alaykoum</h1>
       <span style="font-size:14px;color:#d9cfe6">Que ta journée soit bénie.</span>
@@ -2907,7 +2926,7 @@ const NAV = { pos: null, head: null, watch: null, ori: null };
     document.addEventListener('click', ask, true);
   } else if (typeof DeviceOrientationEvent !== 'undefined') start();
   const PRESS = '.t3,.srow,.act,.tile,.sec,.ncard,.learnc,.cta,.daynext,.dchip,.kbtaps button,.kbbtn,.hgear,.btn3d';
-  const TILT = '.t3,.dayc,.cta,.daynext,.learnc,.ncard';
+  const TILT = '.__notilt';
   // au doigt : la carte penche vers l'endroit où on appuie
   const tilt = (e) => { const c = e.target.closest && e.target.closest(TILT); if (!c || RM.matches) return; const r = c.getBoundingClientRect(); c.style.setProperty('--px', (((e.clientX - r.left) / r.width) * 2 - 1).toFixed(2)); c.style.setProperty('--py', (((e.clientY - r.top) / r.height) * 2 - 1).toFixed(2)); c.classList.add('tilting'); };
   const untilt = (e) => { document.querySelectorAll('.tilting').forEach((c) => { c.classList.remove('tilting'); c.style.removeProperty('--px'); c.style.removeProperty('--py'); }); };

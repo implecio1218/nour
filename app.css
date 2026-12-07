@@ -1128,3 +1128,24 @@ animation:hstw 5s ease-in-out infinite}
 .t3::after,.dayc::after{background:radial-gradient(90% 70% at calc(50% + var(--tx) * 60%) calc(10% + var(--ty) * 50%),rgba(255,255,255,.16),transparent 62%)}
 .t3:active,.dayc:active{translate:0 4px}
 @media (prefers-reduced-motion:reduce){.t3,.dayc,.cta,.daynext,.learnc,.ncard{transform:none}.hero *{translate:none!important}}
+/* v77 : plus de cartes qui pivotent ; on garde la parallaxe du haut et l'enfoncement */
+.t3,.dayc,.cta,.daynext,.learnc,.ncard{transform:none!important}
+.t3{box-shadow:0 5px 0 rgba(0,0,0,.4),0 18px 28px -14px rgba(0,0,0,.75),inset 0 1px 0 rgba(255,255,255,.08)}
+.dayc{box-shadow:inset 0 0 0 1px rgba(43,182,115,.22),0 5px 0 rgba(0,0,0,.4),0 18px 30px -16px rgba(0,0,0,.75)}
+.t3::after,.dayc::after{background:radial-gradient(90% 70% at 30% 0%,rgba(255,255,255,.1),transparent 62%)}
+/* Ciel selon l'heure */
+.hero.sky-dawn{background:linear-gradient(170deg,#2b3068 0%,#6b4f8e 48%,#e99a7c 100%)}
+.hero.sky-day{background:linear-gradient(170deg,#1a5fa6 0%,#2f86c8 52%,#6fb8e2 100%)}
+.hero.sky-dusk{background:linear-gradient(170deg,#28224f 0%,#9a3f6a 52%,#f08a46 100%)}
+.hero.sky-day .pat{opacity:.1}
+.hero.sky-dawn .hstars{opacity:.35}.hero.sky-dusk .hstars{opacity:.25}
+.hero.sky-day h1,.hero.sky-day>p,.hero.sky-dawn h1,.hero.sky-dusk h1{text-shadow:0 2px 12px rgba(10,20,50,.45)}
+.hero .hsun{filter:drop-shadow(0 0 30px rgba(255,214,120,.55))}
+.hero .hsun.low{top:calc(96px + var(--safe-t))}
+.hero .hsun .hrays{transform-origin:80px 80px;animation:hray 40s linear infinite}
+@keyframes hray{to{transform:rotate(360deg)}}
+.hero .hcloud{position:absolute;inset:-30px;pointer-events:none;translate:calc(var(--tx) * 22px) calc(var(--ty) * 10px);
+background:radial-gradient(60px 18px at 18% 30%,rgba(255,255,255,.28),transparent 70%),radial-gradient(90px 22px at 30% 34%,rgba(255,255,255,.2),transparent 70%),radial-gradient(80px 20px at 72% 78%,rgba(255,255,255,.18),transparent 70%),radial-gradient(50px 14px at 84% 74%,rgba(255,255,255,.22),transparent 70%);
+animation:hcl 60s linear infinite alternate}
+@keyframes hcl{to{background-position:40px 0}}
+@media (prefers-reduced-motion:reduce){.hero .hsun .hrays,.hero .hcloud{animation:none}}
