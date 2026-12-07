@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '49';
+const APP_V = '50';
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 const save = () => store.set('settings', S);
 if (S.nom === undefined && (S.last || Object.keys(store.get('jours', {})).length || (S.perso && S.perso.length))) { S.nom = 'Hafid'; save(); }
@@ -2413,13 +2413,28 @@ async function viewContinu(back) {
     const x = L[S.contI]; const n = L.length;
     const card = x.p ? `<article class="contcard"><span class="kicker" style="color:var(--gold)">${esc(x.src)}</span><h2>${esc(x.p.t || 'Ma doua')}</h2><p class="contfr big">${nl2(x.p.x)}</p></article>`
       : `<div class="contcard showall"><span class="kicker" style="color:var(--purple)">${esc(x.src)}</span>${duaCard(x.it, { kicker: '' })}</div>`;
-    view.innerHTML = `<div class="otop"><a class="icon-btn" href="${back}" aria-label="Retour">${I.back}</a><span style="flex:1;min-width:0"><b style="display:block;font-size:16px">Douas en continu</b><small class="muted">${S.contI + 1} sur ${n}</small></span><button class="icon-btn" id="csrc" aria-label="Choisir les sources">${I.gear}</button></div>
+    view.innerHTML = `<div class="otop"><a class="icon-btn" href="${back}" aria-label="Retour">${I.back}</a><button class="ctitle" id="clist" aria-label="Voir la liste des douas"><b>Douas en continu</b><small>${S.contI + 1} sur ${n} · ${esc(x.src)} <span class="cldn">Liste ▾</span></small></button><button class="icon-btn" id="csrc" aria-label="Choisir les sources">${I.gear}</button></div>
       <div class="contbar"><i style="width:${(100 * (S.contI + 1)) / n}%"></i></div>
       <div class="contwrap" id="cw">${card}</div>
       <div class="odock"><button class="oback" id="cprev" aria-label="Doua précédente">${I.back}</button><button class="onext" id="cnext" style="--c:var(--gold)">${S.contI + 1 < n ? 'Suivante' : 'Recommencer'}<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></button></div>`;
     bindCards(view); applyShow();
     const go2 = (d) => { stopAudio(); S.contI = (S.contI + d + n) % n; save(); if (S.contI === 0 && d > 0) toast('Tour complet, on recommence'); draw(); view.scrollTo?.(0, 0); window.scrollTo(0, 0); try { navigator.vibrate && navigator.vibrate(8); } catch {} };
     $('#cnext').onclick = () => go2(1); $('#cprev').onclick = () => go2(-1);
+    const jump = (k) => { stopAudio(); S.contI = k; save(); closeSheet(); draw(); window.scrollTo(0, 0); };
+    $('#clist').onclick = () => {
+      const groups = []; L.forEach((y, k) => { const g = groups[groups.length - 1]; if (!g || g.src !== y.src) groups.push({ src: y.src, items: [[y, k]] }); else g.items.push([y, k]); });
+      const tl = (y) => (y.p ? y.p.t || y.p.x : y.it.t || y.it.fr || '').replace(/\s+/g, ' ').slice(0, 80);
+      sheet(`<h2 style="margin:0 0 10px">Aller à une doua</h2>
+        <div class="cltop"><button class="act primary" id="clstart">${I.play}<span style="flex:1">Recommencer au début</span></button>
+        <label class="search" style="margin-top:8px">${I.search}<input id="clq" type="search" placeholder="Chercher dans la liste" autocomplete="off"></label></div>
+        <div class="clist">${groups.map((g) => `<div class="clg"><button class="clgh" data-k="${g.items[0][1]}"><span>${esc(g.src)}</span><small>${g.items.length} · commencer ici ›</small></button>
+          ${g.items.map(([y, k]) => `<button class="cli ${k === S.contI ? 'cur' : ''} ${k < S.contI ? 'done' : ''}" data-k="${k}"><span class="cln">${k + 1}</span><span class="clt">${esc(tl(y))}</span></button>`).join('')}</div>`).join('')}</div>`, (p) => {
+        p.querySelector('#clstart').onclick = () => jump(0);
+        p.querySelectorAll('[data-k]').forEach((b) => (b.onclick = () => jump(+b.dataset.k)));
+        p.querySelector('#clq').oninput = (e) => { const v = norm2(e.target.value); p.querySelectorAll('.cli').forEach((b) => (b.hidden = v && !norm2(b.textContent).includes(v))); p.querySelectorAll('.clg').forEach((g) => (g.hidden = v && ![...g.querySelectorAll('.cli')].some((b) => !b.hidden))); };
+        setTimeout(() => p.querySelector('.cli.cur')?.scrollIntoView({ block: 'center' }), 60);
+      });
+    };
     let sx = null; const cw = $('#cw');
     cw.ontouchstart = (e) => { sx = e.touches[0].clientX; }; cw.ontouchend = (e) => { if (sx == null) return; const dx = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) > 70) go2(dx < 0 ? 1 : -1); };
     $('#csrc').onclick = () => {
