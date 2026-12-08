@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '113';
+const APP_V = '114';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -2713,7 +2713,7 @@ async function viewReglages() {
     rgCnt().then((n) => { store.set('rg.cnt', n); if ((n.have !== have || n.tafN !== tafN || n.est !== est) && route.name === 'reglages') { const y = window.scrollY; viewReglages().then(() => window.scrollTo(0, y)); } }).catch(() => {}).finally(() => { setTimeout(() => { viewReglages.bg = false; }, 0); });
   } else { ({ have, tafN, est } = await rgCnt()); store.set('rg.cnt', { have, tafN, est }); }
   const masked = S.key ? `${S.key.slice(0, 10)}…${S.key.slice(-4)}` : '';
-  $('#view').innerHTML = `<div class="top"><div style="display:flex;align-items:center;gap:10px"><a class="icon-btn" href="#/" aria-label="Retour">${I.back}</a><div style="flex:1"><h1>Réglages</h1><small class="muted">Tout reste sur ton téléphone</small></div></div></div>
+  $('#view').innerHTML = `<div class="top"><div style="display:flex;align-items:center;gap:10px"><a class="icon-btn" href="#/" aria-label="Retour">${I.back}</a><div style="flex:1"><h1>Réglages</h1><small class="muted">Tout reste sur ton téléphone</small></div><button class="rupd" id="rupd" aria-label="Mettre à jour Nour"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg>Mettre à jour</button></div></div>
     <section class="rset" id="goalset"><h3>🧭 Mon accueil</h3><p class="muted">L’accueil met en avant ce qui t’est utile maintenant. Tout reste accessible.</p>
       <div class="seg" style="grid-template-columns:repeat(3,1fr)">${WGOALS.map(([id, t]) => `<button data-sg="${id}" aria-selected="${(S.goal || 'jour') === id}">${t.replace('Je prépare ma omra', 'Je prépare').replace('Je suis en omra', 'En omra').replace('Ma pratique de chaque jour', 'Au quotidien')}</button>`).join('')}</div>
       <a class="ghost" href="#/bienvenue" style="display:block;text-align:center;margin-top:10px">Revoir la présentation</a><a class="ghost" href="#/explorer" style="display:block;text-align:center;margin-top:8px">Tout ce que fait Nour</a></section>
@@ -2794,7 +2794,39 @@ async function viewReglages() {
   };
   $('#tdl').onclick = async (e) => { const b = e.currentTarget; b.disabled = true; await tafDownload(b); if (route.name === 'reglages') viewReglages(); };
   $('#adl').onclick = async (e) => { const b = e.currentTarget; b.disabled = true; await surahs(); await downloadSurahs(SURAHS.map((x) => x.n), $('#view')); if (route.name === 'reglages') viewReglages(); };
-  bakBind();
+  bakBind(); rsetAccordion();
+  const ru = $('#rupd'); if (ru) ru.onclick = () => { ru.disabled = true; ru.lastChild.textContent = 'Mise à jour…'; $('#forceupd')?.click(); };
+}
+const RSX_OPEN = new Set();
+function rsetAccordion() {
+  const view = $('#view'); const hash = location.hash;
+  const st = (t, txt) => {
+    if (/accueil/i.test(t)) return ({ prepa: 'Je prépare ma omra', omra: 'En omra', jour: 'Au quotidien' })[S.goal || 'jour'];
+    if (/Accompagnement/.test(t)) return S.acc ? 'Activé · conseils fauteuil roulant' : 'Désactivé';
+    if (/Rappels/.test(t)) return remPrefs().on ? 'Activés' : 'Désactivés';
+    if (/Audio du Coran/.test(t)) { const m = /(\d[\d\s]*) ?\/ ?([\d\s]+) versets/.exec(txt); return m ? `${m[1].trim()} versets sur ${m[2].trim()} hors ligne` : 'Écouter sans réseau'; }
+    if (/Tafsir/.test(t)) { const m = /(\d+) ?\/ ?114/.exec(txt); return m ? `${m[1]} sourates sur 114` : 'L’explication hors ligne'; }
+    if (/Sauvegarde/.test(t)) return /Aucune sauvegarde/.test(txt) ? 'Aucune sauvegarde pour l’instant' : (/Dernière[^.]*/.exec(txt) || ['Tes douas et réglages'])[0];
+    if (/Installer/.test(t)) return 'Sur l’écran d’accueil du téléphone';
+    if (/Version/.test(t)) return 'Mises à jour';
+    if (/Sources/.test(t)) return 'Coran, douas, hadiths, traductions';
+    return '';
+  };
+  view.querySelectorAll(':scope > section.rset').forEach((sec) => {
+    const h = sec.querySelector('h3'); if (!h) return;
+    const svg = h.querySelector('svg'); const raw = h.textContent.trim(); const em = /^\p{Extended_Pictographic}\uFE0F?/u.exec(raw);
+    const title = raw.replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, '').trim(); h.remove();
+    const d = document.createElement('details'); d.className = 'rsx'; if (sec.id) { d.id = sec.id; sec.removeAttribute('id'); }
+    const key = title; if (RSX_OPEN.has(key) || (d.id === 'remset' && /r=1/.test(hash))) d.open = true;
+    const ICN = (dd) => `<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${dd}</svg>`;
+    const ic = /accueil/i.test(title) ? ICN('<path d="M4 11l8-6 8 6v8a1 1 0 0 1-1 1h-4v-5h-6v5H5a1 1 0 0 1-1-1z"/>') : /Accompagnement/.test(title) ? ICN('<circle cx="10" cy="4.5" r="1.8"/><path d="M10 7v6h6l2 5"/><path d="M8.5 10.5A5 5 0 1 0 15 17"/>') : /Installer/.test(title) ? ICN('<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M12 7v7M9 11l3 3 3-3"/>') : /Version/.test(title) ? ICN('<path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/>') : /Sources/.test(title) ? ICN('<path d="M5 4h9a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M8 17h9"/>') : /Sauvegarde/.test(title) ? ICN('<path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>') : svg ? svg.outerHTML : em ? em[0] : '•';
+    d.innerHTML = `<summary><span class="rsxi">${ic}</span><span class="rsxt"><b>${esc(title)}</b><small>${esc(st(title, sec.textContent) || '')}</small></span><span class="rsxc" aria-hidden="true">›</span></summary>`;
+    const body = document.createElement('div'); body.className = 'rsxb';
+    while (sec.firstChild) body.appendChild(sec.firstChild);
+    d.appendChild(body); sec.replaceWith(d);
+    d.addEventListener('toggle', () => { d.open ? RSX_OPEN.add(key) : RSX_OPEN.delete(key); });
+  });
+  const adv = view.querySelector(':scope > details.radv'); if (adv) { adv.classList.add('rsx', 'rsxadv'); const sm = adv.querySelector(':scope > summary'); if (sm) sm.innerHTML = `<span class="rsxi"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></span><span class="rsxt"><b>Options avancées</b><small>Voix naturelle, assistant Nour en ligne</small></span><span class="rsxc" aria-hidden="true">›</span>`; const bd = [...adv.children].filter((x) => x.tagName !== 'SUMMARY'); if (bd.length && !adv.querySelector(':scope > .rsxb')) { const w = document.createElement('div'); w.className = 'rsxb'; bd.forEach((x) => w.appendChild(x)); adv.appendChild(w); } }
 }
 
 /* ---------- sauvegarde complète ---------- */
@@ -4597,7 +4629,7 @@ async function viewContinu(back) {
       const fwd = e.clientX > innerWidth * 0.4; const fx = document.createElement('i'); fx.className = 'ctapfx ' + (fwd ? 'r' : 'l'); document.body.appendChild(fx); setTimeout(() => fx.remove(), 400);
       go2(fwd ? 1 : -1);
     });
-    if (!S.tapTip) { S.tapTip = 1; save(); setTimeout(() => toast('Astuce : touche l’écran à droite pour la doua suivante, à gauche pour revenir'), 900); }
+    if (!S.tapTip) { S.tapTip = 1; save(); setTimeout(() => { if (route.name === 'continu') toast('Astuce : touche l’écran à droite pour la doua suivante, à gauche pour revenir'); }, 900); }
     const jump = (k) => { stopAudio(); S.contI = k; save(); closeSheet(); draw(); window.scrollTo(0, 0); };
     const ct = $('#ctop'); if (ct) ct.onclick = () => { jump(0); toast('Retour au début'); try { navigator.vibrate && navigator.vibrate(12); } catch {} };
     $('#clist2').onclick = () => $('#clist').click();

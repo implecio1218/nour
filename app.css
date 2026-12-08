@@ -1817,3 +1817,19 @@ body.sunmode{background:#f6f1e4}
 .rgl em{font-style:normal;color:#3dff9a;font:800 18px system-ui;transition:transform .2s}.rgl[open] em{transform:rotate(90deg)}
 .rglb{padding:0 14px 12px}.rglb .ar{font-size:24px;line-height:1.8}.rglb .oph{font-weight:800}
 .rite.sun .rgl{background:#eafaf1;box-shadow:inset 0 0 0 2px #1f9d5a}.rite.sun .rgl b,.rite.sun .rglb .oph,.rite.sun .rglb .ar{color:#0d0f16}
+
+/* Réglages : une liste claire, chaque rubrique s'ouvre d'un toucher */
+details.rsx{margin:10px 16px 0;border-radius:22px;background:var(--card);box-shadow:0 4px 0 rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.05);overflow:hidden}
+details.rsx>summary{list-style:none;display:flex;align-items:center;gap:12px;padding:14px 16px;cursor:pointer}
+details.rsx>summary::-webkit-details-marker{display:none}
+.rsxi{flex:none;width:40px;height:40px;border-radius:13px;display:grid;place-items:center;font-size:19px;color:var(--gold);background:rgba(232,194,106,.12)}
+.rsxi svg{width:20px;height:20px}
+.rsxt{flex:1;min-width:0}.rsxt b{display:block;font-size:16px}.rsxt small{display:block;color:var(--mute);font-size:12.5px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rsxc{flex:none;color:var(--mute);font:800 20px/1 system-ui;transition:transform .2s}
+details.rsx[open]>summary .rsxc{transform:rotate(90deg);color:var(--gold)}
+.rsxb{padding:0 16px 16px;animation:fade .2s}
+.rsxb>*:first-child{margin-top:0}
+details.rsx.rsxadv{margin:10px 16px 0;border:0}
+details.rsx.rsxadv>summary::after{display:none}
+.rsxadv .rsxb .rset{margin:10px 0 0;padding:12px;background:rgba(255,255,255,.03)}
+.rupd{flex:none;display:inline-flex;align-items:center;gap:6px;padding:9px 12px;border:0;border-radius:14px;color:#14120c;background:linear-gradient(160deg,#ffe3a3,var(--gold));box-shadow:0 3px 0 #9c7a2c;font:800 13px system-ui}.rupd:active{translate:0 2px;box-shadow:0 1px 0 #9c7a2c}.rupd:disabled{opacity:.7}
