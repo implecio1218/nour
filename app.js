@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '115';
+const APP_V = '116';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -656,7 +656,7 @@ async function viewHome() {
   $('#view').innerHTML = `
     <section class="hero sky-${SKY}"><div class="pat"></div>${SKY === 'day' ? '' : '<div class="hstars" aria-hidden="true"></div>'}${SKY === 'day' ? '<div class="hcloud" aria-hidden="true"></div>' : ''}${skyArt(SKY, `<svg class="hmoon" viewBox="0 0 160 160" aria-hidden="true"><defs><radialGradient id="hmg" cx="40%" cy="40%" r="70%"><stop offset="0" stop-color="#fff4cf"/><stop offset="1" stop-color="#e8c26a"/></radialGradient></defs><circle cx="80" cy="80" r="74" fill="#f6dc95" opacity=".06"/><path d="M98 28a56 56 0 1 0 34 92A48 48 0 1 1 98 28z" fill="url(#hmg)" opacity=".9"/><g fill="#fff4cf"><circle cx="34" cy="38" r="1.6"/><circle cx="142" cy="30" r="1.2"/><circle cx="24" cy="112" r="1.1"/><circle cx="128" cy="140" r="1.4"/></g></svg>`)}
       <span class="hdate" style="font-size:13px;font-weight:600;color:#d9cfe6">${esc(greg())}${hijri() ? ' · ' + esc(hijri()) : ''}</span>
-      <a class="hgear" href="#/reglages" aria-label="Réglages">${I.gear}</a><button class="hgear hnour" id="hnour" aria-label="Demander à Nour">${NOUR_ICON(22)}</button><a class="hgear htr" href="#/traduire" aria-label="Traduire"><i class="htring"></i><span lang="ar">ع</span><b class="htb">⇄</b></a><h1>As-salâmou ‘alaykoum</h1>
+      <a class="hgear" href="#/reglages" aria-label="Réglages">${I.gear}</a><a class="hgear htr" href="#/traduire" aria-label="Traduire"><i class="htring"></i><span lang="ar">ع</span><b class="htb">⇄</b></a><h1>As-salâmou ‘alaykoum</h1>
       <a id="hprayer" class="hpl" href="#/prieres"><span class="hplt">Que ta journée soit bénie.</span></a>
     </section>
 ${!inKSA() && (S.goal === 'prepa' || S.goal === 'omra') ? `<a class="gomra" href="${S.goal === 'prepa' ? '#/depart' : '#/omra/run?m=o'}"><span class="gok">${S.goal === 'prepa' ? 'Je prépare ma omra' : 'Ma omra'}</span><b>${S.goal === 'prepa' ? 'Avant le départ : la checklist' : store.get('omra.pos.o', 0) ? 'Reprendre ma omra' : 'Commencer ma omra'}</b><small>${S.goal === 'prepa' ? 'Papiers, ihram, téléphone, douas à préparer' : 'Une étape par écran, jusqu’à la fin'}</small><span class="chev">›</span></a>` : ''}
@@ -677,7 +677,6 @@ ${inKSA() ? `<div class="trip"><span class="kicker" style="color:#7ff0dd">En voy
     <div id="homex" class="homex"></div>`;
   homeExtras(); homePrayer(); homeDay(); homeRem(); try { homeGroupe(); } catch {} try { homeEcoute(); } catch {} try { homeFajr(); fajrSync().then(() => route.name === 'home' && homeFajr()); } catch {}
   const ab = $('#askbar'); if (ab) ab.onclick = () => openNour();
-  const hn = $('#hnour'); if (hn) hn.onclick = () => openNour();
   homeInstall();
 }
 
@@ -3278,7 +3277,7 @@ async function homeEcoute() {
   const L = S.last && SS[S.last.s - 1];
   const playing = !!(QA.el && !QA.el.paused);
   el.innerHTML = `<a class="hcl" href="${L ? `#/coran/${S.last.s}?a=${S.last.a}` : '#/coran'}"><span class="hci">${I.book}</span><span class="hct"><small>${L ? `Lecture · v. ${S.last.a}` : 'Lecture'}</small><b>${L ? esc(L.tr) : 'Le Coran'}</b></span></a>`
-    + `<div class="hce${playing ? ' on' : ''}"><a href="#/ecoute" class="hct"><small>${playing ? 'En écoute' : 'Écoute'}</small><b>${S1 ? esc(S1.tr) : 'Récitateurs'}</b></a><button class="hqb" id="hqb" aria-label="${playing ? 'Pause' : S1 ? 'Reprendre l’écoute' : 'Écouter le Coran'}">${playing ? '❚❚' : '▶'}</button></div>`;
+    + `<div class="hce${playing ? ' on' : ''}"><button class="hqb" id="hqb" aria-label="${playing ? 'Pause' : S1 ? 'Reprendre l’écoute' : 'Écouter le Coran'}">${playing ? '❚❚' : '▶'}</button><a href="#/ecoute" class="hct"><small>${playing ? 'En écoute' : 'Écoute'}</small><b>${S1 ? esc(S1.tr) : 'Récitateurs'}</b></a></div>`;
   $('#hqb').onclick = async () => {
     if (QA.el && QA.el.src && QA.rec) { QA.el.paused ? QA.el.play() : QA.el.pause(); }
     else if (p) { await qaResume(); }
