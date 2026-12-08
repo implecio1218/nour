@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '121';
+const APP_V = '122';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -656,7 +656,7 @@ async function viewHome() {
   $('#view').innerHTML = `
     <section class="hero sky-${SKY}"><div class="pat"></div>${SKY === 'day' ? '' : '<div class="hstars" aria-hidden="true"></div>'}${SKY === 'day' ? '<div class="hcloud" aria-hidden="true"></div>' : ''}${skyArt(SKY, `<svg class="hmoon" viewBox="0 0 160 160" aria-hidden="true"><defs><radialGradient id="hmg" cx="40%" cy="40%" r="70%"><stop offset="0" stop-color="#fff4cf"/><stop offset="1" stop-color="#e8c26a"/></radialGradient></defs><circle cx="80" cy="80" r="74" fill="#f6dc95" opacity=".06"/><path d="M98 28a56 56 0 1 0 34 92A48 48 0 1 1 98 28z" fill="url(#hmg)" opacity=".9"/><g fill="#fff4cf"><circle cx="34" cy="38" r="1.6"/><circle cx="142" cy="30" r="1.2"/><circle cx="24" cy="112" r="1.1"/><circle cx="128" cy="140" r="1.4"/></g></svg>`)}
       <span class="hdate" style="font-size:13px;font-weight:600;color:#d9cfe6">${esc(greg())}${hijri() ? ' · ' + esc(hijri()) : ''}</span>
-      <a class="hgear" href="#/reglages" aria-label="Réglages">${I.gear}</a><a class="hgear hgr" href="#/groupe" aria-label="Mon groupe"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.4"/><path d="M2.8 19.5c.6-3.4 3.2-5.3 6.2-5.3s5.6 1.9 6.2 5.3"/><circle cx="17" cy="9" r="2.6"/><path d="M16.2 14.4c2.6.1 4.5 1.8 5 4.6"/></svg><i class="hgrb" id="hgrb" hidden></i></a><a class="hgear htr" href="#/traduire" aria-label="Traduire"><i class="htring"></i><span lang="ar">ع</span><b class="htb">⇄</b></a><h1>As-salâmou ‘alaykoum</h1>
+      <a class="hgear" href="#/reglages" aria-label="Réglages">${I.gear}</a><a class="hgear hgr" id="hgr" href="#/groupe" aria-label="Mon groupe">${hgrInner()}<i class="hgrb" id="hgrb" hidden></i></a><a class="hgear htr" href="#/traduire" aria-label="Traduire"><i class="htring"></i><span lang="ar">ع</span><b class="htb">⇄</b></a><h1>As-salâmou ‘alaykoum</h1>
       <a id="hprayer" class="hpl" href="#/prieres"><span class="hplt">Que ta journée soit bénie.</span></a>
     </section>
 ${!inKSA() && (S.goal === 'prepa' || S.goal === 'omra') ? `<a class="gomra" href="${S.goal === 'prepa' ? '#/depart' : '#/omra/run?m=o'}"><span class="gok">${S.goal === 'prepa' ? 'Je prépare ma omra' : 'Ma omra'}</span><b>${S.goal === 'prepa' ? 'Avant le départ : la checklist' : store.get('omra.pos.o', 0) ? 'Reprendre ma omra' : 'Commencer ma omra'}</b><small>${S.goal === 'prepa' ? 'Papiers, ihram, téléphone, douas à préparer' : 'Une étape par écran, jusqu’à la fin'}</small><span class="chev">›</span></a>` : ''}
@@ -3691,9 +3691,11 @@ async function viewGroupe(q) {
   gResume(); if (G.st) gDraw(); gRefresh();
   G.timer = setInterval(() => { if (route.name === 'groupe' && document.visibilityState === 'visible') gRefresh(true); else if (route.name !== 'groupe') clearInterval(G.timer); }, 8000);
 }
+const HGR_PPL = '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.4"/><path d="M2.8 19.5c.6-3.4 3.2-5.3 6.2-5.3s5.6 1.9 6.2 5.3"/><circle cx="17" cy="9" r="2.6"/><path d="M16.2 14.4c2.6.1 4.5 1.8 5 4.6"/></svg>';
+function hgrInner() { return `<span class="hgri">${HGR_PPL}</span>`; }
 async function homeGroupe() {
   const el = $('#hgrp'); if (!el || !gMe()) return; let st = store.get('grp.cache', null);
-  const badge = (s2) => { const b = $('#hgrb'); if (!b || !s2) return; const n = s2.events.filter((e) => e.kind === 'say' && e.mid !== s2.me && e.at > store.get('grp.seen', 0)).length; const lost = s2.events.some((e) => e.kind === 'lost' && Date.now() - e.at < 60 * 60000 && e.mid !== s2.me); b.hidden = !n && !lost; b.textContent = lost ? '!' : n > 9 ? '9+' : n; b.classList.toggle('red', lost); };
+  const badge = (s2) => { const b = $('#hgrb'); if (!b || !s2) return; const n = s2.events.filter((e) => e.kind === 'say' && e.mid !== s2.me && e.at > store.get('grp.seen', 0)).length; const lost = s2.events.some((e) => e.kind === 'lost' && Date.now() - e.at < 60 * 60000 && e.mid !== s2.me); b.hidden = !n && !lost; b.textContent = lost ? '!' : n > 9 ? '9+' : n; b.classList.toggle('red', lost); const h = $('#hgr'); if (h) { h.classList.toggle('live', !!(n || lost)); const inner = h.querySelector('.hgri,.hgrs'); if (inner) inner.outerHTML = hgrInner(); } };
   badge(st);
   try { const r = await gApi('state', { ...gAuthB(), push: gPushId() }); if (r.ok && r.members) { st = r; store.set('grp.cache', r); } } catch {}
   if (!st || route.name !== 'home') return; badge(st);
