@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '141';
+const APP_V = '142';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -2349,7 +2349,7 @@ async function nourHandle(q, it) {
     }
   }
 }
-const deedBtn = (d) => `<button class="ndeed" data-deed="${d.id}"><span class="kicker" style="color:${CAT_COL[d.c]}">${esc(DEEDS.cat.get(d.c))}</span><b>${esc(d.t)}</b><small>${esc(d.s.map((x) => x.r.split(' · ')[0]).join(' · '))}</small></button>`;
+const deedBtn = (d) => `<button class="ndeed" data-deed="${d.id}"><span class="kicker" style="color:${CAT_COL[d.c]}">${esc(DEEDS.cat.get(d.c))}</span><b>${esc(d.t)}</b>${d.s && d.s[0] && d.s[0].fr ? `<p class="ndq">${esc(excerpt(d.s[0].fr))}</p>` : ''}<small>${esc(d.s.map((x) => x.r.split(' · ')[0]).join(' · '))}</small></button>`;
 // --- tolérance aux fautes et aux écritures variées ---
 const NLEX = [...new Set(['doua', 'douas', 'hadith', 'hadiths', 'coran', 'verset', 'versets', 'sourate', 'recompense', 'merite', 'vertu', 'bienfait', 'bienfaits', 'priere', 'prieres', 'tawaf', 'omra', 'ablution', 'ablutions', 'invocation', 'maintenant', 'patience', 'colere', 'parents', 'pardon', 'repentir', 'paradis', 'enfer', 'mosquee', 'malade', 'maladie', 'triste', 'tristesse', 'angoisse', 'peur', 'dette', 'voyage', 'pluie', 'sommeil', 'dormir', 'reveil', 'mariage', 'enfant', 'enfants', 'qibla', 'maghrib', 'fajr', 'dhohr', 'isha', 'jeune', 'ramadan', 'aumone', 'vendredi', 'misericorde', 'intention', 'sincerite', 'jalousie', 'mensonge', 'orgueil', 'science', 'traduire', 'perdu', 'zamzam', 'medine', 'rawdah', 'quba', ...THES.flat().filter((w) => !w.includes(' ') && w.length >= 5)])];
 function lev(a, b, max) { if (Math.abs(a.length - b.length) > max) return max + 1; const d = Array.from({ length: a.length + 1 }, (_, i) => [i]); for (let j = 1; j <= b.length; j++) d[0][j] = j; for (let i = 1; i <= a.length; i++) { let best = 99; for (let j = 1; j <= b.length; j++) { d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); best = Math.min(best, d[i][j]); } if (best > max) return max + 1; } return d[a.length][b.length]; }
@@ -2413,7 +2413,8 @@ document.addEventListener('click', (e) => {
   const b = e.target.closest('.nsay'); if (!b) return;
   const box = b.closest('.nans,.nai'); if (!box) return;
   if (b.classList.contains('on')) { try { speechSynthesis.cancel(); } catch {} b.classList.remove('on'); return; }
-  const parts = [...box.querySelectorAll('.nlead, .nfact b, .nfact small, .nnote p:not(.nph), .fr, .hfr, .nqv p, .nguide b, .nwhy, .naitx p, .naitx li')].map((x) => x.innerText.replace(/[؀-ۿ]+/g, '').replace(/\[\d+\]/g, '').trim()).filter(Boolean);
+  let parts = [...box.querySelectorAll('.nlead, .nfact b, .nfact small, .nnote p:not(.nph), .fr, .hfr, .nqv p, .nguide b, .nwhy, .naitx p, .naitx li, .ndeed b, .ndq')].map((x) => x.innerText.replace(/[؀-ۿ]+/g, '').replace(/\[\d+\]/g, '').trim()).filter(Boolean);
+  if (parts.join(' ').length < 40) parts = [box.innerText.replace(/🔊 Écouter|Écouter la réponse/g, '').replace(/[؀-ۿ]+/g, '').replace(/\[\d+\]/g, '').trim()];
   const txt = parts.join('. ').replace(/ﷺ/g, ', paix et bénédictions sur lui,').slice(0, 3800); if (!txt) return;
   b.classList.add('on');
   try { speechSynthesis.cancel(); const chunks = txt.match(/[^.!?]{1,220}[.!?]?/g) || [txt]; chunks.forEach((c, i) => { const u = new SpeechSynthesisUtterance(c); const v = trVoice('fr'); if (v) u.voice = v; u.lang = 'fr-FR'; u.rate = 1; if (i === chunks.length - 1) u.onend = () => b.classList.remove('on'); speechSynthesis.speak(u); }); } catch { b.classList.remove('on'); }

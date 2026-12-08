@@ -2127,3 +2127,4 @@ body.iparrow::after{content:"↑";position:fixed;top:6px;right:14px;z-index:99;f
 .shnour:active{transform:translateY(2px)}.shi{flex:none;width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(160deg,#1d2a52,#0b1226)}
 .sht{flex:1}.sht b{display:block;font:800 17px Jakarta,system-ui}.sht small{display:block;font-size:13px;opacity:.75}.sha{font:800 22px system-ui}
 .shnour{width:calc(100% - 32px);margin:4px 16px 14px}
+.ndq{margin:2px 0 2px;font-size:14px;line-height:1.45;color:var(--ink2)}
