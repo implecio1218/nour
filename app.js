@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '139';
+const APP_V = '140';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -2767,6 +2767,11 @@ function homeRem() {
   box.querySelector('.remx').onclick = () => { store.set('remno', Date.now() + 7 * 864e5); box.remove(); };
   el.after(box);
 }
+async function shareNour() {
+  const url = 'https://nouromra.com/'; const text = '🌙 Nour : le Coran, les douas et la omra pas à pas. Sourcé, sans internet, sans pub. Installe-la en un toucher :';
+  try { if (navigator.share) { await navigator.share({ title: 'Nour', text, url }); return; } } catch { return; }
+  try { await navigator.clipboard.writeText(text + ' ' + url); toast('Lien copié : colle-le dans WhatsApp'); } catch { toast('nouromra.com'); }
+}
 async function viewReglages() {
   const ss = await surahs(); const totalV = ss.reduce((a, x) => a + x.v, 0);
   const rgCnt = async () => { let est = ''; try { const e = await navigator.storage.estimate(); est = `${(e.usage / 1e9).toFixed(2).replace('.', ',')} Go utilisés sur ${(e.quota / 1e9).toFixed(0)} Go disponibles`; } catch {} return { have: await audioCount(), tafN: await tafCount(), est }; };
@@ -2777,6 +2782,7 @@ async function viewReglages() {
   } else { ({ have, tafN, est } = await rgCnt()); store.set('rg.cnt', { have, tafN, est }); }
   const masked = S.key ? `${S.key.slice(0, 10)}…${S.key.slice(-4)}` : '';
   $('#view').innerHTML = `<div class="top"><div style="display:flex;align-items:center;gap:10px"><a class="icon-btn" href="#/" aria-label="Retour">${I.back}</a><div style="flex:1"><h1>Réglages</h1><small class="muted">Tout reste sur ton téléphone</small></div><button class="rupd" id="rupd" aria-label="Mettre à jour Nour"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg>Mettre à jour</button></div></div>
+    <button class="shnour" id="shnour"><span class="shi">${NOUR_ICON(30)}</span><span class="sht"><b>Partager Nour</b><small>Envoie l’appli à un proche, en un toucher</small></span><span class="sha">↗</span></button>
     <section class="rset" id="goalset"><h3>🧭 Mon accueil</h3><p class="muted">L’accueil met en avant ce qui t’est utile maintenant. Tout reste accessible.</p>
       <div class="seg" style="grid-template-columns:repeat(3,1fr)">${WGOALS.map(([id, t]) => `<button data-sg="${id}" aria-selected="${(S.goal || 'jour') === id}">${t.replace('Je prépare ma omra', 'Je prépare').replace('Je suis en omra', 'En omra').replace('Ma pratique de chaque jour', 'Au quotidien')}</button>`).join('')}</div>
       <a class="ghost" href="#/bienvenue" style="display:block;text-align:center;margin-top:10px">Revoir la présentation</a><a class="ghost" href="#/explorer" style="display:block;text-align:center;margin-top:8px">Tout ce que fait Nour</a></section>
@@ -2839,6 +2845,7 @@ async function viewReglages() {
   const ks = $('#ksave'); if (ks) ks.onclick = () => { const v = $('#kin').value.trim(); if (!/^sk-ant-/.test(v)) { msg('Ce n’est pas une clé Claude : elle commence par sk-ant-', false); return; } S.key = v; save(); viewReglages().then(() => $('#ktest').click()); };
   const kt = $('#ktest'); if (kt) kt.onclick = async () => { kt.disabled = true; msg('Test en cours…'); try { const r = await callClaude('Réponds par un seul mot.', 'Dis : salam', 10); msg(`Clé valide, Nour est en ligne (${r}).`, true); } catch (e) { msg(e.message, false); } kt.disabled = false; };
   const kd = $('#kdel'); if (kd) kd.onclick = () => { if (kd.dataset.ok) { delete S.key; save(); viewReglages(); toast('Clé supprimée'); } else { kd.dataset.ok = 1; kd.textContent = 'Touche encore pour confirmer'; } };
+  const shn = $('#shnour'); if (shn) shn.onclick = shareNour;
   remBind();
   { const m = (t, ok) => { const e = $('#azmsg'); if (e) { e.textContent = t; e.style.color = ok ? 'var(--green)' : ok === false ? '#ff9c7a' : ''; } };
     const test = async () => { m('Essai en cours…'); try { await azSpeak('As-salâmou ‘alaykoum. Je suis la voix du traducteur.', 'fr'); m('Ça marche, qu’Allah facilite.', true); return true; } catch (e) { m(e.message, false); return false; } };

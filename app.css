@@ -2123,3 +2123,7 @@ body.iparrow::after{content:"↑";position:fixed;top:6px;right:14px;z-index:99;f
 .gxix{position:absolute;top:6px;right:8px;border:0;background:none;color:#1c1406;opacity:.45;font-size:13px;padding:4px}
 @media (prefers-reduced-motion:reduce){.gxishine,.gxidrop,.gxibtn{animation:none}}
 .gxpin:not(:empty)+.gxfeed.isempty .gxeorb{display:none}.gxpin:not(:empty)+.gxfeed.isempty .gxempty>p{margin-bottom:4px}
+.shnour{display:flex;align-items:center;gap:14px;width:100%;margin:4px 0 14px;padding:14px;border:0;border-radius:20px;text-align:left;color:#1c1406;background:linear-gradient(135deg,#f6dc9a,#e8c26a 45%,#c08a2e);box-shadow:0 10px 24px -12px rgba(232,194,106,.7),inset 0 1px 0 rgba(255,255,255,.6)}
+.shnour:active{transform:translateY(2px)}.shi{flex:none;width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(160deg,#1d2a52,#0b1226)}
+.sht{flex:1}.sht b{display:block;font:800 17px Jakarta,system-ui}.sht small{display:block;font-size:13px;opacity:.75}.sha{font:800 22px system-ui}
+.shnour{width:calc(100% - 32px);margin:4px 16px 14px}
