@@ -2093,3 +2093,13 @@ body[data-r="ecoute"] #nourfab,body[data-r="voiture"] #nourfab,body[data-r="rout
 @keyframes ipflash{50%{background:rgba(232,194,106,.3);transform:scale(1.02)}}
 body.iparrow::after{content:"↑";position:fixed;top:6px;right:14px;z-index:99;font:900 44px/1 system-ui;color:#e8c26a;text-shadow:0 0 16px rgba(232,194,106,.8);animation:iparr .8s ease-in-out infinite}
 @keyframes iparr{50%{transform:translateY(-10px)}}
+/* bienvenue : écrans courts (Chrome avec barre d'adresse, Fold plié) */
+.welc2{height:100dvh;box-sizing:border-box}
+@media (max-height:760px){
+  .wscene{height:min(32vh,230px)}.k3s{transform:rotateX(-16deg) scale(.82);margin-top:10px}.wmoon{width:56px;height:56px}
+  .wsc h1{font-size:30px;margin:6px 0 6px}.wsc p{font-size:15.5px}.w0 .wchips{margin-top:10px}.wchips span{padding:7px 11px;font-size:13px}
+  .w1{padding-top:2vh}.w1 h1{margin-bottom:14px}.wgo{gap:9px}.wgo button{padding:10px 12px 10px 10px}.wga{width:52px;height:52px}.wga svg{width:42px;height:42px}.wgt b{font-size:16.5px}.wgt small{font-size:12.5px}.wacc{margin-top:12px;padding:10px 12px;font-size:14px}
+  .wcomp{width:130px;height:130px}.wcomp svg{width:62px;height:62px}
+  .wgob{padding:14px!important;font-size:17px!important}.wnav2{padding-top:8px}
+}
+@media (max-height:600px){.wscene{height:26vh}.k3s{transform:rotateX(-16deg) scale(.66);margin-top:0}.wsc h1{font-size:27px}.wchips{display:none}.w1 .kicker{display:none}}
