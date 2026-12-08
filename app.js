@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '126';
+const APP_V = '127';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -503,6 +503,7 @@ async function go() {
   else if (p[0] === 'acte') { history.replaceState(null, '', '#/'); route = { name: 'home' }; await viewHome(); await deeds(); if (DEEDS.byId.get(+p[1])) deedSheet(+p[1]); }
   else if (p[0] === 'depart') { route = { name: 'depart' }; await viewDepart(); window.scrollTo(0, 0); }
   else if (p[0] === 'ecoute') { route = { name: 'ecoute' }; await viewEcoute(); window.scrollTo(0, 0); }
+  else if (p[0] === 'play') { route = { name: 'play' }; await viewPlay(); window.scrollTo(0, 0); }
   else if (p[0] === 'groupe') { route = { name: 'groupe' }; await viewGroupe(q); window.scrollTo(0, 0); }
   else if (p[0] === 'fajr') { route = { name: 'fajr' }; await viewFajr(); window.scrollTo(0, 0); }
   else if (p[0] === 'bienvenue') { route = { name: 'bienvenue' }; await viewBienvenue(); }
@@ -4137,6 +4138,33 @@ async function qaRefreshLists() {
   el.querySelectorAll('[data-cmd]').forEach((b) => (b.onclick = async () => { const c = b.dataset.cmd; await qaRun(c === 'juz30' ? { act: 'juz', juz: 30 } : c === 'pl' ? { act: 'playlist' } : { act: c }); window.scrollTo({ top: 0, behavior: 'smooth' }); qaRefreshLists(); }));
   el.querySelectorAll('[data-hist]').forEach((b) => (b.onclick = async () => { const [rid, s] = b.dataset.hist.split('|'); const r = (await qaRecById(rid)) || defRec; await qaPlay(r, [+s]); window.scrollTo({ top: 0, behavior: 'smooth' }); qaRefreshLists(); }));
   el.querySelectorAll('[data-del]').forEach((b) => (b.onclick = async () => { const [r, s] = b.dataset.del.split('|'); await qaDeleteDl({ r, s: +s }); qaRefreshLists(); }));
+}
+/* ---------- Coran voiture : un écran, un bouton ---------- */
+async function viewPlay() {
+  document.body.classList.add('reading'); keepAwake(true);
+  const SS = await surahs(); const recs = await qaReciters().catch(() => QA_BASE);
+  $('#view').innerHTML = `<div class="cplay"><div class="cptop"><a class="icon-btn" href="#/" aria-label="Fermer">${I.back}</a><span class="kicker">Coran voiture</span><a class="icon-btn" href="#/ecoute" aria-label="Changer de sourate ou de récitateur">${IC.quran}</a></div>
+    <div class="cpt" id="cpt"></div>
+    <button class="cpgo" id="cpgo" aria-label="Lecture"><i class="cphalo"></i><span id="cpic"></span></button>
+    <div class="cprow"><button id="cpprev" aria-label="Sourate précédente"><svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button><button id="cpnext" aria-label="Sourate suivante"><svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button></div>
+    <p class="cphint">Les boutons du volant marchent aussi : lecture, pause, sourate suivante.</p></div>`;
+  const BIG = (d) => `<svg width="84" height="84" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="${d}"/></svg>`;
+  const cur = () => { const p = QA.rec ? null : store.get('qa.pos', null); const rec = QA.rec || (p && p.rec) || qaDefRec(recs); const s = QA.rec ? QA.queue[QA.qi] : p ? p.queue[p.qi] : (S.last && S.last.s) || 1; return { p, rec, s }; };
+  const draw = () => {
+    if (route.name !== 'play') return; const { p, rec, s } = cur(); const S1 = SS[s - 1] || SS[0]; const on = !!(QA.el && !QA.el.paused && QA.rec);
+    $('#cpt').innerHTML = `<b lang="ar">${S1.ar}</b><span>${esc(S1.tr)}</span><small>${esc(rec.name)}${!QA.rec && !p ? ' · touche pour commencer' : ''}</small>`;
+    $('#cpic').innerHTML = on ? BIG('M6 4h4v16H6zM14 4h4v16h-4z') : BIG('M7 4.5v15l13-7.5z'); $('#cpgo').classList.toggle('on', on); $('#cpgo').setAttribute('aria-label', on ? 'Pause' : 'Lecture');
+  };
+  $('#cpgo').onclick = async () => {
+    buzz(15);
+    if (QA.el && QA.el.src && QA.rec) { QA.el.paused ? QA.el.play().catch(() => {}) : QA.el.pause(); }
+    else if (store.get('qa.pos', null)) await qaResume();
+    else { const { rec, s } = cur(); await qaPlay(rec, Array.from({ length: 115 - s }, (_, k) => s + k)); }
+    setTimeout(draw, 300);
+  };
+  $('#cpnext').onclick = async () => { buzz(10); if (!QA.rec) { if (store.get('qa.pos', null)) await qaResume(); else return $('#cpgo').click(); } qaNext(); setTimeout(draw, 300); };
+  $('#cpprev').onclick = async () => { buzz(10); if (!QA.rec) { if (store.get('qa.pos', null)) await qaResume(); else return; } qaPrev(); setTimeout(draw, 300); };
+  draw(); clearInterval(viewPlay.t); viewPlay.t = setInterval(() => (route.name === 'play' ? draw() : clearInterval(viewPlay.t)), 1000);
 }
 async function viewEcoute() {
   $('#view').innerHTML = `<div class="qtop"><a class="icon-btn" href="#/voiture" aria-label="Retour">${I.back}</a><b class="qtt">Écouter le Coran</b><button class="icon-btn qalw" id="qalw" aria-pressed="${!!QA.always}" aria-label="Mains libres : dis « Nour, mets Al-Kahf »"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/><path d="M2.5 8.5v5M21.5 8.5v5" opacity=".55"/></svg><i class="qalwd"></i></button></div>

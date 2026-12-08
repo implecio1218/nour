@@ -2006,3 +2006,16 @@ body[data-r="ecoute"] #nourfab,body[data-r="voiture"] #nourfab,body[data-r="rout
 .gxok{flex:none;color:#7ff0dd;font-weight:900;padding:0 8px}
 
 .mvcard{border:1px solid rgba(232,194,106,.5)}
+/* ---------- Coran voiture ---------- */
+.cplay{min-height:100dvh;display:flex;flex-direction:column;align-items:center;gap:22px;padding:calc(12px + var(--safe-t)) 18px calc(24px + var(--safe-b));background:radial-gradient(90% 55% at 50% 45%,rgba(232,194,106,.16),transparent 70%),var(--bg)}
+.cptop{width:100%;display:flex;align-items:center;justify-content:space-between}.cptop .kicker{color:var(--gold)}
+.cpt{display:grid;justify-items:center;gap:4px;text-align:center;margin-top:4vh}.cpt b{font:400 46px/1.3 'Amiri','Noto Naskh Arabic',serif;color:var(--gold2)}.cpt span{font-size:22px;font-weight:800}.cpt small{color:var(--mute);font-size:14.5px}
+.cpgo{position:relative;width:min(62vw,260px);aspect-ratio:1;border:0;border-radius:50%;display:grid;place-items:center;color:#14120c;background:radial-gradient(circle at 35% 30%,#fbe7a8,#e8c26a 55%,#b98a2c);box-shadow:0 14px 0 #8a6420,0 30px 60px -20px rgba(232,194,106,.6);margin-top:2vh}
+.cpgo:active{translate:0 8px;box-shadow:0 6px 0 #8a6420}
+.cpgo svg{position:relative;z-index:1}.cpgo:not(.on) svg{translate:5px 0}
+.cphalo{position:absolute;inset:-14px;border-radius:50%;border:2px solid rgba(232,194,106,.35);opacity:0}
+.cpgo.on .cphalo{animation:hgrp 2.2s ease-out infinite;opacity:1}
+.cprow{display:flex;gap:40px;margin-top:2vh}.cprow button{width:76px;height:76px;border:0;border-radius:24px;display:grid;place-items:center;background:var(--card);color:var(--ink);box-shadow:0 5px 0 rgba(0,0,0,.4)}
+.cprow button:active{translate:0 3px;box-shadow:0 2px 0 rgba(0,0,0,.4)}
+.cphint{margin-top:auto;color:var(--mute);font-size:13px;text-align:center}
+@media (prefers-reduced-motion:reduce){.cpgo.on .cphalo{animation:none}}
