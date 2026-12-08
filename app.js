@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '122';
+const APP_V = '123';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -235,6 +235,7 @@ async function ckLive() {
   let he = 0; try { he = (await (await caches.open(HE_CACHE)).keys()).length; } catch {}
   const R = remPrefs(); const bak = store.get('bakT', 0); const hotel = (S.places || []).some((p) => p.ic === 'hotel');
   return [
+    ['n_perso', 'Mes douas personnelles écrites', (S.perso || []).length ? `${S.perso.length} douas prêtes pour le tawaf et le sa’i` : 'Tes demandes à toi, à relire pendant les rites', !!(S.perso || []).length, '#/douas/perso'],
     ['n_key', 'Clé Claude ajoutée', S.key ? 'Nour en ligne et traducteur prêts' : 'Pour Nour en ligne, le traducteur et « Je suis perdu »', !!S.key, '#/reglages'],
     ['n_aud', 'Coran audio téléchargé', aud ? `${aud} sourates disponibles hors ligne` : 'Pour écouter sans réseau', aud >= 30, '#/reglages'],
     ['n_taf', 'Tafsir téléchargé', taf ? `${taf} sourates` : 'L’explication du Coran hors ligne', taf >= 30, '#/reglages'],
@@ -443,8 +444,15 @@ function renderTabs() {
 }
 async function go() {
   const h = location.hash || '#/';
-  if (!S.welcomed && !h.startsWith('#/bienvenue') && !h.startsWith('#restore=') && !h.startsWith('#import=')) { location.replace('#/bienvenue'); return; }
+  if (!S.welcomed && !h.startsWith('#/bienvenue') && !h.startsWith('#restore=') && !h.startsWith('#import=') && !h.startsWith('#move=')) { location.replace('#/bienvenue'); return; }
   if (window.__nourUpdate && (h === '#/' || h === '#')) { location.reload(); return; }
+  if (h.startsWith('#move=')) {
+    try { const b = JSON.parse(await zip(unb64u(h.slice(6)), true)); if (b.app !== 'nour') throw 0;
+      for (const [k, v] of Object.entries(b.data || {})) if (k.startsWith('nour.')) localStorage.setItem(k, v);
+      localStorage.setItem('nour.pushsig', '""'); localStorage.setItem('nour.moved', JSON.stringify({ at: Date.now(), key: !!b.hadKey })); location.replace(location.pathname + '#/'); location.reload(); }
+    catch { toast('Transfert illisible : réessaie depuis l’ancienne adresse'); location.replace('#/'); }
+    return;
+  }
   if (h.startsWith('#restore=')) {
     try { const b = JSON.parse(await zip(unb64u(h.slice(9)), true)); if (b.app !== 'nour') throw 0; history.replaceState(null, '', '#/'); route = { name: 'home' }; await viewHome(); renderTabs(); bakAsk(b); }
     catch { toast('Lien de sauvegarde illisible'); location.replace('#/'); }
@@ -2623,8 +2631,31 @@ let INSTALL_EVT = null;
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); INSTALL_EVT = e; homeInstall(); if (route.name === 'groupe') gDraw(); });
 window.addEventListener('appinstalled', () => { INSTALL_EVT = null; store.set('grp.inst', 1); homeInstall(); if (route.name === 'groupe') gDraw(); });
 const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+const NEW_HOST = 'nouromra.com';
+const onOldHost = () => /github\.io$/.test(location.hostname);
+async function moveGo() {
+  const d = bakCollect(); d.hadKey = !!S.key;
+  const url = `https://${NEW_HOST}/#move=${b64u(await zip(JSON.stringify(d)))}`; store.set('movedTo', Date.now()); location.href = url;
+}
+function afterMove() {
+  const m = store.get('moved', null); if (!m || m.done) return;
+  store.set('moved', { ...m, done: 1 }); const R = remPrefs(); const needN = R.on && pushOK() && Notification.permission !== 'granted';
+  sheet(`<span class="kicker" style="color:var(--gold)">Bienvenue sur nouromra.com</span><h2 style="margin-top:6px">Tes données sont là</h2><p class="muted">Signets, réglages, progression et ton groupe ont suivi.${m.key ? ' Pour ta sécurité, ta clé Claude n’a pas été transférée : recolle-la dans Réglages.' : ''}</p>
+    ${needN ? '<button class="bigbtn" id="mvn">Réactiver les notifications</button>' : ''}${INSTALL_EVT ? '<button class="act" id="mvi" style="margin-top:8px">Installer Nour sur l’écran d’accueil</button>' : ''}<button class="act" id="mvx" style="margin-top:8px">C’est noté</button>`, (pn) => {
+    const n = pn.querySelector('#mvn'); if (n) n.onclick = async () => { const p = await Notification.requestPermission(); if (p === 'granted') { try { await pushSync({ force: true }); toast('Notifications réactivées'); } catch { toast('Réessaie dans Réglages'); } } closeSheet(); };
+    const i = pn.querySelector('#mvi'); if (i) i.onclick = async () => { INSTALL_EVT.prompt(); await INSTALL_EVT.userChoice; INSTALL_EVT = null; closeSheet(); };
+    pn.querySelector('#mvx').onclick = closeSheet;
+  });
+}
 function homeInstall() {
   const b = document.getElementById('hinstall'); if (!b) return;
+  if (onOldHost()) {
+    const done = store.get('movedTo', 0);
+    b.innerHTML = `<div class="instcard mvcard"><span class="lico">${NOUR_ICON(22)}</span><span style="flex:1;min-width:0"><b>${done ? 'Nour est sur nouromra.com' : 'Nour déménage sur nouromra.com'}</b><small>${done ? 'Ouvre la nouvelle adresse, puis installe-la' : 'Un toucher : tes signets, réglages et ton groupe suivent'}</small></span><button class="lbtn" id="mvgo">${done ? 'Ouvrir' : 'Passer'}</button></div>`;
+    $('#mvgo').onclick = () => (done ? (location.href = `https://${NEW_HOST}/`) : moveGo());
+    return;
+  }
+  afterMove();
   if (isStandalone() || store.get('noinstall')) { b.innerHTML = ''; return; }
   b.innerHTML = `<div class="instcard"><span class="lico">${'<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>'}</span><span style="flex:1;min-width:0"><b>Installe Nour sur ton téléphone</b><small>${INSTALL_EVT ? 'Une icône sur ton écran d’accueil, sans internet' : 'Menu ⋮ de Chrome, puis « Installer l’application »'}</small></span>${INSTALL_EVT ? '<button class="lbtn" id="instgo">Installer</button>' : ''}<button class="instx" id="instx" aria-label="Masquer">✕</button></div>`;
   const g = document.getElementById('instgo'); if (g) g.onclick = async () => { INSTALL_EVT.prompt(); await INSTALL_EVT.userChoice; INSTALL_EVT = null; homeInstall(); };
@@ -4507,8 +4538,6 @@ async function viewOmra() {
     <div class="list" style="margin-top:14px">
       <a class="cta" style="margin:0" href="#/omra/run?m=o"><span class="play">${I.play.replace('currentColor', '#e8c26a')}</span><span style="flex:1"><b style="display:block;font-size:17px;font-weight:800">${po ? 'Reprendre ma omra' : 'Commencer ma omra'}</b><span style="font-size:13px;font-weight:600">${po ? `${esc(D3.o[po].st)} · ${esc(D3.o[po].k)}` : 'Du départ à la coupe des cheveux'}</span></span></a>
       <a class="srow" href="#/omra/run?m=t"><span class="num" style="color:var(--gold);background:rgba(232,194,106,.14)"><span>7</span></span><span class="mid"><b>Tawaf hors omra</b><small>${pt ? `Reprendre : ${esc(D3.t[pt].k)}` : 'Tawaf surérogatoire, 7 tours puis 2 rak\'at'}</small></span></a>
-      <a class="srow" href="#/douas/perso"><span class="num" style="color:var(--gold);background:rgba(232,194,106,.14)"><span>${SEC_ICON.perso}</span></span><span class="mid"><b>Mes douas</b><small>À relire pendant le tawaf et le sa'i</small></span></a>
-      <a class="srow" href="#/douas/c/1001"><span class="num"><span>${SEC_ICON.coran}</span></span><span class="mid"><b>Douas du Coran</b><small>58 douas, avec audio</small></span></a>
       <a class="srow" href="#/omra/run?m=m"><span class="num"><span>${plIcon('porte', 20)}</span></span><span class="mid"><b>Ma visite à Médine</b><small>${store.get('omra.pos.m', 0) ? `Reprendre : ${esc(D3.m[store.get('omra.pos.m', 0)].t)}` : 'Mosquée du Prophète ﷺ, Rawdah, salam, Quba, Baqî‘'}</small></span></a>
       <a class="srow" href="#/depart"><span class="num" style="color:#5ab0ff;background:rgba(90,176,255,.14)"><span>${CHECK}</span></span><span class="mid"><b>Avant le départ</b><small>La checklist : papiers, ihram, fauteuil, Nour prêt</small></span></a>
       <a class="srow" href="#/kaaba"><span class="num" style="color:#7ff0dd;background:rgba(127,240,221,.14)"><span>${IC.compass}</span></span><span class="mid"><b>Me situer autour de la Kaaba</b><small>Repères du tawaf et ta position, avec la boussole</small></span></a>
