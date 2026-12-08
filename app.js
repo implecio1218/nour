@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '81';
+const APP_V = '82';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -774,7 +774,7 @@ async function viewRead(n, a) {
       ${r[4] ? '<span class="sajda">Verset de prosternation</span>' : ''}
     </article>`;
   }).join('') + `<div class="eos">${n > 1 ? `<a href="#/coran/${n - 1}">← ${esc(ss[n - 2].tr)}</a>` : ''}${n < 114 ? `<a href="#/coran/${n + 1}">${esc(ss[n].tr)} →</a>` : ''}</div>`;
-  applyShow();
+  applyShow(); applyDv();
   $('#vs').onclick = (e) => {
     const art = e.target.closest('.v'); if (!art) return;
     const k = +art.dataset.a;
@@ -805,8 +805,24 @@ function toggleShow(k) {
 }
 function applyShow() {
   const st = document.getElementById('showst') || Object.assign(document.head.appendChild(document.createElement('style')), { id: 'showst' });
-  st.textContent = `${S.ar ? '' : '.v .ar,.dcard .ar{display:none}'}${S.ph ? '' : '.v .ph,.dcard .ph{display:none}'}${S.fr ? '' : '.v .fr,.dcard .fr{display:none}'}`;
+  st.textContent = `${S.ar ? '' : '.v .ar{display:none}'}${S.ph ? '' : '.v .ph{display:none}'}${S.fr ? '' : '.v .fr{display:none}'}`;
 }
+const dvGet = () => Object.assign({ ar: true, ph: true, fr: true }, S.dv || {});
+function applyDv() {
+  const st = document.getElementById('dvst') || Object.assign(document.head.appendChild(document.createElement('style')), { id: 'dvst' });
+  const v = dvGet(); st.textContent = ['ar', 'ph', 'fr'].filter((k) => !v[k]).map((k) => `.dcard .${k}{display:none}`).join('');
+}
+function dvMenu(btn) {
+  document.querySelectorAll('.dvmenu').forEach((m) => m.remove());
+  const v = dvGet(); const m = document.createElement('div'); m.className = 'dvmenu'; m.setAttribute('role', 'menu');
+  const L = [['ar', 'ع', 'Arabe'], ['ph', 'Ph', 'Phonétique'], ['fr', 'Fr', 'Français']];
+  const draw = () => { const w = dvGet(); m.innerHTML = `<span class="dvt">Afficher</span>${L.map(([k, s, n]) => `<button data-dv="${k}" aria-pressed="${w[k]}" title="${n}"><b ${k === 'ar' ? 'lang="ar"' : ''}>${s}</b><small>${n}</small></button>`).join('')}`; };
+  draw(); document.body.appendChild(m);
+  const r = btn.getBoundingClientRect(); m.style.top = `${Math.min(window.innerHeight - 90, r.bottom + 8)}px`; m.style.right = `${Math.max(10, window.innerWidth - r.right)}px`;
+  m.onclick = (e) => { const b = e.target.closest('[data-dv]'); if (!b) return; const w = dvGet(); w[b.dataset.dv] = !w[b.dataset.dv]; if (!w.ar && !w.ph && !w.fr) { toast('Garde au moins une langue'); return; } S.dv = w; save(); applyDv(); draw(); buzz(8); };
+  setTimeout(() => { const off = (e) => { if (!m.contains(e.target)) { m.classList.add('out'); setTimeout(() => m.remove(), 180); document.removeEventListener('pointerdown', off, true); } }; document.addEventListener('pointerdown', off, true); }, 0);
+}
+document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('.dvbtn'); if (!b) return; e.stopPropagation(); e.preventDefault(); dvMenu(b); }, true);
 const arNum = (n) => '۝' + String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
 
 function verseSheet(n, k, r) {
@@ -1353,7 +1369,7 @@ function duaCard(it, opts = {}) {
   const fav = S.favs.includes(it.id);
   const canPlay = it.au || it.q;
   return `<article class="dcard" data-id="${it.id}"${it.ev && it.ar === it.ev.ar ? ' data-soir="1"' : ''}>
-    <div class="dtop"><span class="kicker" style="color:${opts.col || 'var(--purple)'}">${esc(opts.kicker || '')}</span>${it.n > 1 ? `<span class="cnt">× ${it.n}</span>` : ''}</div>
+    <div class="dtop"><span class="kicker" style="color:${opts.col || 'var(--purple)'}">${esc(opts.kicker || '')}</span>${it.n > 1 ? `<span class="cnt">× ${it.n}</span>` : ''}<button class="dvbtn" aria-label="Langues affichées" title="Arabe, phonétique, français">Aa</button></div>
     ${it.t ? `<h3 class="dtitle">${esc(it.t)}</h3>` : ''}
     ${it.soir && opts.soir ? `<p class="dnote soir">${esc(it.soir)}</p>` : ''}
     ${it.note ? `<p class="dnote">${nl2(it.note)}</p>` : ''}
@@ -4017,7 +4033,7 @@ document.body.insertAdjacentHTML('beforeend', `<button id="nourfab" aria-label="
 $('#nourfab').onclick = () => openNour();
 { let ly = 0, tk = null; addEventListener('scroll', () => { const y = scrollY; const f = document.getElementById('nourfab'); if (!f) return; if (y > ly + 6 && y > 120) f.classList.add('fhide'); else if (y < ly - 6 || y < 120) f.classList.remove('fhide'); ly = y; }, { passive: true }); }
 window.__t = { nourAnswer, hisn: () => HISN, P };
-applyShow();
+applyShow(); applyDv();
 go().then(() => { try { gResume(); } catch {} });
 setTimeout(() => pushSync().catch(() => {}), 4000);
 setTimeout(() => { for (const f of [omraData, hisn, roqya, tasLib, surahs, deeds]) f().catch(() => {}); }, 1500);

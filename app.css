@@ -1351,3 +1351,16 @@ body[data-r="groupe"] #nourfab{display:none}
 .gmrow span.gav,.gmem span.gav,.gev span.gav{flex:none!important}
 .panel .bigbtn{width:100%;justify-content:center}
 .gmrow small,.gmem small{display:block}
+/* Langues des douas : bouton discret */
+.dtop{display:flex;align-items:center;gap:8px}
+.dvbtn{margin-left:auto;flex:none;height:26px;padding:0 9px;border-radius:9px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:var(--mute);font:800 12px/1 system-ui;letter-spacing:.02em;opacity:.75;transition:opacity .15s,background .15s}
+.dvbtn:hover,.dvbtn:active{opacity:1;background:rgba(255,255,255,.1)}
+.dvmenu{position:fixed;z-index:80;display:flex;align-items:center;gap:6px;padding:7px;border-radius:16px;background:rgba(18,24,42,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.12);box-shadow:0 14px 34px -10px rgba(0,0,0,.7);animation:dvIn .18s ease}
+.dvmenu.out{opacity:0;transform:translateY(-4px);transition:.18s}
+@keyframes dvIn{from{opacity:0;transform:translateY(-6px) scale(.97)}}
+.dvt{font:800 10.5px system-ui;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);padding:0 4px 0 6px}
+.dvmenu button{display:grid;justify-items:center;gap:1px;min-width:62px;padding:7px 8px;border-radius:12px;border:1.5px solid transparent;background:rgba(255,255,255,.04);color:var(--mute)}
+.dvmenu button b{font:800 16px/1.1 system-ui}.dvmenu button b[lang="ar"]{font-family:var(--arab,serif);font-size:18px}
+.dvmenu button small{font-size:10.5px;font-weight:700}
+.dvmenu button[aria-pressed="true"]{border-color:rgba(232,194,106,.6);background:rgba(232,194,106,.14);color:var(--ink)}
+.dvmenu button[aria-pressed="true"] b{color:var(--gold)}
