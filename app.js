@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '119';
+const APP_V = '120';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -3587,13 +3587,14 @@ function gToSheet() {
 }
 function gPanel() {
   const st = G.st; if (!st) return; const A = gAuthB(); const owner = st.me === st.group.owner;
-  sheet(`<div class="gxpanh"><div class="gstackbig">${st.members.slice(0, 7).map((m) => gAv(m, 46)).join('')}${st.members.length > 7 ? `<span class="gav more">+${st.members.length - 7}</span>` : ''}</div><h2>${esc(st.group.name)}</h2><small>${st.members.length} membre${st.members.length > 1 ? 's' : ''} · privé, sur invitation</small></div>
+  sheet(`<div class="gxpanh"><div class="gstackbig">${st.members.slice(0, 7).map((m) => gAv(m, 46)).join('')}${st.members.length > 7 ? `<span class="gav more">+${st.members.length - 7}</span>` : ''}</div><h2>${esc(st.group.name)}${owner ? ' <button class="gxren" id="gxren" aria-label="Renommer le groupe">✎</button>' : ''}</h2><small>${st.members.length} membre${st.members.length > 1 ? 's' : ''} · privé, sur invitation</small></div>
     <button class="bigbtn" id="pinv">Inviter des proches</button>
     <div class="gmembers">${st.members.map((m) => `<div class="gmem">${gAv(m, 36)}<span><b>${esc(m.name)}${m.me ? ' (moi)' : ''}${m.mid === st.group.owner ? ' · créateur' : ''}</b><small>${G_ST[m.st] ? G_ST[m.st][1] + ' ' + G_ST[m.st][0] : ''}${m.st_at ? ' · ' + ago(m.st_at) : ''}${(m.sg || []).length ? ' · ' + esc(m.sg.join(', ')) : ''}</small></span>${m.pos && !m.me ? `<button class="gkick" data-nav="${m.mid}" aria-label="Rejoindre">${plIcon('rdv', 16)}</button>` : ''}${owner && !m.me ? `<button class="gkick" data-kick="${m.mid}" aria-label="Retirer">✕</button>` : ''}</div>`).join('')}</div>
     ${owner ? `<div class="gxai"><span class="gxsi">${NOUR_ICON(20)}</span><span class="gxlt"><b>Nour en ligne pour le groupe</b><small>${st.group.ai ? 'Activé : chacun peut poser 20 questions par jour avec ta clé, qui reste sur le serveur.' : S.key ? 'Chacun pourra poser 20 questions par jour avec ta clé. Elle reste sur le serveur, personne ne la voit.' : 'Ajoute d’abord ta clé Claude dans les Réglages.'}</small></span>${S.key || st.group.ai ? `<label class="remsw"><input type="checkbox" id="gaisw" ${st.group.ai ? 'checked' : ''}><i></i></label>` : ''}</div>${st.group.ai ? '<p class="gfine">Conseil : fixe un plafond de dépense mensuel dans ta console Claude (Limites).</p>' : ''}` : st.group.ai ? `<div class="gxai"><span class="gxsi">${NOUR_ICON(20)}</span><span class="gxlt"><b>Nour en ligne offert par le groupe</b><small>${S.key ? 'Tu utilises ta propre clé.' : '20 questions par jour, sans clé à ajouter.'}</small></span></div>` : ''}
     <div id="gbody">${gSgHtml(st)}</div>
     <div class="gxpanf">${owner ? '<button class="ghost" id="grekey">Changer le lien d’invitation</button>' : ''}<button class="ghost" id="gleave" style="color:#ff9c7a">Quitter le groupe</button></div>`, (pn) => {
     pn.querySelector('#pinv').onclick = () => gShareInvite(st);
+    const rn = pn.querySelector('#gxren'); if (rn) rn.onclick = () => sheet(`<h2>Nom du groupe</h2><input class="nomin" id="grn" maxlength="40" value="${esc(st.group.name)}"><button class="bigbtn" id="grnok" style="margin-top:10px">Enregistrer</button>`, (p2) => { const i = p2.querySelector('#grn'); setTimeout(() => { i.focus(); i.select(); }, 100); const go = async () => { const v = i.value.trim(); if (!v) return; const r = await gApi('rename', { ...A, group: v }).catch(() => ({ ok: false })); if (!r.ok) { toast('Pas enregistré : vérifie ton réseau'); return; } st.group.name = r.name; store.set('grp.cache', st); const me = gMe(); if (me) store.set('grp', { ...me, name: r.name }); gDraw(); toast('Groupe renommé'); gPanel(); }; p2.querySelector('#grnok').onclick = go; i.onkeydown = (e) => { if (e.key === 'Enter') go(); }; });
     pn.querySelectorAll('[data-nav]').forEach((b) => (b.onclick = () => { const m = st.members.find((x) => x.mid === b.dataset.nav); if (m && m.pos) gNav(m); }));
     pn.querySelectorAll('[data-kick]').forEach((b) => (b.onclick = async () => { const m = st.members.find((x) => x.mid === b.dataset.kick); sheet(`<h2>Retirer ${esc(m ? m.name : '')} ?</h2><p class="muted">Il ou elle ne verra plus le groupe.</p><button class="bigbtn" id="gk" style="background:#ff9c7a;color:#2a0d00">Retirer</button>`, (p2) => (p2.querySelector('#gk').onclick = async () => { await gApi('kick', { ...A, who: b.dataset.kick }).catch(() => {}); closeSheet(); gRefresh(); })); }));
     gSgBind(st, A, () => gPanel());

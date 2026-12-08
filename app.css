@@ -1988,3 +1988,4 @@ body[data-r="ecoute"] #nourfab,body[data-r="voiture"] #nourfab,body[data-r="rout
 .hgrp.calm{background:var(--card)}
 .gxai{display:flex;align-items:center;gap:10px;margin-top:14px;padding:12px;border-radius:16px;background:linear-gradient(135deg,rgba(232,194,106,.14),rgba(232,194,106,.03));border:1px solid rgba(232,194,106,.3)}
 .gxai .gxsi{background:rgba(232,194,106,.16);color:var(--gold)}.gxai .gxlt small{color:var(--mute);white-space:normal;display:block;font-size:12px;line-height:1.35}.gxai .gxlt b{font-size:14px}
+.gxren{border:0;background:rgba(255,255,255,.08);color:var(--gold);width:32px;height:32px;border-radius:10px;font-size:15px;vertical-align:middle;margin-left:4px}
