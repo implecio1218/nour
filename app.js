@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '96';
+const APP_V = '97';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -3640,7 +3640,7 @@ async function qaDeleteDl(item) { try { const rec = await qaRecById(item.r) || {
 const QA_SHORT = [93, 94, 95, 97, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114];
 async function qaRun(cmd) {
   const SS = await surahs(); const recs = await qaReciters();
-  const favR = S.qaFavR || []; const defRec = QA.rec || (store.get('qa.pos', null) || {}).rec || (favR.length && recs.find((r) => r.id === favR[0])) || recs.find((r) => /afasy/i.test(r.name)) || QA_BASE[0];
+  const favR = S.qaFavR || []; const defRec = qaDefRec(recs);
   const sn = (n) => SS[n - 1] ? `${SS[n - 1].tr}` : `sourate ${n}`;
   const cur = () => QA.rec && QA.queue.length ? QA.queue[QA.qi] : null;
   switch (cmd.act) {
@@ -3737,10 +3737,10 @@ async function qaUi() {
         <button class="qplay" id="qplay" aria-label="${playing ? 'Pause' : 'Lecture'}">${playing ? '❚❚' : '▶'}</button>
         <button id="qnext" aria-label="Suivante">⏭</button><button id="qf15" aria-label="Avancer de 15 secondes">↻<small>15</small></button></div>
       <div class="qopts"><button id="qfav" aria-pressed="${!!favS}">${favS ? '★' : '☆'} Favori</button><button id="qloop" aria-pressed="${QA.loop}">↻ Boucle</button><button id="qtm" aria-pressed="${!!(QA.timerEnd || QA.stopAtEnd)}">⏾ <span id="qtimer">${QA.timerEnd ? Math.round((QA.timerEnd - Date.now()) / 60000) + ' min' : QA.stopAtEnd ? 'Fin' : 'Minuterie'}</span></button><button id="qdl">⤓ Hors ligne</button></div>
-    </div>` : `<div class="qcard qstage qidle">${disc('القرآن')}<div class="qmeta"><span class="kicker">Prêt</span><h2>Que veux-tu écouter ?</h2><small>Touche une sourate ou dis « Mets Ar-Rahmân »</small></div>
+    </div>` : `<div class="qcard qstage qidle">${disc('القرآن')}<div class="qmeta"><span class="kicker">Prêt</span><h2>Que veux-tu écouter ?</h2><small>Touche une sourate ou dis « Mets Ar-Rahmân »</small><button class="qrec" id="qrecb">${esc(qaDefRec(S1 ? [] : await qaReciters()).name)} <span>▾</span></button></div>
       <div class="qsug">${[18, 36, 67, 55, 56, 2].map((n) => `<button data-sug="${n}"><span lang="ar">${SS[n - 1].ar}</span><b>${esc(SS[n - 1].tr)}</b></button>`).join('')}</div></div>`;
   const mic = $('#qmic'); if (mic) { mic.classList.toggle('on', !!QA.listening); mic.querySelector('b').textContent = QA.listening ? 'Je t’écoute…' : 'Parler à Nour'; }
-  if (!S1) { box.querySelectorAll('[data-sug]').forEach((b) => (b.onclick = async () => { const recs = await qaReciters(); const favR = S.qaFavR || []; const r = (favR.length && recs.find((x) => x.id === favR[0])) || recs.find((x) => /afas/i.test(x.name)) || QA_BASE[0]; await qaPlay(r, [+b.dataset.sug]); qaRefreshLists(); })); return; }
+  if (!S1) { $('#qrecb').onclick = () => qaRecSheet(1, true); box.querySelectorAll('[data-sug]').forEach((b) => (b.onclick = async () => { const recs = await qaReciters(); await qaPlay(qaDefRec(recs), [+b.dataset.sug]); qaRefreshLists(); })); return; }
   qaUiTick();
   $('#qplay').onclick = async () => { if (!QA.rec) { await qaResume(); return; } QA.el.paused ? QA.el.play() : QA.el.pause(); };
   $('#qprev').onclick = () => (QA.rec ? qaPrev() : qaResume()); $('#qnext').onclick = () => (QA.rec ? qaNext() : qaResume());
@@ -3760,18 +3760,24 @@ async function qaDlSheet(rec, s) {
     if (ok) { pr.textContent = `Prêt hors ligne : ${L.length} sourate${L.length > 1 ? 's' : ''} ✓`; buzz([20, 40, 20]); }
   })));
 }
-async function qaRecSheet(s) {
+async function qaRecSheet(s, pickOnly) {
   const recs = await qaReciters(); const F = (S.qaFavR || []).map((id) => recs.find((r) => r.id === id)).filter(Boolean);
   const row = (r) => `<button class="qrrow" data-rid="${r.id}">${qAv(r, 40)}<span style="flex:1;min-width:0"><b>${esc(r.name)}</b>${r.kind ? `<small>${r.kind}</small>` : ''}</span><span class="qstar" data-star="${r.id}">${(S.qaFavR || []).includes(r.id) ? '★' : '☆'}</span></button>`;
   sheet(`<h2>Récitateurs</h2><input class="nomin" id="qrq" placeholder="Chercher : Sudais, Muaiqly, Husary…" autocomplete="off">
-    ${F.length ? `<h3 class="xh">Mes favoris</h3>${F.map(row).join('')}` : ''}<h3 class="xh">Tous · ${recs.length}</h3><div id="qrall">${recs.map(row).join('')}</div>`, (pn) => {
+    ${F.length ? `<h3 class="xh">Mes favoris</h3>${F.map(row).join('')}` : `<h3 class="xh">Les plus écoutés</h3>${qaTop(recs).slice(0, 6).map(row).join('')}<p class="gfine">Touche ☆ pour garder un récitateur en haut de cette liste.</p>`}<h3 class="xh">Tous · ${recs.length}</h3><div id="qrall">${recs.map(row).join('')}</div>`, (pn) => {
     const bind = () => pn.querySelectorAll('[data-rid]').forEach((b) => (b.onclick = async (e) => {
       const st = e.target.closest('[data-star]'); const r = recs.find((x) => x.id === b.dataset.rid);
       if (st) { e.stopPropagation(); const f = S.qaFavR || []; S.qaFavR = f.includes(r.id) ? f.filter((x) => x !== r.id) : [r.id, ...f]; save(); st.textContent = S.qaFavR.includes(r.id) ? '★' : '☆'; buzz(8); return; }
-      closeSheet(); const ok = await qaPlay(r, QA.queue.length ? QA.queue : [s || 1], QA.queue.length ? QA.qi : 0, 0, QA.list); if (ok) qaRefreshLists();
+      closeSheet(); S.qaDefR = r.id; save();
+      if (pickOnly && !QA.rec) { qaUi(); qaRefreshLists(); return; }
+      const ok = await qaPlay(r, QA.queue.length ? QA.queue : [s || 1], QA.queue.length ? QA.qi : 0, 0, QA.list); if (ok) qaRefreshLists();
     }));
     bind(); pn.querySelector('#qrq').oninput = (e) => { const n = qn(e.target.value); pn.querySelector('#qrall').innerHTML = recs.filter((r) => !n || qn(r.name).includes(n) || qskel(r.name).includes(qskel(n))).map(row).join(''); bind(); };
   });
+}
+function qaDefRec(recs) {
+  const p = store.get('qa.pos', null); const favR = S.qaFavR || [];
+  return QA.rec || (S.qaDefR && recs.find((r) => r.id === S.qaDefR)) || (p && p.rec) || (favR.length && recs.find((r) => r.id === favR[0])) || recs.find((r) => /afas/i.test(r.name)) || QA_BASE[0];
 }
 function qaTop(recs) {
   const want = [/afas/i, /sud(a|e)is/i, /muaiql|meaqli|ma?h?er al.?m/i, /basit/i, /minsh/i, /husa?ry|hosary/i, /shur(a|ei)?i?m|shuraim/i, /ghamd/i, /dossar|dosari/i, /ajam?i/i, /qatami/i, /jaber|jabir/i];
@@ -3782,11 +3788,8 @@ function qaTop(recs) {
 async function qaRefreshLists() {
   const el = $('#qlists'); if (!el) return; const SS = await surahs(); const recs = await qaReciters();
   const favR = (S.qaFavR || []).map((id) => recs.find((r) => r.id === id)).filter(Boolean); const favS = S.qaFavS || []; const hist = store.get('qa.hist', []); const dl = store.get('qa.dl', []);
-  const defRec = QA.rec || (store.get('qa.pos', null) || {}).rec || favR[0] || recs.find((r) => /afasy/i.test(r.name)) || QA_BASE[0];
+  const defRec = qaDefRec(recs);
   el.innerHTML = `
-    <section class="qsec"><div class="qsech"><h3>Récitateurs</h3><button class="gadd" id="qallr">Tous</button></div>
-      <div class="qrecs">${(favR.length ? favR : qaTop(recs)).map((r) => `<button data-prec="${r.id}" aria-pressed="${QA.rec && QA.rec.id === r.id}">${qAv(r, 54)}<small>${esc(r.name)}</small></button>`).join('')}</div>
-      ${favR.length ? '' : '<p class="gfine">Touche ☆ dans la liste pour garder tes récitateurs ici.</p>'}</section>
     <section class="qsec"><h3>Écouter</h3><div class="qlist">
       <button data-cmd="khatma" style="--c:#e8c26a"><i class="qlg" lang="ar">ختم</i><b>Ma khatma</b><small>Reprend à ${esc(SS[store.get('qa.khatma', 1) - 1].tr)}</small></button>
       <button data-cmd="juz30" style="--c:#7ff0dd"><i class="qlg" lang="ar">عمّ</i><b>Juz’ ‘Amma</b><small>37 sourates</small></button>
@@ -3800,8 +3803,6 @@ async function qaRefreshLists() {
   const drawS = (q) => { const n = qn(q); const L = SS.filter((s) => !n || String(s.n) === n || qn(s.tr + ' ' + s.fr).includes(n) || qskel(s.tr).includes(qskel(n))); const fav = new Set(favS); L.sort((a, b) => (fav.has(b.n) - fav.has(a.n)) || a.n - b.n); $('#qsl').innerHTML = L.map((s) => `<button class="qrow" data-ps="${s.n}"><span class="qnum">${s.n}</span><span style="flex:1;min-width:0"><b>${esc(s.tr)}${fav.has(s.n) ? ' <i class="qfv">★</i>' : ''}</b><small>${esc(s.fr)} · ${s.v} versets</small></span><span lang="ar" class="qar">${s.ar}</span></button>`).join(''); el.querySelectorAll('[data-ps]').forEach((b) => (b.onclick = async () => { await qaPlay(defRec, [+b.dataset.ps]); window.scrollTo({ top: 0, behavior: 'smooth' }); qaRefreshLists(); })); };
   drawS('');
   $('#qsq').oninput = (e) => drawS(e.target.value);
-  $('#qallr').onclick = () => qaRecSheet(QA.queue[QA.qi] || 1);
-  el.querySelectorAll('[data-prec]').forEach((b) => (b.onclick = async () => { const r = recs.find((x) => x.id === b.dataset.prec); await qaPlay(r, QA.queue.length ? QA.queue : [1], QA.queue.length ? QA.qi : 0, 0, QA.list); qaRefreshLists(); }));
   el.querySelectorAll('[data-cmd]').forEach((b) => (b.onclick = async () => { const c = b.dataset.cmd; await qaRun(c === 'juz30' ? { act: 'juz', juz: 30 } : c === 'pl' ? { act: 'playlist' } : { act: c }); window.scrollTo({ top: 0, behavior: 'smooth' }); qaRefreshLists(); }));
   el.querySelectorAll('[data-hist]').forEach((b) => (b.onclick = async () => { const [rid, s] = b.dataset.hist.split('|'); const r = (await qaRecById(rid)) || defRec; await qaPlay(r, [+s]); window.scrollTo({ top: 0, behavior: 'smooth' }); qaRefreshLists(); }));
   el.querySelectorAll('[data-del]').forEach((b) => (b.onclick = async () => { const [r, s] = b.dataset.del.split('|'); await qaDeleteDl({ r, s: +s }); qaRefreshLists(); }));
