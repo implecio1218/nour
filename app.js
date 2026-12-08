@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '111';
+const APP_V = '112';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -478,6 +478,7 @@ async function go() {
   else if (p[0] === 'adhkar') { route = { name: 'adhkar' }; await viewAdhkar(q.get('m') || adWin(new Date()).m); }
   else if (p[0] === 'douas' && p[1] === 'perso') { route = { name: 'douas' }; await viewPerso(); window.scrollTo(0, 0); }
   else if (p[0] === 'douas') { route = { name: 'douas' }; await viewDouas(p, q.get('q')); window.scrollTo(0, 0); }
+  else if (p[0] === 'rite') { route = { name: 'rite' }; await viewRite(q.get('m') || 'o'); }
   else if (p[0] === 'omra' && p[1] === 'run') { route = { name: 'omrarun' }; await viewOmraRun(q.get('m') || 'o'); }
   else if (p[0] === 'omra') { route = { name: 'omra' }; keepAwake(false); await viewOmra(); }
   else if (p[0] === 'roqya') { route = { name: 'roqya' }; await viewRoqya(p); window.scrollTo(0, 0); }
@@ -3086,7 +3087,7 @@ let wakeLock = null;
 async function keepAwake(on) {
   try { if (on && 'wakeLock' in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => (wakeLock = null)); } if (!on && wakeLock) { await wakeLock.release(); wakeLock = null; } } catch {}
 }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && (route.name === 'omrarun' || route.name === 'continu')) keepAwake(true); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && (route.name === 'omrarun' || route.name === 'continu' || route.name === 'rite')) keepAwake(true); });
 
 /* ---------- « Je suis perdu » : repérage par photo ---------- */
 const LOST_SYS = `Tu aides un pèlerin francophone qui s'est perdu dans la Mosquée sacrée de La Mecque (Al-Masjid al-Harâm) ou dans la Mosquée du Prophète à Médine. Il pousse peut-être une personne âgée en fauteuil roulant.
@@ -4329,6 +4330,7 @@ async function viewOmraRun(m) {
     }
   };
   const draw = () => {
+    if (seq[i] && seq[i].dots && seq[i].dots[2] === 'c' && m !== 'm') { location.replace(`#/rite?m=${m}`); return; }
     const st = seq[i]; const col = PH_COL[st.st] || 'var(--gold)'; const fm = st.fm; const PHX = m === 'm' ? MPHASES : PHASES; const phIdx = PHX.indexOf(st.st);
     const prog = m !== 't' ? PHX.map((p, k) => `<i style="background:${k < phIdx ? 'var(--gold)' : k === phIdx ? `linear-gradient(90deg,var(--gold) ${Math.round(100 * (seq.slice(0, i + 1).filter((x) => x.st === p).length / Math.max(1, seq.filter((x) => x.st === p).length)))}%,#24304d 0)` : '#24304d'}"></i>`).join('') : `<i style="background:linear-gradient(90deg,var(--gold) ${Math.round((100 * (i + 1)) / seq.length)}%,#24304d 0);grid-column:1/-1"></i>`;
     const dots = st.dots ? `<div class="odots">${Array.from({ length: 7 }, (_, k) => `<span class="${k + 1 < st.dots[1] || (st.dots[2] === 'd') ? 'ok' : k + 1 === st.dots[1] ? 'cur' : ''}" style="--c:${col}"></span>`).join('')}</div>` : '';
@@ -4397,6 +4399,92 @@ async function omraLib() {
   const quran = H.chap.get(1001).i.slice(0, 30).map((id) => H.byId.get(id));
   sheet(`<h2>Mes douas</h2>${P2.map((p) => `<div class="hsrc"><b style="display:block;margin-bottom:4px">${esc(p.t)}</b><p style="margin:0">${nl2(p.x)}</p></div>`).join('')}
     <h2 style="margin-top:18px">Douas du Coran</h2><div class="olibq showall">${quran.map((it) => duaCard(it, { kicker: '' })).join('')}</div>`, (pn) => { bindCards(pn); applyShow(); });
+}
+
+/* ---------- Mode tawaf / sa'i : un seul écran, un seul bouton, tes douas au centre ---------- */
+async function viewRite(m) {
+  const D3 = await omraData(); const seq = D3[m] || D3.o; const key = `omra.pos.${m}`;
+  const L = await contList(); if (S.contI == null || S.contI >= L.length) S.contI = 0;
+  document.body.classList.add('reading'); keepAwake(true);
+  let i = Math.min(store.get(key, 0), seq.length - 1); let flash = null; let reps = 0;
+  const isC = (x) => x && x.dots && x.dots[2] === 'c';
+  const tawOff = (s) => (/Côté 4/.test(s.t) ? 270 : /Côtés/.test(s.t) ? 30 : 0);
+  const set = (j) => { i = j; store.set(key, i); store.set('omra.at', Date.now()); store.set('omra.m', m); };
+  const leave = (j) => { set(j); autoStop(); AUTO.rite = false; location.replace(`#/omra/run?m=${m}`); };
+  const fmCard = (fm, big) => fm ? `<div class="rfm ${big ? 'big' : ''}"><div class="ofm-top"><span class="kicker">Dis</span>${fm.ar ? dvSeg() : ''}${fm.au || fm.aup ? `<button class="oplay" id="rplay" aria-label="Écouter">${I.play}</button>` : ''}</div>
+    ${fm.ar ? `<div class="ar" lang="ar">${esc(fm.ar)}</div>` : ''}<div class="oph">${esc(fm.ph)}</div><div class="ofr">${esc(fm.fr)}</div><span class="dref">${esc(fm.src || '')}</span></div>` : '';
+  const duaHtml = () => { if (!L.length) return `<div class="empty">Choisis tes douas dans « Douas en continu ».</div>`; const x = L[S.contI];
+    return `<div class="rdua"><div class="rduak"><span class="kicker">${esc(x.src)}</span><span class="rdun">${S.contI + 1} / ${L.length}</span></div>${x.p ? `<h2>${esc(x.p.t || 'Ma doua')}</h2><p class="contfr big">${nl2(x.p.x)}</p>` : duaCard(x.it, { kicker: '' })}<p class="rtap">Touche à droite : doua suivante · à gauche : précédente</p></div>`; };
+  const ring = (n, col) => { const R = 34, C = 2 * Math.PI * R, g = 6, seg = C / 7; return `<svg viewBox="0 0 84 84" class="rring" aria-hidden="true">${Array.from({ length: 7 }, (_, k) => `<circle cx="42" cy="42" r="${R}" fill="none" stroke="${k + 1 < n ? col : k + 1 === n ? '#fff' : 'rgba(255,255,255,.14)'}" stroke-width="${k + 1 === n ? 7 : 6}" stroke-linecap="round" stroke-dasharray="${(seg - g).toFixed(2)} ${(C - seg + g).toFixed(2)}" stroke-dashoffset="${(-k * seg + C / 4).toFixed(2)}"/>`).join('')}</svg>`; };
+  const draw = () => {
+    const st = seq[i]; if (!isC(st)) { leave(i); return; }
+    const kind = st.dots[0]; const n = st.dots[1]; const col = kind === 't' ? '#e8c26a' : '#c98cff';
+    let phase, label, center, btn, hint = '';
+    if (kind === 't') {
+      const part = tawOff(st);
+      if (part === 0 && n === 1 && !flash) { phase = 'start'; label = 'Commence sur la ligne verte'; center = fmCard(st.fm, true); btn = ['C’est parti', 'Tour 1 · douas libres']; hint = 'Main droite levée vers la Pierre noire, sans t’arrêter.'; }
+      else if (part === 0) { set(seq.findIndex((x) => isC(x) && x.dots[0] === 't' && x.dots[1] === n && tawOff(x) === 30)); draw(); return; }
+      else if (part === 30) { phase = 'walk'; label = 'Douas libres jusqu’au coin yéménite'; center = duaHtml(); btn = ['J’arrive au coin yéménite', 'Rabbanâ âtinâ']; }
+      else { phase = 'yem'; label = 'Du coin yéménite à la Pierre noire'; center = fmCard(st.fm, true); btn = n < 7 ? ['Pierre noire', `Allâhou akbar · tour ${n + 1}`] : ['Pierre noire', 'Fin du 7e tour']; }
+    } else {
+      const stop = !st.lib;
+      const to = /→\s*Marwa/.test(st.t) ? 'Marwa' : 'Ṣafâ'; const here = /Marwa/.test(st.t) ? 'Marwa' : 'Ṣafâ';
+      if (stop) { phase = 'stop'; label = `Sur ${here} · face à la Kaaba, mains levées`; center = fmCard(st.fm, true); btn = reps < 3 ? [`Fait · ${reps + 1} sur 3`, reps ? 'Encore : le dhikr puis tes douas' : 'Touche après le dhikr et tes douas'] : [`Je repars vers ${here === 'Ṣafâ' ? 'Marwa' : 'Ṣafâ'}`, 'C’est fait, qu’Allah accepte']; }
+      else { phase = 'walk'; label = `Douas libres jusqu’à ${to}`; hint = S.acc ? '' : 'Entre les lumières vertes : hommes, accélérez si c’est sans risque.'; center = duaHtml(); const nx = seq[i + 1]; btn = isC(nx) ? [`J’arrive à ${to}`, 'Le dhikr s’affiche en grand'] : [`J’arrive à ${to}`, 'Fin du sa’i']; }
+    }
+    $('#view').innerHTML = `<div class="rite" style="--c:${col}">
+      <div class="rstick"><div class="rtop"><a class="icon-btn" href="#/omra" aria-label="Fermer">${I.close}</a><b class="rtt">${kind === 't' ? 'Tawaf' : 'Sa’i'}</b>
+        ${kind === 't' ? `<button class="icon-btn rauto" id="rauto" aria-pressed="${!!(AUTO.on && AUTO.rite)}" aria-label="Compter les tours tout seul">${IC.compass}</button>` : ''}<button class="icon-btn" id="rhelp" aria-label="Aide" style="font:800 19px system-ui;color:var(--teal)">?</button></div>
+      <div class="rtwh"><div class="rringw">${ring(n, col)}<div class="rnum"><b>${n}</b><small>sur 7</small></div></div><div class="rlab"><span class="kicker">${kind === 't' ? 'Tour' : 'Trajet'} ${n}</span><b>${label}</b>${hint ? `<small>${hint}</small>` : ''}${phase === 'stop' && reps < 3 ? `<button class="rskip" id="rskip">Repartir maintenant ›</button>` : ''}</div></div></div>
+      <div class="rcenter" id="rc">${flash || center}</div>
+      <div class="odock rdock"><button class="oback" id="rback" aria-label="Revenir en arrière">${I.back}</button><button class="onext ${phase === 'stop' && reps >= 3 ? 'pulse' : ''}${phase === 'stop' && reps < 3 ? ' rcount' : ''}" id="rnext" style="--c:${col}"><span class="onx"><b>${btn[0]}</b><small>${btn[1]}</small></span><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></button></div></div>`;
+    bindCards($('#view')); applyDv();
+    const pl = $('#rplay'); const fmP = flash ? null : (phase === 'start' || phase === 'yem' || phase === 'stop') ? st.fm : null; if (pl && fmP) pl.onclick = () => D.play(fmP.aup || `audio/g/${fmP.au}.mp3`, pl);
+    $('#rhelp').onclick = () => sheet(`<span class="kicker" style="color:var(--gold)">${esc(st.t)}</span><h2 style="margin:4px 0 10px">À savoir</h2>${st.l && st.l.length ? `<ul class="olines">${st.l.filter((x) => !x.startsWith('♿') || S.acc).map((x) => `<li>${esc(x.replace(/^♿\s*/, ''))}</li>`).join('')}</ul>` : ''}
+      ${kind === 't' ? `<a class="act" href="#/kaaba">${IC.compass}<span style="flex:1">Me situer autour de la Kaaba</span></a>` : ''}${kind === 's' && st.lib && st.fm ? `<div class="ofm" style="margin-top:10px"><span class="kicker">Si tu veux, en marchant</span><div class="oph">${esc(st.fm.ph)}</div><div class="ofr">${esc(st.fm.fr)}</div><span class="dref">${esc(st.fm.src || '')}</span></div>` : ''}
+      <button class="act" id="rimp">${I.chk}<span style="flex:1">Imprévus et questions</span></button><a class="act" href="#/continu?b=${encodeURIComponent('#/rite?m=' + m)}">${I.play}<span style="flex:1">Choisir mes douas</span></a>`, (pn) => { pn.querySelector('#rimp').onclick = () => omraFaq(D3); });
+    const rk = $('#rskip'); if (rk) rk.onclick = () => { reps = 3; next(); };
+    $('#rnext').onclick = () => next();
+    $('#rback').onclick = () => { stopAudio(); flash = null; reps = 0; let j = i - 1; if (kind === 't' && tawOff(seq[j] || {}) === 0 && seq[j].dots && seq[j].dots[1] > 1) j--; if (!isC(seq[j])) { leave(Math.max(0, j)); return; } set(j); buzz(8); draw(); };
+    // douas : toucher à droite / à gauche
+    const dz = $('#rc .rdua'); if (dz && L.length) {
+      let pd = null;
+      dz.addEventListener('pointerdown', (e) => { pd = { x: e.clientX, y: e.clientY, t: Date.now() }; });
+      dz.addEventListener('pointerup', (e) => { if (!pd) return; const q = pd; pd = null; if (Math.hypot(e.clientX - q.x, e.clientY - q.y) > 12 || Date.now() - q.t > 450) return; if (e.target.closest('button,a,input,.dvseg,[data-act]')) return;
+        const fwd = e.clientX > innerWidth * 0.4; stopAudio(); S.contI = (S.contI + (fwd ? 1 : -1) + L.length) % L.length; save(); buzz(8); const fx = document.createElement('i'); fx.className = 'ctapfx ' + (fwd ? 'r' : 'l'); document.body.appendChild(fx); setTimeout(() => fx.remove(), 400); $('#rc').innerHTML = duaHtml(); bindCards($('#rc')); applyDv(); window.scrollTo(0, 0); draw(); });
+    }
+    const ra = $('#rauto'); if (ra) ra.onclick = () => {
+      if (AUTO.on && AUTO.rite) { autoStop(); AUTO.rite = false; ra.setAttribute('aria-pressed', 'false'); toast('Comptage automatique arrêté'); return; }
+      autoStart((hd, d) => {
+        if (route.name !== 'rite') { autoStop(); AUTO.rite = false; return; }
+        AUTO.prog -= d; if (AUTO.prog < 0) AUTO.prog = 0; const cur = seq[i]; if (!isC(cur)) return; const p = tawOff(cur);
+        if (p === 30 && AUTO.prog >= 270) next(true);
+        if (p === 270 && AUTO.prog >= 350) { AUTO.prog -= 360; if (AUTO.prog < 0) AUTO.prog = 0; next(true); }
+      }).then((ok) => { if (ok) { AUTO.rite = true; AUTO.prog = tawOff(seq[i]) === 270 ? 270 : 30; ra.setAttribute('aria-pressed', 'true'); toastSpeak('Comptage automatique. Garde le téléphone à plat devant toi.'); } });
+    };
+  };
+  const next = (auto) => {
+    const st = seq[i]; stopAudio(); const kind = st.dots[0]; const n = st.dots[1];
+    if (kind === 't') {
+      const p = tawOff(st);
+      if (p === 0) { set(i + 1); buzz(30); draw(); return; }
+      if (p === 30) { set(i + 1); buzz([60, 40, 60]); draw(); window.scrollTo(0, 0); return; }
+      // Pierre noire
+      if (n >= 7) { const j = seq.findIndex((x, k) => k > i && x.dots && x.dots[2] === 'd'); buzz([80, 60, 80, 60, 200]); toast('7 tours : tawaf terminé'); leave(j); return; }
+      const lv = seq.findIndex((x) => isC(x) && x.dots[0] === 't' && x.dots[1] === n + 1 && tawOff(x) === 0);
+      const fm = seq[lv].fm; buzz([80, 60, 80]);
+      flash = `<div class="rflash"><span class="kicker">Pierre noire · tour ${n + 1}</span>${fmCard(fm, true)}</div>`;
+      set(seq.findIndex((x) => isC(x) && x.dots[0] === 't' && x.dots[1] === n + 1 && tawOff(x) === 30)); draw();
+      clearTimeout(viewRite.t); viewRite.t = setTimeout(() => { flash = null; if (route.name === 'rite') draw(); }, 3500);
+      return;
+    }
+    // sa'i
+    if (!st.lib && reps < 3) { reps++; buzz(reps >= 3 ? [80, 60, 160] : 30); draw(); return; }
+    const nx = seq[i + 1]; reps = 0; buzz(st.lib ? [60, 40, 60] : 20);
+    if (!isC(nx)) { toast('Sa’i terminé, qu’Allah l’accepte'); leave(i + 1); return; }
+    set(i + 1); draw(); window.scrollTo(0, 0);
+  };
+  draw();
 }
 
 /* ---------- douas en continu (tawaf, sa'i, nuit) ---------- */
