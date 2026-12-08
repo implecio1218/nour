@@ -2103,3 +2103,4 @@ body.iparrow::after{content:"↑";position:fixed;top:6px;right:14px;z-index:99;f
   .wgob{padding:14px!important;font-size:17px!important}.wnav2{padding-top:8px}
 }
 @media (max-height:600px){.wscene{height:26vh}.k3s{transform:rotateX(-16deg) scale(.66);margin-top:0}.wsc h1{font-size:27px}.wchips{display:none}.w1 .kicker{display:none}}
+.ipop{cursor:pointer}
