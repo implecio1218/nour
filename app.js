@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '107';
+const APP_V = '108';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -4328,11 +4328,12 @@ async function viewOmraRun(m) {
       <div class="ohead ${map ? 'otaw' : ''}">${map ? `<div class="omap">${map}</div>` : ''}${st.dots && st.dots[2] === 'c' ? `<div class="obtns">${st.dots[0] === 't' ? `<a class="kbbtn" href="#/kaaba">${IC.compass}<span>Me situer</span></a>` : ''}<button class="kbbtn autob ${AUTO.on ? 'on' : ''}" id="oauto">${AUTO.on ? '<i class="adot"></i><span id="oautol">Compte auto…</span>' : `${IC.compass}<span>Compter tout seul</span>`}</button></div>` : st.st === 'Tawaf' ? `<a class="kbbtn" href="#/kaaba">${IC.compass}<span>Me situer autour de la Kaaba</span></a>` : ''}<div style="flex:1;min-width:0"><span class="kicker" style="color:${col}">${esc(st.st)} · ${esc(st.k)}</span>${dots}</div></div>
       <div class="obody${st.lib ? ' haslibf' : ''}">
         <h1 class="otitle">${esc(st.t)}</h1>
-        ${st.l && st.l.length ? `<ul class="olines">${st.l.filter((x) => !x.startsWith('♿') || S.acc).map((x) => `<li>${esc(x.replace(/^♿\s*/, ''))}</li>`).join('')}</ul>` : ''}
-        ${fm ? `<div class="ofm" style="--c:${col}"><div class="ofm-top"><span class="kicker">Dis</span>${fm.ar ? dvSeg() : ''}${fm.au || fm.aup ? `<button class="oplay" id="oplay" aria-label="Écouter">${I.play}</button>` : ''}</div>
+        ${st.l && st.l.length && !st.dots ? `<ul class="olines">${st.l.filter((x) => !x.startsWith('♿') || S.acc).map((x) => `<li>${esc(x.replace(/^♿\s*/, ''))}</li>`).join('')}</ul>` : ''}
+        ${fm ? `<div class="ofm" style="--c:${col}"><div class="ofm-top"><span class="kicker">${st.l && /^Aucune formule/.test(st.l[0]) ? 'Si tu veux' : 'Dis'}</span>${fm.ar ? dvSeg() : ''}${fm.au || fm.aup ? `<button class="oplay" id="oplay" aria-label="Écouter">${I.play}</button>` : ''}</div>
           ${fm.ar ? `<div class="ar" lang="ar" style="font-size:26px">${esc(fm.ar)}</div>` : ''}
           <div class="oph">${esc(fm.ph)}</div><div class="ofr">${esc(fm.fr)}</div>
           ${fm.n ? `<p class="dnote" style="margin-top:4px">${esc(fm.n)}</p>` : ''}<span class="dref">${esc(fm.src || '')}</span></div>` : ''}
+        ${st.l && st.l.length && st.dots ? `<ul class="olines">${st.l.filter((x) => !x.startsWith('♿') || S.acc).map((x) => `<li>${esc(x.replace(/^♿\s*/, ''))}</li>`).join('')}</ul>` : ''}
         ${st.go ? `<a class="ogo" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(st.go[1])}" target="_blank" rel="noopener"><span class="olico">${plIcon('rdv', 20)}</span><span style="flex:1;min-width:0"><b>${esc(st.go[0])}</b><small>Itinéraire dans Google Maps</small></span><span class="olgo">${I.back.replace('M15 5l-7 7 7 7', 'M9 5l7 7-7 7')}</span></a>` : ''}
         ${st.sub ? `<div class="ofm sub"><span class="kicker" style="color:var(--mute)">Puis</span><div class="oph" style="font-size:19px">${esc(st.sub.ph)}</div><span class="dref">${esc(st.sub.src || '')}</span></div>` : ''}
       </div>

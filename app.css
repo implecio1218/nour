@@ -1702,3 +1702,9 @@ body.has-player #vbar{bottom:calc(104px + var(--safe-b))}
 #vbar button small{font:700 10.5px system-ui;color:var(--mute)}
 #vbar button:active{background:rgba(255,255,255,.07)}
 #vbar button[aria-pressed="true"]{color:var(--gold)}
+
+/* omra : à l'instant critique, la formule d'abord, l'illustration en plus petit */
+.ohead.otaw .omap svg{max-height:min(22vh,160px);width:auto}
+.ohead.otaw .obtns{gap:6px;margin-top:-2px}.ohead.otaw .kbbtn{padding:6px 11px;font-size:12.5px;margin:0}
+.ohead.otaw + .obody{padding-top:6px}
+.obody .ofm + .olines{opacity:.85}
