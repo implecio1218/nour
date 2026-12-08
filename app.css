@@ -2133,3 +2133,8 @@ body.iparrow::after{content:"↑";position:fixed;top:6px;right:14px;z-index:99;f
 .rqplay b{display:block;font:800 16.5px Jakarta,system-ui}.rqplay small{display:block;font-size:12.5px;opacity:.8;line-height:1.35}
 .rqpi{flex:none;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:#03211c;color:#8ff5e4}.rqpi svg{width:22px;height:22px}
 .rqplay:active{transform:translateY(2px)}
+.vlist{display:grid;gap:6px;margin:8px 0}
+.vrow{display:flex;align-items:center;gap:8px;padding:6px;border-radius:14px;background:rgba(255,255,255,.04)}.vrow.on{background:rgba(232,194,106,.14);box-shadow:inset 0 0 0 1.5px var(--gold)}
+.vplay{flex:none;width:40px;height:40px;border:0;border-radius:12px;background:rgba(255,255,255,.08);color:var(--gold);font-size:14px}
+.vpick{flex:1;min-width:0;border:0;background:none;color:var(--ink);text-align:left;padding:4px}.vpick b{display:block;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vpick small{color:var(--mute);font-size:12px}
+.vok{color:var(--gold);font-weight:900;padding:0 8px}

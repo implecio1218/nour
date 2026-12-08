@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '144';
+const APP_V = '145';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -2790,6 +2790,7 @@ async function viewReglages() {
       <div class="seg" style="grid-template-columns:repeat(3,1fr)">${WGOALS.map(([id, t]) => `<button data-sg="${id}" aria-selected="${(S.goal || 'jour') === id}">${t.replace('Je prépare ma omra', 'Je prépare').replace('Je suis en omra', 'En omra').replace('Ma pratique de chaque jour', 'Au quotidien')}</button>`).join('')}</div>
       <a class="ghost" href="#/bienvenue" style="display:block;text-align:center;margin-top:10px">Revoir la présentation</a><a class="ghost" href="#/explorer" style="display:block;text-align:center;margin-top:8px">Tout ce que fait Nour</a></section>
     <section class="rset" id="accset"><h3>♿ Accompagnement</h3><p class="muted">Si tu accompagnes une personne en fauteuil roulant, le guide de la omra, la checklist et le traducteur ajoutent les conseils pratiques (ascenseurs, couloirs, prière assise).</p><label class="trauto" style="margin-top:6px"><input type="checkbox" id="accin" ${S.acc ? 'checked' : ''}> J’accompagne une personne en fauteuil roulant</label></section>
+    <section class="rset" id="voixset"><h3>🗣️ Voix de Nour</h3><p class="muted">La voix qui lit les réponses de Nour et les textes. Elle vient de ton téléphone : touche ▶ pour écouter, puis choisis.</p><div class="vlist" id="vlist"></div><p class="muted" style="font-size:12.5px">Pour plus de choix : Paramètres Android → Accessibilité → Synthèse vocale → moteur Google, voix « réseau ».</p></section>
     ${remSection()}
     <details class="radv" ${S.radvOpen ? 'open' : ''}><summary><b>Options avancées</b><small>Voix naturelle du traducteur, assistant Nour en ligne</small></summary>
     <section class="rset" id="azset"><h3>🎙️ Voix naturelle du traducteur</h3>
@@ -2849,6 +2850,7 @@ async function viewReglages() {
   const kt = $('#ktest'); if (kt) kt.onclick = async () => { kt.disabled = true; msg('Test en cours…'); try { const r = await callClaude('Réponds par un seul mot.', 'Dis : salam', 10); msg(`Clé valide, Nour est en ligne (${r}).`, true); } catch (e) { msg(e.message, false); } kt.disabled = false; };
   const kd = $('#kdel'); if (kd) kd.onclick = () => { if (kd.dataset.ok) { delete S.key; save(); viewReglages(); toast('Clé supprimée'); } else { kd.dataset.ok = 1; kd.textContent = 'Touche encore pour confirmer'; } };
   const shn = $('#shnour'); if (shn) shn.onclick = shareNour;
+  voiceList();
   remBind();
   { const m = (t, ok) => { const e = $('#azmsg'); if (e) { e.textContent = t; e.style.color = ok ? 'var(--green)' : ok === false ? '#ff9c7a' : ''; } };
     const test = async () => { m('Essai en cours…'); try { await azSpeak('As-salâmou ‘alaykoum. Je suis la voix du traducteur.', 'fr'); m('Ça marche, qu’Allah facilite.', true); return true; } catch (e) { m(e.message, false); return false; } };
@@ -2876,6 +2878,7 @@ function rsetAccordion() {
   const view = $('#view'); const hash = location.hash;
   const st = (t, txt) => {
     if (/accueil/i.test(t)) return ({ prepa: 'Je prépare ma omra', omra: 'En omra', jour: 'Au quotidien' })[S.goal || 'jour'];
+    if (/Voix de Nour/.test(t)) { const v = trVoice('fr'); return v ? v.name.replace(/\s*\(.*\)/, '').slice(0, 40) : 'Voix du téléphone'; }
     if (/Accompagnement/.test(t)) return S.acc ? 'Activé · conseils fauteuil roulant' : 'Désactivé';
     if (/Rappels/.test(t)) return remPrefs().on ? 'Activés' : 'Désactivés';
     if (/Audio du Coran/.test(t)) { const m = /(\d[\d\s]*) ?\/ ?([\d\s]+) versets/.exec(txt); return m ? `${m[1].trim()} versets sur ${m[2].trim()} hors ligne` : 'Écouter sans réseau'; }
@@ -3971,6 +3974,16 @@ async function sayAz(text) {
   const au = new Audio(url); AZ_AUDIO = au; await au.play();
   return new Promise((res) => { au.onended = au.onerror = res; setTimeout(res, 12000); });
 }
+function voiceList() {
+  const el = $('#vlist'); if (!el) return; const vs = trVoices('fr'); const cur = trVoice('fr');
+  if (!vs.length) { el.innerHTML = '<p class="muted">Aucune voix française trouvée sur ce téléphone.</p>'; return; }
+  const nice = (v) => v.name.replace(/Microsoft |Google |Samsung /g, '').replace(/\s*-\s*French.*$/i, '').trim() || v.name;
+  el.innerHTML = vs.slice(0, 14).map((v, i) => `<div class="vrow ${cur && cur.voiceURI === v.voiceURI ? 'on' : ''}"><button class="vplay" data-vp="${i}" aria-label="Écouter">▶</button><button class="vpick" data-vk="${i}"><b>${esc(nice(v))}</b><small>${esc(v.lang)}${/network|online|natural|neural|enhanced|premium/i.test(v.name + v.voiceURI) || v.localService === false ? ' · naturelle' : ''}</small></button>${cur && cur.voiceURI === v.voiceURI ? '<span class="vok">✓</span>' : ''}</div>`).join('');
+  const test = (v) => { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance('As-salâmou ‘alaykoum. Je suis Nour, je t’accompagne pour ta omra.'); u.voice = v; u.lang = v.lang; speechSynthesis.speak(u); } catch {} };
+  el.querySelectorAll('[data-vp]').forEach((b) => (b.onclick = () => test(vs[+b.dataset.vp])));
+  el.querySelectorAll('[data-vk]').forEach((b) => (b.onclick = () => { const v = vs[+b.dataset.vk]; S.trVoice = { ...(S.trVoice || {}), fr: v.voiceURI }; save(); buzz(10); test(v); voiceList(); }));
+}
+try { speechSynthesis.addEventListener('voiceschanged', () => voiceList()); } catch {}
 function sayLocal(text) { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'fr-FR'; const vs = trVoices('fr'); const g = vs.find((v) => /google/i.test(v.name) && /fr-FR|fr_FR/i.test(v.lang)); const v = (S.trVoice || {}).fr ? trVoice('fr') : g || trVoice('fr'); if (v) u.voice = v; u.rate = 0.98; u.pitch = 1; speechSynthesis.speak(u); return new Promise((r) => { u.onend = r; u.onerror = r; setTimeout(r, 9000); }); } catch { return Promise.resolve(); } }
 function say(text) { if (S.azKey && navigator.onLine) return sayAz(text).catch(() => sayLocal(text)); return sayLocal(text); }
 function toastSpeak(t) { toast(t); return say(t); }
