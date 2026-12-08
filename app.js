@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '143';
+const APP_V = '144';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -4996,11 +4996,15 @@ async function viewRoqya(p) {
   if (p[1] === 'sihr') { const items = await Promise.all(R.sihr.items.map((x) => roqItemHtml({ ...x, showT: true }))); return page('Sihr', 'Protection et remède', `${R.sihr.srcs.map(srcBlock).join('')}<p class="dnote">Le rempart quotidien : les adhkar du matin et du soir, Al-Baqara dans la maison, et la séance de roqya. Les versets ci-dessous ne sont pas cités dans un hadith pour la roqya : ce sont des versets du Coran que des savants, dont Ibn Bâz, recommandent de réciter contre la sorcellerie. Le Coran entier est guérison (17:82).</p>${items.join('')}`); }
   if (p[1] === 'versets') { let html = `<div class="rvnote"><b>À savoir</b><p>Le Prophète ﷺ n’a pas désigné ces versets précisément pour la roqya. La grande majorité des savants permet de les réciter, car tout le Coran est guérison. La séance guidée, elle, suit la Sunna mot pour mot.</p></div>`;
     for (const [g, items] of R.versets.groups) { html += `<h3 class="rh">${esc(g)}</h3>`; for (const [t, q] of items) html += await roqItemHtml({ t, q, showT: true }); }
-    return page('Autres versets', 'Souvent récités, permis par les savants', html); }
+    html = `<button class="rqplay" id="rqall"><span class="rqpi">${I.play}</span><span style="flex:1;text-align:left"><b>Tout écouter à la suite</b><small>Les ${R.versets.groups.reduce((n, g) => n + g[1].length, 0)} passages, récités par Alafasy</small></span></button>` + html;
+    await page('Autres versets', 'Souvent récités, permis par les savants', html);
+    const ra = $('#rqall'); if (ra) ra.onclick = () => { const l = []; for (const [, items] of R.versets.groups) for (const [, q] of items) for (const [s2, a1, a2] of q) for (let a = a1; a <= a2; a++) l.push([s2, a]); P.playList(l); toast('Lecture des versets'); };
+    return; }
   if (p[1] === 'eviter') return page('À éviter', 'Ce qui contredit la roqya légiférée', `${R.eviter.map(srcBlock).join('')}<p class="dnote">Pas d'amulettes, de fils, de talismans, de formules incompréhensibles, ni de voyants ou de « guérisseurs » qui demandent ton nom ou celui de ta mère. La roqya n'est faite qu'avec le Coran, les noms d'Allah et les invocations connues.</p>`);
   view.innerHTML = `<section class="qhero2"><span class="kicker" style="color:#9fe7dc">Coran et Sunna authentique, rien d'autre</span><h1>Roqya légiférée</h1>
       <p style="margin:8px 0 0;color:#cfe9e4;font-size:14.5px">Choisis ta situation : je te guide étape par étape, avec la preuve de chaque geste.</p></section>
     <div class="list" style="margin-top:14px">
+      <button class="rqplay" id="rqplay"><span class="rqpi">${I.play}</span><span style="flex:1;text-align:left"><b>Écouter la roqya du Coran</b><small>Al-Fâtiha, Âyat al-Koursî, fin d’Al-Baqara, les 3 protectrices ×3 · récitée par Alafasy</small></span></button>
       <div class="rcfgs">${(R.configs || []).map((c, ix) => `<a class="rcfgc${ix === 0 ? ' big' : ''}" href="#/roqya/seance?c=${c.k}" style="--c:${c.col}"><span class="rcill">${RQ_ICO[c.k] || ''}</span><span class="rctx"><b>${esc(c.t)}</b><small>${esc(c.sub)}</small></span><span class="rcpill">${c.steps.length} étapes</span></a>`).join('')}</div>
       <div class="card" style="padding:14px"><span class="kicker" style="color:var(--teal)">Les conditions</span><ol class="rcond"><li>Avec les paroles d'Allah, Ses noms et attributs, ou des invocations connues.</li><li>Dans une langue compréhensible, sans rien d'obscur.</li><li>Le cœur sait que seul Allah guérit : la roqya n'est qu'une cause.</li></ol><details class="rsrc"><summary>La preuve</summary>${R.cond.map(srcBlock).join('')}</details></div>
       <div class="secgrid" style="padding:0">
@@ -5012,6 +5016,7 @@ async function viewRoqya(p) {
       <a class="persocard" href="#/roqya/versets"><span class="sico" style="--c:var(--teal)">${SEC_ICON.coran}</span><span style="flex:1"><b>Autres versets souvent récités</b><small>Al-Baqara, Al-Hachr, Al-Jinn… permis par les savants</small></span><span class="chev">›</span></a>
       <p class="dnote" style="margin-top:4px">La roqya ne remplace pas le médecin : se soigner fait aussi partie de la Sunna. « Il n'y a pas de maladie qu'Allah ait créée sans qu'Il ait aussi créé son remède » (Al-Bukhârî n° 5678).</p>
     </div>`;
+  { const rp = $('#rqplay'); if (rp) rp.onclick = () => { const l = []; const add = (s2, a1, a2) => { for (let a = a1; a <= a2; a++) l.push([s2, a]); }; add(1, 1, 7); add(2, 255, 255); add(2, 285, 286); for (let k = 0; k < 3; k++) { add(112, 1, 4); add(113, 1, 5); add(114, 1, 6); } P.playList(l); toast('Lecture de la roqya'); }; }
 }
 
 /* ---------- tasbih ---------- */
