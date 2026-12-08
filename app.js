@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '89';
+const APP_V = '90';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -663,12 +663,10 @@ ${!inKSA() && (S.goal === 'prepa' || S.goal === 'omra') ? `<a class="gomra" href
 ${inKSA() ? `<div class="trip"><span class="kicker" style="color:#7ff0dd">En voyage</span><div class="tripr"><a href="#/traduire"><span class="trhg"><b>ع</b></span><b>Traduire</b></a><a href="#/reperes"><span class="trpi">${plIcon('rdv', 20)}</span><b>Me repérer</b></a><a href="#/omra"><span class="trpi">${TABS[2][2].replace(/width="25" height="25"/, 'width="20" height="20"')}</span><b>Ma omra</b></a></div></div>` : ''}
     <div id="hgrp"></div>
     <div id="hfajr"></div>
-    <div id="hqa"></div>
     <div id="hday" class="hday"><div class="dayc skel"></div></div>
     <div id="hprayer" style="padding:14px 16px 0"></div>
     <div id="hinstall"></div>
-    ${last ? `<a class="cta" href="#/coran/${S.last.s}?a=${S.last.a}"><span class="play">${I.play.replace('currentColor', '#e8c26a')}</span><span style="flex:1"><b style="display:block;font-size:17px;font-weight:800">Reprendre ma lecture</b><span style="font-size:13px;font-weight:600">${esc(last.tr)} · verset ${S.last.a}</span></span></a>`
-: ''}
+    <div id="hqa" class="hcq"></div>
     <div class="tiles3">
       <a class="t3" href="#/adhkar" style="--c:#f2d68c"><span class="t3i">${adWin(new Date()).m === 'matin' ? IC.sun : IC.moon}</span><b>Adhkar</b><small>${adWin(new Date()).m === 'matin' ? 'du matin' : 'du soir'}</small></a>
       <a class="t3" href="#/tasbih" style="--c:#2bb673"><span class="t3i">${IC.beads}</span><b>Tasbih</b><small>Compteurs</small></a>
@@ -3179,8 +3177,10 @@ async function homeEcoute() {
   const el = $('#hqa'); if (!el) return;
   const SS = await surahs(); const p = store.get('qa.pos', null);
   const rec = QA.rec || (p && p.rec); const s = QA.rec ? QA.queue[QA.qi] : p && p.queue[p.qi]; const S1 = s ? SS[s - 1] : null;
+  const L = S.last && SS[S.last.s - 1];
   const playing = !!(QA.el && !QA.el.paused);
-  el.innerHTML = `<div class="hqa${playing ? ' on' : ''}"><a href="#/ecoute" class="hqam"><span class="hqcov"><span lang="ar">${S1 ? S1.ar : 'القرآن'}</span><i class="qeq"><b></b><b></b><b></b><b></b></i></span><span class="hqt"><span class="kicker">${playing ? 'En écoute' : S1 ? 'Reprendre l’écoute' : 'Écouter le Coran'}</span><b>${S1 ? esc(S1.tr) : 'Plus de 200 récitateurs'}</b><small>${S1 && rec ? esc(rec.name) : 'En voiture, hors ligne, à la voix'}</small></span></a><button class="hqb" id="hqb" aria-label="${playing ? 'Pause' : 'Lecture'}">${playing ? '❚❚' : '▶'}</button></div>`;
+  el.innerHTML = `<a class="hcl" href="${L ? `#/coran/${S.last.s}?a=${S.last.a}` : '#/coran'}"><span class="hci">${I.book}</span><span class="hct"><small>${L ? `Lecture · v. ${S.last.a}` : 'Lecture'}</small><b>${L ? esc(L.tr) : 'Le Coran'}</b></span></a>`
+    + `<div class="hce${playing ? ' on' : ''}"><a href="#/ecoute" class="hct"><small>${playing ? 'En écoute' : 'Écoute'}</small><b>${S1 ? esc(S1.tr) : 'Récitateurs'}</b></a><button class="hqb" id="hqb" aria-label="${playing ? 'Pause' : S1 ? 'Reprendre l’écoute' : 'Écouter le Coran'}">${playing ? '❚❚' : '▶'}</button></div>`;
   $('#hqb').onclick = async () => {
     if (QA.el && QA.el.src && QA.rec) { QA.el.paused ? QA.el.play() : QA.el.pause(); }
     else if (p) { await qaResume(); }
