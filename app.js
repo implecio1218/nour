@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '129';
+const APP_V = '130';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -236,11 +236,7 @@ async function ckLive() {
   const R = remPrefs(); const bak = store.get('bakT', 0); const hotel = (S.places || []).some((p) => p.ic === 'hotel');
   return [
     ['n_perso', 'Mes douas personnelles écrites', (S.perso || []).length ? `${S.perso.length} douas prêtes pour le tawaf et le sa’i` : 'Tes demandes à toi, à relire pendant les rites', !!(S.perso || []).length, '#/douas/perso'],
-    ['n_key', 'Clé Claude ajoutée', S.key ? 'Nour en ligne et traducteur prêts' : 'Pour Nour en ligne, le traducteur et « Je suis perdu »', !!S.key, '#/reglages'],
-    ['n_aud', 'Coran audio téléchargé', aud ? `${aud} sourates disponibles hors ligne` : 'Pour écouter sans réseau', aud >= 30, '#/reglages'],
-    ['n_taf', 'Tafsir téléchargé', taf ? `${taf} sourates` : 'L’explication du Coran hors ligne', taf >= 30, '#/reglages'],
-    ['n_had', 'Recueils de hadiths', had.size ? `${had.size} sur 6 recueils` : 'Pour que Nour cherche dans les hadiths sans réseau', had.size >= 6, '#/hadiths'],
-    ['n_he', 'Explications des hadiths', he > 50 ? `${he} explications hors ligne` : 'Les explications des savants (HadeethEnc)', he > 50, '#/hadiths'],
+    ['n_aud', 'Coran à écouter sans internet', aud ? `${aud} sourates téléchargées` : 'Dans Réglages, un toucher pour télécharger', aud >= 30, '#/reglages'],
     ['n_rem', 'Rappels activés', R.on ? (R.pr ? `Avant chaque prière : ${R.pr} min` : 'Active aussi « Avant chaque prière »') : 'Adhkar et prières, à l’heure de La Mecque', !!(R.on && R.pr), '#/reglages?r=1'],
     ['n_bak', 'Sauvegarde complète faite', bak ? `Le ${new Date(bak).toLocaleDateString('fr-FR')}` : 'Tes douas et réglages, si le téléphone casse', !!bak && Date.now() - bak < 30 * 864e5, '#/reglages'],
     ['n_hot', 'Hôtel enregistré dans « Me repérer »', hotel ? 'Fait' : 'À faire en arrivant, devant l’hôtel', hotel, '#/reperes'],
@@ -522,34 +518,40 @@ window.addEventListener('hashchange', go);
 
 /* ---------- Prise en main : bienvenue, index de tout ce que fait Nour, astuces au premier passage ---------- */
 const WGOALS = [
-  ['prepa', 'Je prépare ma omra', 'Checklist, guide à réviser, douas à préparer'],
-  ['omra', 'Je suis en omra', 'Le pas-à-pas, les repères, le traducteur'],
-  ['jour', 'Ma pratique de chaque jour', 'Coran, adhkar, prières, routine'],
+  ['prepa', 'Je prépare ma omra', 'Checklist, guide à réviser, douas à écrire', 'kaaba'],
+  ['omra', 'Je suis en omra', 'Le pas-à-pas, le tawaf, le sa’i, le groupe', 'tawaf'],
+  ['jour', 'Ma pratique de chaque jour', 'Coran, adhkar, prières', 'book'],
 ];
+const W_ART = {
+  kaaba: '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M14 22l18-6 18 6v28l-18 6-18-6z" fill="#1a1f2e"/><path d="M14 28l18-6 18 6" fill="none" stroke="#e8c26a" stroke-width="3"/><rect x="35" y="36" width="5" height="10" rx="1" fill="#e8c26a"/></svg>',
+  tawaf: '<svg viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="32" cy="44" rx="26" ry="9" fill="none" stroke="#7ff0dd" stroke-width="2.5" stroke-dasharray="3 5"/><path d="M22 24l10-4 10 4v20l-10 4-10-4z" fill="#1a1f2e"/><path d="M22 28l10-4 10 4" fill="none" stroke="#e8c26a" stroke-width="2.5"/><path d="M52 40l4 3-5 1" fill="none" stroke="#7ff0dd" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  book: '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 20c-6-4-13-5-20-4v30c7-1 14 0 20 4 6-4 13-5 20-4V16c-7-1-14 0-20 4z" fill="#1a1f2e" stroke="#c98cff" stroke-width="2.5" stroke-linejoin="round"/><path d="M32 20v30" stroke="#c98cff" stroke-width="2.5"/><circle cx="48" cy="14" r="5" fill="#e8c26a"/></svg>',
+};
 async function viewBienvenue() {
   let k = 0;
+  const kaaba = `<svg class="wkaaba" viewBox="0 0 200 120" aria-hidden="true"><defs><linearGradient id="wkg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2f3f"/><stop offset="1" stop-color="#0d1018"/></linearGradient><radialGradient id="wkl" cx="50%" cy="70%" r="60%"><stop offset="0" stop-color="#e8c26a" stop-opacity=".35"/><stop offset="1" stop-color="#e8c26a" stop-opacity="0"/></radialGradient></defs><ellipse cx="100" cy="98" rx="96" ry="22" fill="url(#wkl)"/><ellipse cx="100" cy="100" rx="78" ry="14" fill="none" stroke="#e8c26a" stroke-opacity=".3" stroke-dasharray="2 5"/><ellipse cx="100" cy="100" rx="58" ry="10" fill="none" stroke="#7ff0dd" stroke-opacity=".45" stroke-dasharray="2 4"/><path d="M70 42l30-8 30 8v52l-30 8-30-8z" fill="url(#wkg)"/><path d="M70 52l30-8 30 8" fill="none" stroke="#e8c26a" stroke-width="3"/><path d="M70 42l30-8 30 8" fill="none" stroke="#e8c26a" stroke-opacity=".5"/><rect x="104" y="66" width="8" height="18" rx="1" fill="#e8c26a" opacity=".85"/></svg>`;
+  const done = () => { S.welcomed = true; if (!S.goal) S.goal = 'jour'; save(); location.replace('#/'); };
   const draw = () => {
-    const S1 = [
-      `<div class="wbig">${NOUR_ICON(84)}</div><h1>As-salâmou ‘alaykoum</h1><p>Nour t’accompagne pour ta omra et ta pratique de chaque jour.</p>
-       <ul class="wlist"><li><b>Coran et Sunna authentique</b>, chaque texte cite sa source</li><li><b>Sans internet</b> : tout reste sur ton téléphone</li><li><b>Gratuit</b>, sans compte, sans publicité</li></ul>`,
-      `<h1>Qu’est-ce qui t’amène&nbsp;?</h1><p>L’accueil s’adapte. Tu gardes accès à tout, et tu peux changer dans les réglages.</p>
-       <div class="wgoals">${WGOALS.map(([id, t, s]) => `<button data-g="${id}" aria-pressed="${S.goal === id}"><b>${t}</b><small>${s}</small></button>`).join('')}</div>`,
-      `<h1>Trois gestes suffisent</h1>
-       <div class="wsteps"><div><span class="wn">1</span><span><b>Le gros bouton en bas</b><small>Dans les guides pas à pas, il te fait avancer. Tu n’as rien d’autre à chercher.</small></span></div>
-       <div><span class="wn wnour">${NOUR_ICON(24)}</span><span><b>Demande à Nour</b><small>Une doua, un acte, une situation : écris comme tu parles, Nour t’ouvre le bon écran.</small></span></div>
-       <div><span class="wn wtr" lang="ar">ع</span><span><b>Traduire</b><small>En haut de l’accueil : parler avec un chauffeur, le personnel, un pèlerin.</small></span></div></div>`,
-      `<div class="wbig">${IC.compass.replace(/width="24" height="24"/, 'width="74" height="74"')}</div><h1>Horaires de prière et qibla</h1><p>Calculés sur ton téléphone, selon le lieu où tu es. Ta position ne quitte jamais l’appareil.</p>
-       <button class="act primary wpos" id="wpos">${IC.compass}<span style="flex:1">Activer ma position</span></button>`,
+    const scr = [
+      `<div class="wsc w0"><div class="wscene"><span class="wmoon">${NOUR_ICON(46)}</span><div class="k3s"><div class="k3ring"><b></b><b></b><b></b><b></b><b></b><b></b></div><div class="k3ring k3r2"><b></b><b></b><b></b><b></b></div><div class="k3"><i class="kf"></i><i class="kb"></i><i class="kl"></i><i class="kr"></i><i class="kt"></i></div></div><i class="k3glow"></i></div>
+        <h1>As-salâmou ‘alaykoum</h1><p>Ton compagnon pour la omra et pour chaque jour.</p>
+        <div class="wchips"><span>📖 Sourcé</span><span>📴 Sans internet</span><span>🤍 Sans pub</span></div></div>`,
+      `<div class="wsc w1"><span class="kicker">Une seule question</span><h1>Qu’est-ce qui t’amène&nbsp;?</h1>
+        <div class="wgo">${WGOALS.map(([id, t, s, a]) => `<button data-g="${id}" aria-pressed="${S.goal === id}"><span class="wga">${W_ART[a]}</span><span class="wgt"><b>${t}</b><small>${s}</small></span><span class="wgc">›</span></button>`).join('')}</div>
+        <label class="wacc"><input type="checkbox" id="wacc" ${S.acc ? 'checked' : ''}><i></i><span>J’accompagne une personne en fauteuil roulant</span></label></div>`,
+      `<div class="wsc w2"><div class="wcomp"><i class="wring"></i><i class="wring r2"></i>${IC.compass.replace(/width="24" height="24"/, 'width="78" height="78"')}</div><h1>Les heures de prière, là où tu es</h1><p>Et la direction de la qibla. Ta position reste sur ton téléphone.</p></div>`,
     ][k];
-    $('#view').innerHTML = `<div class="welc"><div class="wdots">${[0, 1, 2, 3].map((n) => `<i class="${n === k ? 'on' : n < k ? 'ok' : ''}"></i>`).join('')}</div>
-      <div class="wcard" key="${k}">${S1}</div>
-      <div class="wnav">${k ? '<button class="ghost" id="wprev">Retour</button>' : '<button class="ghost" id="wskip">Passer</button>'}<button class="bigbtn" id="wnext">${k === 3 ? 'C’est parti' : 'Suivant'}</button></div></div>`;
-    document.querySelectorAll('[data-g]').forEach((b) => (b.onclick = () => { S.goal = b.dataset.g; save(); document.querySelectorAll('[data-g]').forEach((x) => x.setAttribute('aria-pressed', x === b)); buzz(10); }));
-    const done = () => { S.welcomed = true; if (!S.goal) S.goal = 'jour'; save(); location.replace(S.goal === 'prepa' ? '#/depart' : '#/'); };
-    $('#wnext').onclick = () => { if (k === 1 && !S.goal) { toast('Choisis une option, tu pourras changer plus tard'); return; } if (k < 3) { k++; draw(); } else done(); };
+    window.scrollTo(0, 0); $('#view').innerHTML = `<div class="welc2 s${k}"><div class="hstars" aria-hidden="true"></div>
+      <div class="wtop">${k ? '<button class="wback" id="wprev" aria-label="Retour">‹</button>' : '<span></span>'}<div class="wdots">${[0, 1, 2].map((n) => `<i class="${n === k ? 'on' : n < k ? 'ok' : ''}"></i>`).join('')}</div><button class="wskip" id="wskip">Passer</button></div>
+      ${scr}
+      <div class="wnav2">${k === 0 ? '<button class="bigbtn wgob" id="wnext">Commencer</button>' : k === 2 ? '<button class="bigbtn wgob" id="wpos">Activer ma position</button><button class="ghost" id="wlater">Plus tard</button>' : ''}</div></div>`;
+    document.querySelectorAll('[data-g]').forEach((b) => (b.onclick = () => { S.goal = b.dataset.g; save(); document.querySelectorAll('[data-g]').forEach((x) => x.setAttribute('aria-pressed', x === b)); buzz(12); setTimeout(() => { k = 2; draw(); }, 260); }));
+    const ac = $('#wacc'); if (ac) ac.onchange = () => { S.acc = ac.checked; save(); buzz(8); };
+    const n = $('#wnext'); if (n) n.onclick = () => { k = 1; draw(); };
     const p = $('#wprev'); if (p) p.onclick = () => { k--; draw(); };
-    const s = $('#wskip'); if (s) s.onclick = done;
-    const w = $('#wpos'); if (w) w.onclick = async () => { w.querySelector('span').textContent = 'Recherche…'; const pos = await getPos(); w.querySelector('span').textContent = pos ? 'Position activée ✓' : 'Pas maintenant, plus tard dans Prières'; };
+    $('#wskip').onclick = done;
+    const l = $('#wlater'); if (l) l.onclick = done;
+    const w = $('#wpos'); if (w) w.onclick = async () => { w.disabled = true; w.textContent = 'Un instant…'; const pos = await getPos().catch(() => null); if (pos) { w.textContent = 'C’est prêt ✓'; buzz([20, 40, 20]); setTimeout(done, 600); } else { w.disabled = false; w.textContent = 'Réessayer'; toast('Position refusée : tu pourras l’activer plus tard dans Prières'); } };
   };
   draw();
 }
