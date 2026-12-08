@@ -1982,3 +1982,9 @@ body[data-r="ecoute"] #nourfab,body[data-r="voiture"] #nourfab,body[data-r="rout
 .gxset .gxlt small{color:var(--mute);white-space:normal}
 .gxsb{flex:none;border:0;border-radius:11px;padding:9px 13px;background:#7ff0dd;color:#03211c;font:800 13px system-ui;box-shadow:0 3px 0 #2a9c8a}.gxsb:active{translate:0 2px;box-shadow:0 1px 0 #2a9c8a}
 .gxsx{flex:none;width:30px;height:30px;border:0;border-radius:9px;background:none;color:var(--mute);font-size:14px}
+.hgear.hgr{right:114px;color:#ffd0df;background:linear-gradient(150deg,rgba(255,143,177,.3),rgba(255,143,177,.08));box-shadow:inset 0 0 0 1px rgba(255,143,177,.35);overflow:visible}
+.hgrb{position:absolute;top:-5px;right:-5px;min-width:19px;height:19px;padding:0 5px;border-radius:99px;background:var(--gold);color:#14120c;font:900 11px/19px system-ui;font-style:normal;text-align:center;box-shadow:0 0 0 2px #1a1530}
+.hgrb.red{background:#ff7a5a;color:#2a0d00;animation:glow 1.2s infinite}
+.hgrp.calm{background:var(--card)}
+.gxai{display:flex;align-items:center;gap:10px;margin-top:14px;padding:12px;border-radius:16px;background:linear-gradient(135deg,rgba(232,194,106,.14),rgba(232,194,106,.03));border:1px solid rgba(232,194,106,.3)}
+.gxai .gxsi{background:rgba(232,194,106,.16);color:var(--gold)}.gxai .gxlt small{color:var(--mute);white-space:normal;display:block;font-size:12px;line-height:1.35}.gxai .gxlt b{font-size:14px}

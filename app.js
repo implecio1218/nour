@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '118';
+const APP_V = '119';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -394,12 +394,12 @@ function trPhrases() {
   });
 }
 async function viewTraduire() {
-  const L = trLang(); const can = S.key && navigator.onLine;
+  const L = trLang(); const can = aiOK() && navigator.onLine;
   $('#view').innerHTML = `<div class="trwrap">
     <div class="trtop"><a class="icon-btn" href="#/" id="trback" aria-label="Retour">${I.back}</a>
       <button class="trpair" id="trpair"><span class="trme">Français</span><span class="trsw">⇄</span><span class="trother"><b>${esc(L.n)}</b><small dir="auto">${esc(L.own)}</small></span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></button>
       <button class="icon-btn" id="trclear" aria-label="Effacer" ${TR_LOG.length ? '' : 'hidden'}><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></button></div>
-    ${can ? '' : `<div class="trwarn">${!S.key ? 'La traduction utilise ta clé Claude : ajoute-la dans Réglages. En attendant, les phrases utiles marchent sans clé.' : 'Pas de réseau : la traduction libre reviendra avec la connexion. Les phrases utiles marchent hors ligne.'}</div>`}
+    ${can ? '' : `<div class="trwarn">${!aiOK() ? 'La traduction utilise ta clé Claude : ajoute-la dans Réglages. En attendant, les phrases utiles marchent sans clé.' : 'Pas de réseau : la traduction libre reviendra avec la connexion. Les phrases utiles marchent hors ligne.'}</div>`}
     <div class="trlog" id="trlog"></div>
     <div class="trlive" id="trlive" hidden></div>
     <div class="trdock">
@@ -410,7 +410,7 @@ async function viewTraduire() {
         <button class="trmic you" id="trmic-you"><span class="trring"></span><svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><b dir="auto">${esc(L.talk)}</b><small>${esc(L.n)}</small></button>
       </div></div></div>`;
   trDraw(); try { speechSynthesis.getVoices(); } catch {}
-  const need = () => { if (!S.key) { toast('Ajoute ta clé Claude dans Réglages pour traduire'); return false; } if (!navigator.onLine) { toast('Pas de réseau : utilise les phrases utiles'); return false; } return true; };
+  const need = () => { if (!aiOK()) { toast('Ajoute ta clé Claude dans Réglages pour traduire'); return false; } if (!navigator.onLine) { toast('Pas de réseau : utilise les phrases utiles'); return false; } return true; };
   $('#trmic-me').onclick = () => need() && trListen('me');
   $('#trmic-you').onclick = () => need() && trListen('you');
   $('#trph').onclick = trPhrases;
@@ -656,7 +656,7 @@ async function viewHome() {
   $('#view').innerHTML = `
     <section class="hero sky-${SKY}"><div class="pat"></div>${SKY === 'day' ? '' : '<div class="hstars" aria-hidden="true"></div>'}${SKY === 'day' ? '<div class="hcloud" aria-hidden="true"></div>' : ''}${skyArt(SKY, `<svg class="hmoon" viewBox="0 0 160 160" aria-hidden="true"><defs><radialGradient id="hmg" cx="40%" cy="40%" r="70%"><stop offset="0" stop-color="#fff4cf"/><stop offset="1" stop-color="#e8c26a"/></radialGradient></defs><circle cx="80" cy="80" r="74" fill="#f6dc95" opacity=".06"/><path d="M98 28a56 56 0 1 0 34 92A48 48 0 1 1 98 28z" fill="url(#hmg)" opacity=".9"/><g fill="#fff4cf"><circle cx="34" cy="38" r="1.6"/><circle cx="142" cy="30" r="1.2"/><circle cx="24" cy="112" r="1.1"/><circle cx="128" cy="140" r="1.4"/></g></svg>`)}
       <span class="hdate" style="font-size:13px;font-weight:600;color:#d9cfe6">${esc(greg())}${hijri() ? ' · ' + esc(hijri()) : ''}</span>
-      <a class="hgear" href="#/reglages" aria-label="Réglages">${I.gear}</a><a class="hgear htr" href="#/traduire" aria-label="Traduire"><i class="htring"></i><span lang="ar">ع</span><b class="htb">⇄</b></a><h1>As-salâmou ‘alaykoum</h1>
+      <a class="hgear" href="#/reglages" aria-label="Réglages">${I.gear}</a><a class="hgear hgr" href="#/groupe" aria-label="Mon groupe"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.4"/><path d="M2.8 19.5c.6-3.4 3.2-5.3 6.2-5.3s5.6 1.9 6.2 5.3"/><circle cx="17" cy="9" r="2.6"/><path d="M16.2 14.4c2.6.1 4.5 1.8 5 4.6"/></svg><i class="hgrb" id="hgrb" hidden></i></a><a class="hgear htr" href="#/traduire" aria-label="Traduire"><i class="htring"></i><span lang="ar">ع</span><b class="htb">⇄</b></a><h1>As-salâmou ‘alaykoum</h1>
       <a id="hprayer" class="hpl" href="#/prieres"><span class="hplt">Que ta journée soit bénie.</span></a>
     </section>
 ${!inKSA() && (S.goal === 'prepa' || S.goal === 'omra') ? `<a class="gomra" href="${S.goal === 'prepa' ? '#/depart' : '#/omra/run?m=o'}"><span class="gok">${S.goal === 'prepa' ? 'Je prépare ma omra' : 'Ma omra'}</span><b>${S.goal === 'prepa' ? 'Avant le départ : la checklist' : store.get('omra.pos.o', 0) ? 'Reprendre ma omra' : 'Commencer ma omra'}</b><small>${S.goal === 'prepa' ? 'Papiers, ihram, téléphone, douas à préparer' : 'Une étape par écran, jusqu’à la fin'}</small><span class="chev">›</span></a>` : ''}
@@ -2042,7 +2042,7 @@ function closeNour() { document.getElementById('nour').hidden = true; document.b
 function drawNour() {
   const panel = document.getElementById('nour');
   panel.innerHTML = `<div class="nhead">
-      <span class="nlogo">${NOUR_ICON(26)}</span><div style="flex:1"><b>Nour</b><small class="${S.key && navigator.onLine ? 'on' : ''}">${S.key && navigator.onLine ? 'En ligne' : 'Hors ligne'} · textes sourcés</small></div>
+      <span class="nlogo">${NOUR_ICON(26)}</span><div style="flex:1"><b>Nour</b><small class="${aiOK() && navigator.onLine ? 'on' : ''}">${aiOK() && navigator.onLine ? 'En ligne' : 'Hors ligne'} · textes sourcés</small></div>
       ${NOUR_LOG.length ? `<button class="nclear" id="nclear" aria-label="Effacer la conversation"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg><span>Effacer</span></button>` : ''}
       <button class="icon-btn" id="nclose" aria-label="Fermer l'assistant">${I.close}</button></div>
     <div class="nbody showall" id="nbody">${NOUR_LOG.length ? NOUR_LOG.join('') : `<div class="nwelcome"><div class="norb">${NOUR_ICON(46)}</div><span class="nhi">As-salâmou ‘alaykoum</span><h2>Que cherches-tu ?</h2><p>Une situation, une doua, un acte de Sunna : je te réponds avec les textes et leurs sources.</p>
@@ -2420,7 +2420,7 @@ async function askNour() {
   let out; try { out = await nourHandle(q, it); } catch (e) { out = { warn: 'Petite erreur de mon côté, réessaie autrement.' }; console.error(e); }
   NOUR_LOG.pop();
   if (!['greet', 'fatwa', 'now', 'arabic'].includes(it.type)) NOUR_CTX = { q, it, page: it.page || 0 };
-  const online = S.key && navigator.onLine;
+  const online = aiOK() && navigator.onLine;
   if (out.warn) NOUR_LOG.push(`<div class="nwarn">${esc(out.warn)}</div>`);
   if (out.html) NOUR_LOG.push(`<div class="nans" data-it="${it.type}">${cx && cx.more ? '<p class="nlead" style="opacity:.75">Encore :</p>' : ''}${out.html}${['greet'].includes(it.type) ? '' : '<button class="nsay" aria-label="Écouter la réponse">🔊 Écouter</button>'}</div>`);
   if (!out.html && !out.warn) NOUR_LOG.push(`<div class="nwarn">Je ne trouve pas de texte sourcé sur ce sujet dans l’appli.${online ? ' Je cherche par le sens…' : ' Essaie avec d’autres mots, ou pose la question à un savant de confiance.'}</div>`);
@@ -2529,6 +2529,8 @@ async function heDownloadAll(btn) {
 
 /* ---------- assistant Nour en ligne (Claude, clé API stockée sur le téléphone) ---------- */
 const AI_MODELS = ['claude-sonnet-5-5', 'claude-sonnet-4-5'];
+const gAi = () => { const c = store.get('grp.cache', null); return !!(store.get('grp', null) && c && c.group && c.group.ai); };
+const aiOK = () => !!(S.key || gAi());
 const AI_SYS = `Tu es Nour, l'assistant d'une application musulmane sunnite francophone. Tu réponds à un pèlerin pendant sa omra.
 Règles absolues :
 1. Tu réponds UNIQUEMENT à partir des EXTRAITS fournis (textes de l'application : Coran, hadiths avec leurs références et leur degré d'authenticité, étapes de la omra, roqya légiférée). Un hadith jugé faible ne sert jamais de preuve. Tu n'ajoutes aucune information extérieure.
@@ -2565,16 +2567,18 @@ async function retrieve(q, raw = false) {
   return out;
 }
 async function callClaude(system, user, maxTokens = 700) {
-  let last = '';
+  let last = ''; const viaG = !S.key && gAi();
   for (const model of AI_MODELS) {
     let res;
     try {
-      res = await fetch('https://api.anthropic.com/v1/messages', {
+      res = viaG ? await fetch(PUSH_URL + '/g/ai', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...gAuthB(), model, max_tokens: maxTokens, system, messages: [{ role: 'user', content: user }] }) })
+      : await fetch('https://api.anthropic.com/v1/messages', {
         method: 'POST',
         headers: { 'content-type': 'application/json', 'x-api-key': S.key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
         body: JSON.stringify({ model, max_tokens: maxTokens, system, messages: [{ role: 'user', content: user }] }),
       });
     } catch { throw new Error('Pas de connexion internet'); }
+    if (viaG && !res.ok) { const j = await res.clone().json().catch(() => ({})); if (j.err === 'quota') throw new Error('Tu as posé tes 20 questions du jour. Nour hors ligne reste disponible, et ça repart demain.'); if (j.err === 'off' || j.err === 'auth') { const c = store.get('grp.cache', null); if (c) { c.group.ai = false; store.set('grp.cache', c); } throw new Error('Le groupe n’offre plus Nour en ligne'); } }
     if (res.ok) { const j = await res.json(); return (j.content || []).filter((b) => b.type === 'text').map((b) => b.text).join('\n').trim(); }
     const j = await res.json().catch(() => ({})); last = j.error?.message || `Erreur ${res.status}`;
     if (res.status === 401) throw new Error('Clé refusée : vérifie-la dans les réglages');
@@ -2729,6 +2733,7 @@ async function viewReglages() {
     <section class="rset">
       <h3>${NOUR_ICON(20)} Assistant en ligne</h3>
       <p class="muted">Avec ta clé, Nour explique en plus la réponse avec ses propres mots, en citant les textes de l'appli. Sans clé ou sans réseau, il répond hors ligne. Coût indicatif : 1 à 2 centimes par question.</p>
+      ${!S.key && gAi() ? '<div class="keyok"><span>✓ Nour en ligne offert par ton groupe · 20 questions par jour</span></div>' : ''}
       ${S.key ? `<div class="keyok"><span>✓ Clé enregistrée</span><code>${esc(masked)}</code></div>
         <div class="rrow2"><button class="act" id="ktest">Tester la clé</button><button class="act" id="kdel" style="color:#ff9c7a">Supprimer</button></div>`
       : `<label class="flabel">Ta clé API Claude<input id="kin" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sk-ant-…"></label>
@@ -3585,12 +3590,14 @@ function gPanel() {
   sheet(`<div class="gxpanh"><div class="gstackbig">${st.members.slice(0, 7).map((m) => gAv(m, 46)).join('')}${st.members.length > 7 ? `<span class="gav more">+${st.members.length - 7}</span>` : ''}</div><h2>${esc(st.group.name)}</h2><small>${st.members.length} membre${st.members.length > 1 ? 's' : ''} · privé, sur invitation</small></div>
     <button class="bigbtn" id="pinv">Inviter des proches</button>
     <div class="gmembers">${st.members.map((m) => `<div class="gmem">${gAv(m, 36)}<span><b>${esc(m.name)}${m.me ? ' (moi)' : ''}${m.mid === st.group.owner ? ' · créateur' : ''}</b><small>${G_ST[m.st] ? G_ST[m.st][1] + ' ' + G_ST[m.st][0] : ''}${m.st_at ? ' · ' + ago(m.st_at) : ''}${(m.sg || []).length ? ' · ' + esc(m.sg.join(', ')) : ''}</small></span>${m.pos && !m.me ? `<button class="gkick" data-nav="${m.mid}" aria-label="Rejoindre">${plIcon('rdv', 16)}</button>` : ''}${owner && !m.me ? `<button class="gkick" data-kick="${m.mid}" aria-label="Retirer">✕</button>` : ''}</div>`).join('')}</div>
+    ${owner ? `<div class="gxai"><span class="gxsi">${NOUR_ICON(20)}</span><span class="gxlt"><b>Nour en ligne pour le groupe</b><small>${st.group.ai ? 'Activé : chacun peut poser 20 questions par jour avec ta clé, qui reste sur le serveur.' : S.key ? 'Chacun pourra poser 20 questions par jour avec ta clé. Elle reste sur le serveur, personne ne la voit.' : 'Ajoute d’abord ta clé Claude dans les Réglages.'}</small></span>${S.key || st.group.ai ? `<label class="remsw"><input type="checkbox" id="gaisw" ${st.group.ai ? 'checked' : ''}><i></i></label>` : ''}</div>${st.group.ai ? '<p class="gfine">Conseil : fixe un plafond de dépense mensuel dans ta console Claude (Limites).</p>' : ''}` : st.group.ai ? `<div class="gxai"><span class="gxsi">${NOUR_ICON(20)}</span><span class="gxlt"><b>Nour en ligne offert par le groupe</b><small>${S.key ? 'Tu utilises ta propre clé.' : '20 questions par jour, sans clé à ajouter.'}</small></span></div>` : ''}
     <div id="gbody">${gSgHtml(st)}</div>
     <div class="gxpanf">${owner ? '<button class="ghost" id="grekey">Changer le lien d’invitation</button>' : ''}<button class="ghost" id="gleave" style="color:#ff9c7a">Quitter le groupe</button></div>`, (pn) => {
     pn.querySelector('#pinv').onclick = () => gShareInvite(st);
     pn.querySelectorAll('[data-nav]').forEach((b) => (b.onclick = () => { const m = st.members.find((x) => x.mid === b.dataset.nav); if (m && m.pos) gNav(m); }));
     pn.querySelectorAll('[data-kick]').forEach((b) => (b.onclick = async () => { const m = st.members.find((x) => x.mid === b.dataset.kick); sheet(`<h2>Retirer ${esc(m ? m.name : '')} ?</h2><p class="muted">Il ou elle ne verra plus le groupe.</p><button class="bigbtn" id="gk" style="background:#ff9c7a;color:#2a0d00">Retirer</button>`, (p2) => (p2.querySelector('#gk').onclick = async () => { await gApi('kick', { ...A, who: b.dataset.kick }).catch(() => {}); closeSheet(); gRefresh(); })); }));
     gSgBind(st, A, () => gPanel());
+    const aw = pn.querySelector('#gaisw'); if (aw) aw.onchange = async () => { aw.disabled = true; const r = await gApi('aiset', aw.checked ? { ...A, on: true, key: S.key } : { ...A, on: false }).catch(() => ({ ok: false })); if (!r.ok) { aw.checked = !aw.checked; aw.disabled = false; toast(r.err === 'cle' ? 'Ta clé est refusée : vérifie-la dans les Réglages' : 'Pas enregistré : vérifie ton réseau'); return; } st.group.ai = r.ai; store.set('grp.cache', st); toast(r.ai ? 'Nour en ligne est offert au groupe' : 'Nour en ligne n’est plus partagé'); gPanel(); };
     pn.querySelector('#gleave').onclick = () => sheet(`<h2>Quitter « ${esc(st.group.name)} » ?</h2><p class="muted">Tu pourras revenir avec un nouveau lien d’invitation.</p><button class="bigbtn" id="glv" style="background:#ff9c7a;color:#2a0d00">Quitter le groupe</button>`, (p2) => (p2.querySelector('#glv').onclick = async () => { gShareStop(); await gApi('leave', A).catch(() => {}); store.set('grp', null); store.set('grp.cache', null); closeSheet(); viewGroupe(); }));
     const rk = pn.querySelector('#grekey'); if (rk) rk.onclick = async () => { const r = await gApi('rekey', A).catch(() => ({})); if (r.ok) { st.group.key = r.key; toast('Nouveau lien créé : l’ancien ne marche plus'); gShareInvite(st); } };
   });
@@ -3660,13 +3667,15 @@ async function viewGroupe(q) {
 }
 async function homeGroupe() {
   const el = $('#hgrp'); if (!el || !gMe()) return; let st = store.get('grp.cache', null);
+  const badge = (s2) => { const b = $('#hgrb'); if (!b || !s2) return; const n = s2.events.filter((e) => e.kind === 'say' && e.mid !== s2.me && e.at > store.get('grp.seen', 0)).length; const lost = s2.events.some((e) => e.kind === 'lost' && Date.now() - e.at < 60 * 60000 && e.mid !== s2.me); b.hidden = !n && !lost; b.textContent = lost ? '!' : n > 9 ? '9+' : n; b.classList.toggle('red', lost); };
+  badge(st);
   try { const r = await gApi('state', { ...gAuthB(), push: gPushId() }); if (r.ok && r.members) { st = r; store.set('grp.cache', r); } } catch {}
-  if (!st || route.name !== 'home') return;
+  if (!st || route.name !== 'home') return; badge(st);
   const lost = st.events.find((e) => e.kind === 'lost' && Date.now() - e.at < 60 * 60000 && !st.events.some((f) => f.kind === 'found' && f.mid === e.mid && f.at > e.at) && e.mid !== st.me);
   const r = st.rdv.find((x) => x.at > Date.now() - 10 * 60000 && x.at - Date.now() < 4 * 3600e3);
   if (lost) { const m = st.members.find((x) => x.mid === lost.mid) || {}; el.innerHTML = `<a class="hgrp lost" href="#/groupe"><span class="glicon">!</span><span style="flex:1"><b>${esc(m.name || 'Un membre')} a perdu le groupe</b><small>${ago(lost.at)} · touche pour le rejoindre</small></span></a>`; }
   else if (r) { const mins = Math.round((r.at - Date.now()) / 60000); el.innerHTML = `<a class="hgrp" href="#/groupe"><span class="gstack">${st.members.slice(0, 3).map((m) => gAv(m, 30)).join('')}</span><span style="flex:1;min-width:0"><span class="kicker">${esc(st.group.name)} · rendez-vous</span><b>${esc(r.place)}</b><small>${hm(new Date(r.at))} · ${mins > 0 ? (mins >= 60 ? `dans ${Math.floor(mins / 60)} h ${String(mins % 60).padStart(2, '0')}` : `dans ${mins} min`) : 'maintenant'}</small></span><span class="chev">›</span></a>`; }
-  else { const seen = store.get('grp.seen', 0); const un = st.events.filter((e) => e.kind === 'say' && e.mid !== st.me && e.at > seen); if (un.length) { const last = un[0]; const m = st.members.find((x) => x.mid === last.mid) || {}; el.innerHTML = `<a class="hgrp" href="#/groupe"><span class="gstack">${st.members.slice(0, 3).map((mm) => gAv(mm, 30)).join('')}</span><span style="flex:1;min-width:0"><span class="kicker">${esc(st.group.name)} · ${un.length} message${un.length > 1 ? 's' : ''}</span><b>${esc(m.name || '')} : ${esc(last.text || '📍 position')}</b><small>${ago(last.at)}</small></span><span class="gunread">${un.length}</span></a>`; } else el.innerHTML = ''; }
+  else { const seen = store.get('grp.seen', 0); const un = st.events.filter((e) => e.kind === 'say' && e.mid !== st.me && e.at > seen); if (un.length) { const last = un[0]; const m = st.members.find((x) => x.mid === last.mid) || {}; el.innerHTML = `<a class="hgrp" href="#/groupe"><span class="gstack">${st.members.slice(0, 3).map((mm) => gAv(mm, 30)).join('')}</span><span style="flex:1;min-width:0"><span class="kicker">${esc(st.group.name)} · ${un.length} message${un.length > 1 ? 's' : ''}</span><b>${esc(m.name || '')} : ${esc(last.text || '📍 position')}</b><small>${ago(last.at)}</small></span><span class="gunread">${un.length}</span></a>`; } else { const lm = st.events.find((e) => e.kind === 'say'); const lw = lm && (st.members.find((x) => x.mid === lm.mid) || {}); el.innerHTML = `<a class="hgrp calm" href="#/groupe"><span class="gstack">${st.members.slice(0, 3).map((mm) => gAv(mm, 30)).join('')}</span><span style="flex:1;min-width:0"><span class="kicker">${esc(st.group.name)} · ${st.members.length} membre${st.members.length > 1 ? 's' : ''}</span><b>${lm ? esc((lm.mid === st.me ? 'Toi' : lw.name || '') + ' : ' + (lm.text || '📍 position')) : 'Écrire au groupe'}</b></span><span class="chev">›</span></a>`; } }
 }
 
 /* ---------- Écouter le Coran (voiture, écran verrouillé, voix) ---------- */
@@ -4267,7 +4276,7 @@ async function viewReperes() {
     const rc = $('#rcomp'); if (rc) rc.onclick = () => NAV.needPerm && NAV.needPerm();
     $('#lgo').onclick = () => {
       const out = $('#lres');
-      if (!S.key) { out.innerHTML = `<div class="nwarn" style="margin-top:12px">Ajoute d’abord ta clé Claude dans les Réglages : c’est elle qui permet à Nour de lire la photo.</div>`; return; }
+      if (!aiOK()) { out.innerHTML = `<div class="nwarn" style="margin-top:12px">Ajoute d’abord ta clé Claude dans les Réglages : c’est elle qui permet à Nour de lire la photo.</div>`; return; }
       if (!navigator.onLine) { out.innerHTML = `<div class="nwarn" style="margin-top:12px">Pas de connexion pour l’instant. Les flèches de « Mes lieux » marchent sans internet, et un agent de la mosquée peut t’aider.</div>`; return; }
       $('#lfile').click();
     };
