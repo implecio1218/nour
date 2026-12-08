@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '116';
+const APP_V = '117';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -2042,11 +2042,11 @@ function closeNour() { document.getElementById('nour').hidden = true; document.b
 function drawNour() {
   const panel = document.getElementById('nour');
   panel.innerHTML = `<div class="nhead">
-      <span class="nlogo">${NOUR_ICON(26)}</span><div style="flex:1"><b>Nour</b><small>${S.key ? (navigator.onLine ? '● En ligne · explique avec les textes sourcés de l\'appli' : '● Hors ligne · textes sourcés de l\'appli') : '● Hors ligne · répond avec les textes sourcés de l\'appli'}</small></div>
+      <span class="nlogo">${NOUR_ICON(26)}</span><div style="flex:1"><b>Nour</b><small class="${S.key && navigator.onLine ? 'on' : ''}">${S.key && navigator.onLine ? 'En ligne' : 'Hors ligne'} · textes sourcés</small></div>
       ${NOUR_LOG.length ? `<button class="nclear" id="nclear" aria-label="Effacer la conversation"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg><span>Effacer</span></button>` : ''}
       <button class="icon-btn" id="nclose" aria-label="Fermer l'assistant">${I.close}</button></div>
-    <div class="nbody showall" id="nbody">${NOUR_LOG.length ? NOUR_LOG.join('') : `<div class="nwelcome">${NOUR_ICON(54)}<h2>Que cherches-tu ?</h2><p>Décris ta situation, je te montre les douas et les actes de la Sunna qui s'y rapportent, avec leurs sources.</p>
-      <div class="nsug">${['J’ai peur pour mes enfants', 'Doua pour une dette', 'Hadiths sur la colère', 'Avant de prendre une décision', 'Contre le mauvais œil', 'Que faire le vendredi ?'].map((x) => `<button>${x}</button>`).join('')}</div></div>`}</div>
+    <div class="nbody showall" id="nbody">${NOUR_LOG.length ? NOUR_LOG.join('') : `<div class="nwelcome"><div class="norb">${NOUR_ICON(46)}</div><span class="nhi">As-salâmou ‘alaykoum</span><h2>Que cherches-tu ?</h2><p>Une situation, une doua, un acte de Sunna : je te réponds avec les textes et leurs sources.</p>
+      <div class="nsug">${[['J’ai peur pour mes enfants','#ff8fb1','<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10z"/></svg>'],['Doua pour une dette','#e8c26a','<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.5"/></svg>'],['Hadiths sur la colère','#ff9c7a','<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c2 3 5 4.5 5 9a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5.3 1.8 1.2 2.8 2.5 3-1-2.5-.5-5 .5-7.5z"/></svg>'],['Avant de prendre une décision','#7ff0dd','<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M5 8h14l-2 4H5zM7 16h12"/></svg>'],['Contre le mauvais œil','#c98cff','<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>'],['Que faire le vendredi ?','#8fc8ff','<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg>']].map(([x, c, ic]) => `<button style="--k:${c}"><span class="nsi">${ic}</span><span>${x}</span></button>`).join('')}</div></div>`}</div>
     <form class="nbar" id="nform"><input id="nq" placeholder="Écris ou dicte ta question…" autocomplete="off" aria-label="Ta question">
       <button type="button" class="nmic" id="ncam" aria-label="Je suis perdu : photo"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button><button type="button" class="nmic" id="nmic" aria-label="Dicter">${'<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg>'}</button>
       <button class="nsend" aria-label="Envoyer"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>`;
@@ -2059,7 +2059,7 @@ function drawNour() {
   };
   panel.querySelector('#ncam').onclick = lostFlow;
   panel.querySelector('#nform').onsubmit = (e) => { e.preventDefault(); askNour(); };
-  panel.querySelectorAll('.nsug button').forEach((b) => (b.onclick = () => { panel.querySelector('#nq').value = b.textContent; askNour(); }));
+  panel.querySelectorAll('.nsug button').forEach((b) => (b.onclick = () => { panel.querySelector('#nq').value = b.textContent.trim(); askNour(); }));
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   const mic = panel.querySelector('#nmic');
   if (!SR) mic.hidden = true;
