@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '110';
+const APP_V = '111';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -1770,27 +1770,38 @@ function excerpt(t) {
   const i = t.indexOf('«'); let x = i >= 0 && i < t.length - 40 ? t.slice(i) : t;
   return x.length > 190 ? x.slice(0, 190).replace(/\s\S*$/, '') + '…' : x;
 }
+let CATQ = '';
 async function viewCatalogue(q) {
   const cat = q.get('c') || ''; const fq = q.get('f') || '';
-  const list = DEEDS.deeds.filter((d) => (!cat || d.c === cat) && (!fq || d.f === fq));
+  const inF = (d) => (!cat || d.c === cat) && (!fq || d.f === fq || (fq === 'm' && ['m', 'a', 'o'].includes(d.f)));
+  const list = DEEDS.deeds;
   const url = (c, f) => `#/routine/cat?c=${c}&f=${f}`;
   $('#view').innerHTML = `
     <div class="top">
       <div style="display:flex;align-items:center;gap:10px"><a class="icon-btn" href="#/routine" aria-label="Retour">${I.back}</a><div style="flex:1"><h1>Catalogue</h1><small class="muted">Coran et Sunna · ${DEEDS.deeds.length} actions sourcées</small></div></div>
-      <div class="chips"><a href="${url('', fq)}" class="${!cat ? 'on' : ''}">Tout</a>${DEEDS.cats.map((c) => `<a href="${url(c.k, fq)}" class="${cat === c.k ? 'on' : ''}" style="--c:${CAT_COL[c.k]}">${esc(c.t)}</a>`).join('')}</div>
+      <label class="search catq">${I.search}<input id="catq" type="search" placeholder="Chercher : sourate Al-Kahf, jeûne, parents…" autocomplete="off" value="${esc(CATQ || '')}"><button class="catx" id="catx" aria-label="Effacer" ${CATQ ? '' : 'hidden'}>✕</button></label>
+      <div class="chips" id="catchips"><a href="${url('', fq)}" class="${!cat ? 'on' : ''}">Tout</a>${DEEDS.cats.map((c) => `<a href="${url(c.k, fq)}" class="${cat === c.k ? 'on' : ''}" style="--c:${CAT_COL[c.k]}">${esc(c.t)}</a>`).join('')}</div>
       <div class="seg" role="tablist" style="grid-template-columns:repeat(4,minmax(0,1fr));--acc:var(--green)">
         ${[['', 'Tout'], ['j', 'Chaque jour'], ['h', 'Semaine'], ['m', 'Mois et +']].map(([k, l]) => `<button role="tab" data-f="${k}" aria-selected="${fq === k || (k === 'm' && ['m', 'a', 'o'].includes(fq))}">${l}</button>`).join('')}
       </div>
     </div>
     <div class="list">${list.map((d) => { const inR = !!S.routine[d.id]; const ex = d.s.find((x) => !x.r.startsWith('Coran')) || d.s[0]; return `
-      <article class="ccard" data-id="${d.id}">
+      <article class="ccard" data-id="${d.id}" data-q="${esc(norm2([d.t, DEEDS.cat.get(d.c), ...d.s.map((x) => x.r + ' ' + x.fr)].join(' ')))}" ${inF(d) ? '' : 'hidden'}>
         <div class="cc-top"><span><span class="kicker" style="color:${CAT_COL[d.c]}">${esc(DEEDS.cat.get(d.c))} · ${FREQ[d.f]}${d.d && d.d.length ? ' (' + d.d.map((x) => DAYS_L[x]).join(', ') + ')' : ''}</span><b>${esc(d.t)}</b></span>
           <button class="cadd ${inR ? 'on' : ''}" aria-label="${inR ? 'Dans ma routine' : 'Ajouter à ma routine'}">${inR ? CHECK : PLUS}</button></div>
         <p>${esc(excerpt(ex.fr))}</p>
         <span class="cref">${esc(d.s.map((x) => x.r).join(' · '))}</span>
-      </article>`; }).join('') || '<div class="empty">Aucune action dans ce filtre.</div>'}</div>
+      </article>`; }).join('')}<div class="empty" id="catnone" hidden>Aucune action trouvée.</div></div>
     <p class="muted" style="font-size:12.5px;line-height:1.5;padding:14px 20px 0">Chaque fiche cite le texte du hadith ou du verset. Hadiths : Al-Bukhârî, Muslim, Abou Daoud, An-Nasâ'î, Ibn Mâjah (traduction française), avec le jugement d'Al-Albânî pour les Sunan. Conseil : commence par 3 à 5 actions, ajoute-en une quand elles sont devenues naturelles.</p>`;
-  document.querySelectorAll('.seg [data-f]').forEach((b) => (b.onclick = () => location.replace(url(cat, b.dataset.f === 'm' ? 'm' : b.dataset.f))));
+  document.querySelectorAll('.seg [data-f]').forEach((b) => (b.onclick = () => { CATQ = ''; location.replace(url(cat, b.dataset.f === 'm' ? 'm' : b.dataset.f)); }));
+  const runQ = () => {
+    const v = norm2(CATQ || '').trim(); const toks = v.split(/\s+/).filter((t) => t.length > 1);
+    let n = 0; $('#view').querySelectorAll('.ccard').forEach((c) => { const d = DEEDS.byId.get(+c.dataset.id); const ok = toks.length ? toks.every((t) => c.dataset.q.includes(t)) : inF(d); c.hidden = !ok; if (ok) n++; });
+    $('#catnone').hidden = n > 0; $('#catx').hidden = !v; document.querySelector('.top .seg')?.classList.toggle('dim', !!toks.length); $('#catchips')?.classList.toggle('dim', !!toks.length);
+  };
+  $('#catq').oninput = (e) => { CATQ = e.target.value; runQ(); };
+  $('#catx').onclick = (e) => { e.preventDefault(); CATQ = ''; $('#catq').value = ''; runQ(); $('#catq').focus(); };
+  runQ();
   $('#view').querySelectorAll('.ccard').forEach((c) => {
     const id = +c.dataset.id;
     c.onclick = (e) => {

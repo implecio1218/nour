@@ -1736,3 +1736,8 @@ body.has-player #vbar{bottom:calc(104px + var(--safe-b))}
 .vflow.noar .v .ph:has(+ .fr) .vfn{vertical-align:1px}
 .vflow.noar .v.cur,.vflow.noar .v.playing{background:rgba(90,176,255,.06)}
 .vflow.noar.noph .v .fr{border-left:0;padding-left:0;margin-top:0}
+
+.search.catq{position:relative;margin:10px 0 8px}.catq input{padding-right:40px}
+.catx{position:absolute;right:8px;top:50%;translate:0 -50%;width:30px;height:30px;border:0;border-radius:50%;background:rgba(255,255,255,.08);color:var(--mute);font:800 13px system-ui}
+.chips.dim,.seg.dim{opacity:.35;pointer-events:none;transition:opacity .2s}
+.catq input::-webkit-search-cancel-button{display:none;-webkit-appearance:none}
