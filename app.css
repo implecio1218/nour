@@ -1436,3 +1436,23 @@ background:linear-gradient(90deg,transparent 0 41%,rgba(245,230,184,.75) 41% 41.
 .croad3{height:128px}
 .cscene .corb{top:78px}.cscene.pm .corb{top:70px;right:40px}
 .ctx p{max-width:230px}
+/* Mode voiture : tout tient sur un écran, proportions conservées */
+.cscene{height:clamp(210px,36vh,340px)}
+.ctx{top:calc(clamp(48px,9vh,62px) + var(--safe-t))}
+.ctx h1{font-size:clamp(26px,4.4vh,34px)}
+.ctx p{font-size:clamp(13px,2vh,14.5px)}
+.cscene .corb{top:22%}.cscene.pm .corb{top:20%}
+.cscene.am .corb{transform:scale(clamp(1,calc(1.35 * 1),1.35))}
+.chills{top:61%}
+.croad3{height:38%}
+.cback{top:calc(10px + var(--safe-t))}
+.cbody{gap:clamp(8px,1.4vh,12px);padding-top:clamp(10px,1.8vh,16px)}
+.cmodes button{padding:clamp(10px,1.6vh,14px) 14px}
+.cmodes .cmi{width:clamp(32px,5vh,40px);height:clamp(32px,5vh,40px);margin-bottom:clamp(2px,.8vh,6px)}
+.cmodes b{font-size:clamp(16px,2.4vh,18px)}
+.crep{padding-top:8px;padding-bottom:8px}
+.cgo{padding:clamp(10px,1.6vh,14px) 18px}
+.cgoi{width:clamp(42px,6.4vh,52px);height:clamp(42px,6.4vh,52px)}
+.cgo b{font-size:clamp(18px,2.8vh,21px)}
+@media (max-height:760px){.cnote{display:none}.cscene.am .corb{transform:scale(1.1)}}
+@media (max-height:760px){.cscene{height:clamp(220px,40vh,320px)}.ctx p{display:none}}
