@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '134';
+const APP_V = '135';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -1978,7 +1978,7 @@ async function homeExtras() {
       ${W.open && ad < ids.length ? `<small class="adwhen">${W.label}</small>` : ''}<span class="adbar"><i style="width:${(100 * ad) / ids.length}%"></i></span></a></div>`;
   if ($('#adinfo')) $('#adinfo').onclick = (e) => { e.preventDefault(); e.stopPropagation(); adInfoSheet(W); };
   const askKey = `adask.${today()}.${mode}`;
-  if (W.open && ad < ids.length && !store.get(askKey) && route.name === 'home' && !document.getElementById('splash')) {
+  if (W.open && ad < ids.length && !store.get(askKey) && route.name === 'home' && !document.getElementById('splash') && (isStandalone() || onOldHost() || store.get('instpop', 0) > Date.now())) {
     store.set(askKey, 1);
     setTimeout(() => { if (route.name !== 'home' || !$('#sheet').hidden) return; sheet(`<span class="kicker" style="color:${mode === 'matin' ? '#f2d68c' : '#c3ccff'}">${mode === 'matin' ? '☀︎' : '☾'} C’est l’heure</span><h2 style="margin-top:4px">Les adhkar du ${mode}</h2><p class="muted" style="font-size:14.5px;margin:4px 0 12px">${W.label}. ${ids.length - ad} adhkar, environ ${Math.max(5, Math.round((ids.length - ad) * 0.6))} minutes.</p>
       <a class="act primary" href="#/adhkar?m=${mode}" style="background:var(--gold);color:#14120c;text-decoration:none">${I.play.replace('currentColor', '#14120c')}Commencer</a><button class="act" id="adlater">Plus tard</button>`, (p) => { p.querySelector('#adlater').onclick = closeSheet; }); }, 900);
@@ -2653,7 +2653,9 @@ function afterMove() {
 function installPop(force) {
   if (navigator.webdriver && !force) return;
   if (isStandalone() || onOldHost() || (!force && (store.get('instpop', 0) > Date.now() || store.get('moved', null) && !store.get('moved', {}).done))) return;
-  if (!force && (route.name !== 'home' || !$('#sheet').hidden)) return;
+  if (!force && route.name !== 'home') return;
+  if (!force && !$('#sheet').hidden) { installPop.n = (installPop.n || 0) + 1; if (installPop.n < 40) { clearTimeout(installPop.t); installPop.t = setTimeout(() => installPop(), 1500); } return; }
+  installPop.n = 0;
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
   const steps = ios
     ? `<div class="ipsteps"><div><i>1</i><span>Touche <b>Partager</b> <span class="ipk">⎙</span> en bas de Safari</span></div><div><i>2</i><span>Choisis <b>« Sur l’écran d’accueil »</b></span></div></div>`

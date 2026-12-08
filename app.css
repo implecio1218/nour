@@ -2106,3 +2106,5 @@ body.iparrow::after{content:"↑";position:fixed;top:6px;right:14px;z-index:99;f
 .ipop{cursor:pointer}
 
 @media (prefers-color-scheme:dark){:root{color-scheme:dark}}
+.instcard .lbtn{flex:none;border:0;border-radius:12px;padding:10px 14px;background:var(--gold);color:#14120c;font:800 14px Jakarta,system-ui;box-shadow:0 3px 0 #9c7a2c}
+.instcard .lbtn:active{translate:0 2px;box-shadow:0 1px 0 #9c7a2c}
