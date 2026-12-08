@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '82';
+const APP_V = '83';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -822,7 +822,12 @@ function dvMenu(btn) {
   m.onclick = (e) => { const b = e.target.closest('[data-dv]'); if (!b) return; const w = dvGet(); w[b.dataset.dv] = !w[b.dataset.dv]; if (!w.ar && !w.ph && !w.fr) { toast('Garde au moins une langue'); return; } S.dv = w; save(); applyDv(); draw(); buzz(8); };
   setTimeout(() => { const off = (e) => { if (!m.contains(e.target)) { m.classList.add('out'); setTimeout(() => m.remove(), 180); document.removeEventListener('pointerdown', off, true); } }; document.addEventListener('pointerdown', off, true); }, 0);
 }
-document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('.dvbtn'); if (!b) return; e.stopPropagation(); e.preventDefault(); dvMenu(b); }, true);
+function dvSeg() { const v = dvGet(); return `<div class="dvseg" role="group" aria-label="Langues affichées">${[['ar', 'ع', 'Arabe'], ['ph', 'Ph', 'Phonétique'], ['fr', 'Fr', 'Français']].map(([k, s, n]) => `<button data-dv="${k}" aria-pressed="${v[k]}" aria-label="${n}"${k === 'ar' ? ' lang="ar"' : ''}>${s}</button>`).join('')}</div>`; }
+document.addEventListener('click', (e) => {
+  const b = e.target.closest && e.target.closest('.dvseg [data-dv]'); if (!b) return; e.stopPropagation(); e.preventDefault();
+  const w = dvGet(); const k = b.dataset.dv; w[k] = !w[k]; if (!w.ar && !w.ph && !w.fr) { toast('Garde au moins une langue'); return; }
+  S.dv = w; save(); applyDv(); buzz(8); document.querySelectorAll(`.dvseg [data-dv="${k}"]`).forEach((x) => x.setAttribute('aria-pressed', w[k]));
+}, true);
 const arNum = (n) => '۝' + String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
 
 function verseSheet(n, k, r) {
@@ -1369,7 +1374,7 @@ function duaCard(it, opts = {}) {
   const fav = S.favs.includes(it.id);
   const canPlay = it.au || it.q;
   return `<article class="dcard" data-id="${it.id}"${it.ev && it.ar === it.ev.ar ? ' data-soir="1"' : ''}>
-    <div class="dtop"><span class="kicker" style="color:${opts.col || 'var(--purple)'}">${esc(opts.kicker || '')}</span>${it.n > 1 ? `<span class="cnt">× ${it.n}</span>` : ''}<button class="dvbtn" aria-label="Langues affichées" title="Arabe, phonétique, français">Aa</button></div>
+    <div class="dtop"><span class="kicker" style="color:${opts.col || 'var(--purple)'}">${esc(opts.kicker || '')}</span>${it.n > 1 ? `<span class="cnt">× ${it.n}</span>` : ''}${dvSeg()}</div>
     ${it.t ? `<h3 class="dtitle">${esc(it.t)}</h3>` : ''}
     ${it.soir && opts.soir ? `<p class="dnote soir">${esc(it.soir)}</p>` : ''}
     ${it.note ? `<p class="dnote">${nl2(it.note)}</p>` : ''}
