@@ -1989,3 +1989,9 @@ body[data-r="ecoute"] #nourfab,body[data-r="voiture"] #nourfab,body[data-r="rout
 .gxai{display:flex;align-items:center;gap:10px;margin-top:14px;padding:12px;border-radius:16px;background:linear-gradient(135deg,rgba(232,194,106,.14),rgba(232,194,106,.03));border:1px solid rgba(232,194,106,.3)}
 .gxai .gxsi{background:rgba(232,194,106,.16);color:var(--gold)}.gxai .gxlt small{color:var(--mute);white-space:normal;display:block;font-size:12px;line-height:1.35}.gxai .gxlt b{font-size:14px}
 .gxren{border:0;background:rgba(255,255,255,.08);color:var(--gold);width:32px;height:32px;border-radius:10px;font-size:15px;vertical-align:middle;margin-left:4px}
+.gxcall{display:flex;align-items:center;gap:10px;width:100%;padding:10px 10px 10px 12px;border-radius:16px;border:1px solid rgba(255,143,177,.35);background:linear-gradient(135deg,rgba(255,143,177,.16),rgba(255,143,177,.04));color:var(--ink);text-align:left}
+.gxcall .gxsi{background:rgba(255,143,177,.18);font-size:18px}.gxcall .gxlt small{color:var(--mute);white-space:normal}
+.gxcall.ask{border-color:rgba(127,240,221,.5);background:linear-gradient(135deg,rgba(127,240,221,.2),rgba(127,240,221,.05));animation:glp 1.8s ease-in-out infinite}
+.gxcn{flex:none;padding:6px 10px;border-radius:11px;background:rgba(255,143,177,.2);color:#ffd0df;font:900 13px system-ui}.gxcn.ok{background:rgba(127,240,221,.18);color:#7ff0dd}
+.gxq button.pk{color:#ffb3cc;background:rgba(255,143,177,.13)}
+.gxok{flex:none;color:#7ff0dd;font-weight:900;padding:0 8px}
