@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '83';
+const APP_V = '84';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -1496,13 +1496,24 @@ async function viewCar(mode, started) {
   if (!started) {
     carStop();
     const full = S.carFull !== false;
-    view.innerHTML = `<div class="otop"><a class="icon-btn" href="#/adhkar?m=${mode}" aria-label="Retour">${I.back}</a><span style="flex:1"><b style="display:block">Mode voiture</b><small class="muted">Adhkar du ${matin ? 'matin' : 'soir'} en audio, sans toucher l’écran</small></span></div>
-      <div class="carstart" style="--c:${col}"><div class="carhero"><div class="carico">${matin ? IC.sun : IC.moon}</div><div class="carroad"><i></i><i></i><i></i></div><b>Les adhkar en roulant</b><small>Mains sur le volant, yeux sur la route : tu écoutes et tu répètes.</small></div>
-        <div class="seg" style="grid-template-columns:repeat(2,minmax(0,1fr));--acc:${col}"><button data-m="matin" aria-pressed="${matin}">Matin</button><button data-m="soir" aria-pressed="${!matin}">Soir</button></div>
-        <p>Nour récite chaque dhikr à voix haute, autant de fois qu’il faut le dire, puis passe seul au suivant. Répète avec lui.</p>
-        <div class="seg" style="grid-template-columns:repeat(2,minmax(0,1fr));--acc:${col}"><button data-f="1" aria-pressed="${full}">Toutes les répétitions</button><button data-f="0" aria-pressed="${!full}">10 au maximum</button></div>
-        <small class="muted">${items.length} adhkar · ${full ? 'environ 25 min (les « 100 fois » comptent pour beaucoup)' : 'environ 10 min'}. Les boutons du volant ou du Bluetooth (suivant, pause) fonctionnent.</small>
-        <button class="bigbtn" id="cargo" style="background:${col};color:#14120c">${I.play}Démarrer</button></div>`;
+    const dur = full ? '≈ 25 min' : '≈ 10 min';
+    view.innerHTML = `<section class="cscene ${matin ? 'am' : 'pm'}">
+        <div class="csky"></div><div class="cstars"></div><div class="corb">${matin ? '' : '<i></i>'}</div>
+        <div class="chills"></div>
+        <div class="croad3"><div class="cplane"><i class="cl"></i></div></div><div class="cglow"></div>
+        <a class="icon-btn cback" href="#/adhkar?m=${mode}" aria-label="Retour">${I.back}</a>
+        <div class="ctx"><span class="kicker">Mode voiture</span><h1>Les adhkar<br>en roulant</h1><p>Tu écoutes, tu répètes. Mains sur le volant.</p></div>
+      </section>
+      <div class="cbody" style="--c:${col}">
+        <div class="cmodes">
+          <button data-m="matin" aria-pressed="${matin}" style="--k:#f2d68c"><span class="cmi">${IC.sun}</span><b>Matin</b><small>De l’aube à midi</small></button>
+          <button data-m="soir" aria-pressed="${!matin}" style="--k:#a9b8ff"><span class="cmi">${IC.moon}</span><b>Soir</b><small>De ‘Asr à la nuit</small></button>
+        </div>
+        <div class="cchips"><span><b>${items.length}</b> adhkar</span><span><b>${dur}</b></span><span>🎧 Boutons du volant</span></div>
+        <div class="crep"><span>Répétitions</span><div><button data-f="1" aria-pressed="${full}">Toutes</button><button data-f="0" aria-pressed="${!full}">10 max</button></div></div>
+        <p class="cnote">Nour récite chaque dhikr autant de fois qu’il faut le dire, puis passe seul au suivant.</p>
+        <button class="cgo" id="cargo"><span class="cgoi">${I.play}</span><span><b>Démarrer</b><small>Adhkar du ${matin ? 'matin' : 'soir'}</small></span></button>
+      </div>`;
     view.querySelectorAll('[data-m]').forEach((b) => (b.onclick = () => location.replace(`#/voiture?m=${b.dataset.m}`)));
     view.querySelectorAll('[data-f]').forEach((b) => (b.onclick = () => { S.carFull = b.dataset.f === '1'; save(); viewCar(mode); }));
     $('#cargo').onclick = () => viewCar(mode, true);
