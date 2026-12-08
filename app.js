@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '103';
+const APP_V = '104';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -4358,6 +4358,7 @@ function contOmraBar(o) {
   if (!o || !o.cps.length) return '';
   const nx = o.seq[o.cps[0]]; const n = o.st.dots[1]; const lbl = o.kind === 't' ? `Tour ${n} / 7` : `Trajet ${n} / 7`;
   return `<div class="ctaw"><div class="ctawl"><span class="kicker">${o.kind === 't' ? 'Tawaf' : 'Sa’i'}</span><b>${lbl}</b><span class="ctawd">${Array.from({ length: 7 }, (_, k) => `<i class="${k + 1 < n ? 'd' : k + 1 === n ? 'n' : ''}"></i>`).join('')}</span></div>
+    ${o.kind === 't' ? `<button class="ctawa" id="ctawa" aria-pressed="${!!(AUTO.on && AUTO.cont)}" aria-label="Compter les tours tout seul (boussole)"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z" fill="currentColor"/></svg><small>Auto</small></button>` : ''}
     <button class="ctawb" id="ctawb"><small>J’y suis</small><b>${esc(nx.t.replace(/^Côté 4\s*:\s*/, 'Coin yéménite · '))}</b><span class="ctawgo">›</span></button></div>`;
 }
 function contOmraRun(o, onDone) {
@@ -4402,7 +4403,37 @@ async function viewContinu(back) {
     bindCards(view); applyShow();
     const go2 = (d) => { stopAudio(); S.contI = (S.contI + d + n) % n; save(); if (S.contI === 0 && d > 0) toast('Tour complet, on recommence'); draw(); view.scrollTo?.(0, 0); window.scrollTo(0, 0); try { navigator.vibrate && navigator.vibrate(8); } catch {} };
     $('#cnext').onclick = () => go2(1); $('#cprev').onclick = () => go2(-1);
-    const tb = $('#ctawb'); if (tb) tb.onclick = () => contOmraRun(OM, async () => { OM = await contOmra(back); draw(); });
+    const cw = $('#cw'); const tb = $('#ctawb'); if (tb) tb.onclick = () => contOmraRun(OM, async () => { OM = await contOmra(back); draw(); });
+    const ta = $('#ctawa'); if (ta) ta.onclick = () => {
+      if (AUTO.on && AUTO.cont) { autoStop(); AUTO.cont = false; ta.setAttribute('aria-pressed', 'false'); toast('Comptage automatique arrêté'); return; }
+      const keep = AUTO.on; const cb = (hd, d) => {
+        if (route.name !== 'continu') { autoStop(); AUTO.cont = false; return; }
+        AUTO.prog -= d; if (AUTO.prog < 0) AUTO.prog = 0;
+        const open = () => document.querySelector('#sheet:not([hidden]) .cofs');
+        if (!AUTO.f270 && AUTO.prog >= 270) { AUTO.f270 = true; buzz([60, 40, 60]); if (!open()) $('#ctawb')?.click(); }
+        if (AUTO.prog >= 350) {
+          AUTO.prog -= 360; if (AUTO.prog < 0) AUTO.prog = 0; AUTO.f270 = false; buzz([80, 60, 80, 60, 80]);
+          const go = () => { const b = document.querySelector('#sheet:not([hidden]) #cofn'); if (b) b.click(); };
+          if (!open()) { $('#ctawb')?.click(); setTimeout(go, 250); } else go();
+          clearTimeout(AUTO.rt); AUTO.rt = setTimeout(() => { const b = document.querySelector('#sheet:not([hidden]) #cofn'); if (b && /Reprendre/.test(b.textContent)) b.click(); }, 7000);
+        }
+      };
+      const on = () => { AUTO.cont = true; AUTO.f270 = false; ta.setAttribute('aria-pressed', 'true'); toastSpeak('Comptage automatique. Garde le téléphone à plat devant toi.'); };
+      if (keep) { AUTO.cb = cb; on(); return; }
+      autoStart(cb).then((ok) => { if (ok) { AUTO.prog = 30; on(); } });
+    };
+    // toucher n'importe où : droite = suivante, gauche = précédente
+    let pd = null;
+    cw.addEventListener('pointerdown', (e) => { pd = { x: e.clientX, y: e.clientY, t: Date.now() }; });
+    cw.addEventListener('pointerup', (e) => {
+      if (!pd) return; const q = pd; pd = null;
+      if (Math.hypot(e.clientX - q.x, e.clientY - q.y) > 12 || Date.now() - q.t > 450) return;
+      if (e.target.closest('button,a,input,label,.dvseg,[data-act]')) return;
+      if (String(getSelection && getSelection()).length) return;
+      const fwd = e.clientX > innerWidth * 0.4; const fx = document.createElement('i'); fx.className = 'ctapfx ' + (fwd ? 'r' : 'l'); document.body.appendChild(fx); setTimeout(() => fx.remove(), 400);
+      go2(fwd ? 1 : -1);
+    });
+    if (!S.tapTip) { S.tapTip = 1; save(); setTimeout(() => toast('Astuce : touche l’écran à droite pour la doua suivante, à gauche pour revenir'), 900); }
     const jump = (k) => { stopAudio(); S.contI = k; save(); closeSheet(); draw(); window.scrollTo(0, 0); };
     const ct = $('#ctop'); if (ct) ct.onclick = () => { jump(0); toast('Retour au début'); try { navigator.vibrate && navigator.vibrate(12); } catch {} };
     $('#clist2').onclick = () => $('#clist').click();
@@ -4420,7 +4451,7 @@ async function viewContinu(back) {
         setTimeout(() => p.querySelector('.cli.cur')?.scrollIntoView({ block: 'center' }), 60);
       });
     };
-    let sx = null; const cw = $('#cw');
+    let sx = null;
     cw.ontouchstart = (e) => { sx = e.touches[0].clientX; }; cw.ontouchend = (e) => { if (sx == null) return; const dx = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) > 70) go2(dx < 0 ? 1 : -1); };
     $('#csrc').onclick = () => {
       const sel = new Set(S.contSrc || ['perso', 'fav', '1001', '1002']);
