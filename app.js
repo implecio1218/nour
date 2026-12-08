@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '138';
+const APP_V = '139';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -3382,7 +3382,7 @@ function gInviteUrl(g) { return `${location.origin}${location.pathname}#/groupe?
 async function gShareInvite(st) {
   const g = { ...gMe(), key: st.group.key }; let url = gInviteUrl(g);
   try { const r = await gApi('invcode', gAuthB()); if (r.ok && r.code) url = `https://nouromra.com/g/${r.code}`; } catch {}
-  const text = `Rejoins notre groupe « ${st.group.name} » sur Nour : rendez-vous, se retrouver dans la foule, savoir qui fait quoi.`;
+  const text = `🕋 Rejoins notre groupe « ${st.group.name} » sur Nour, un toucher suffit :`;
   try { if (navigator.share) { await navigator.share({ title: 'Nour · ' + st.group.name, text, url }); return; } } catch { return; }
   try { await navigator.clipboard.writeText(text + ' ' + url); toast('Lien copié : colle-le dans WhatsApp'); } catch { sheet(`<h2>Lien d’invitation</h2><p class="muted">Copie-le et envoie-le :</p><input class="nomin" value="${esc(url)}" readonly onclick="this.select()">`); }
 }
