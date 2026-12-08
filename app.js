@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '100';
+const APP_V = '103';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -56,8 +56,8 @@ function applySize() {
 applySize();
 
 function toast(msg) {
-  const t = $('#toast'); t.textContent = msg; t.classList.add('on');
-  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 2200);
+  const t = $('#toast'); t.innerHTML = `<i></i><span>${esc(String(msg))}</span>`; t.classList.remove('on'); void t.offsetWidth; t.classList.add('on');
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), Math.min(4200, 1800 + String(msg).length * 30));
 }
 
 /* ---------- audio ---------- */
@@ -810,7 +810,7 @@ function applyShow() {
 const dvGet = () => Object.assign({ ar: true, ph: true, fr: true }, S.dv || {});
 function applyDv() {
   const st = document.getElementById('dvst') || Object.assign(document.head.appendChild(document.createElement('style')), { id: 'dvst' });
-  const v = dvGet(); st.textContent = ['ar', 'ph', 'fr'].filter((k) => !v[k]).map((k) => `.dcard .${k}{display:none}`).join('');
+  const v = dvGet(); st.textContent = ['ar', 'ph', 'fr'].filter((k) => !v[k]).map((k) => `.dcard .${k}{display:none}` + ({ ar: '.ofm .ar', ph: '.ofm .oph', fr: '.ofm .ofr' })[k] + '{display:none}').join('');
 }
 function dvMenu(btn) {
   document.querySelectorAll('.dvmenu').forEach((m) => m.remove());
@@ -3621,7 +3621,16 @@ function qaSeek(sec) { if (!QA.el || !QA.rec) return; QA.el.currentTime = Math.m
 async function qaResume() { const p = store.get('qa.pos', null); if (!p) return false; return qaPlay(p.rec, p.queue, p.qi, p.t, p.list); }
 const fmtT = (s) => { s = Math.max(0, Math.floor(s || 0)); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
 // ---------- voix de Nour ----------
-function say(text) { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'fr-FR'; const v = typeof trVoice === 'function' ? trVoice('fr') : null; if (v) u.voice = v; u.rate = 1.02; speechSynthesis.speak(u); return new Promise((r) => { u.onend = r; u.onerror = r; setTimeout(r, 9000); }); } catch { return Promise.resolve(); } }
+const SAY_CACHE = new Map();
+async function sayAz(text) {
+  let url = SAY_CACHE.get(text);
+  if (!url) { const r = await fetch(PUSH_URL + '/tts', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ key: S.azKey, region: S.azReg || 'westeurope', voice: AZ_VOICE.fr, text }) }); if (!r.ok) throw new Error('tts'); url = URL.createObjectURL(await r.blob()); if (SAY_CACHE.size > 40) SAY_CACHE.delete(SAY_CACHE.keys().next().value); SAY_CACHE.set(text, url); }
+  try { AZ_AUDIO && AZ_AUDIO.pause(); } catch {}
+  const au = new Audio(url); AZ_AUDIO = au; await au.play();
+  return new Promise((res) => { au.onended = au.onerror = res; setTimeout(res, 12000); });
+}
+function sayLocal(text) { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'fr-FR'; const vs = trVoices('fr'); const g = vs.find((v) => /google/i.test(v.name) && /fr-FR|fr_FR/i.test(v.lang)); const v = (S.trVoice || {}).fr ? trVoice('fr') : g || trVoice('fr'); if (v) u.voice = v; u.rate = 0.98; u.pitch = 1; speechSynthesis.speak(u); return new Promise((r) => { u.onend = r; u.onerror = r; setTimeout(r, 9000); }); } catch { return Promise.resolve(); } }
+function say(text) { if (S.azKey && navigator.onLine) return sayAz(text).catch(() => sayLocal(text)); return sayLocal(text); }
 function toastSpeak(t) { toast(t); return say(t); }
 // ---------- téléchargement hors ligne ----------
 const QA_CACHE = 'nour-qa';
@@ -3736,7 +3745,9 @@ async function qaUi() {
       <div class="qctl"><button id="qb15" aria-label="Reculer de 15 secondes">↺<small>15</small></button><button id="qprev" aria-label="Précédente">⏮</button>
         <button class="qplay" id="qplay" aria-label="${playing ? 'Pause' : 'Lecture'}">${playing ? '❚❚' : '▶'}</button>
         <button id="qnext" aria-label="Suivante">⏭</button><button id="qf15" aria-label="Avancer de 15 secondes">↻<small>15</small></button></div>
-      <div class="qopts"><button id="qfav" aria-pressed="${!!favS}">${favS ? '★' : '☆'} Favori</button><button id="qloop" aria-pressed="${QA.loop}">↻ Boucle</button><button id="qtm" aria-pressed="${!!(QA.timerEnd || QA.stopAtEnd)}"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg> <span id="qtimer">${QA.timerEnd ? Math.round((QA.timerEnd - Date.now()) / 60000) + ' min' : QA.stopAtEnd ? 'Fin' : 'Minuterie'}</span></button><button id="qdl">⤓ Hors ligne</button></div>
+      ${QA.loop || QA.timerEnd || QA.stopAtEnd ? `<div class="qstat">${QA.loop ? '<span>↻ En boucle</span>' : ''}${QA.timerEnd || QA.stopAtEnd ? `<span>⏱ <b id="qtimer">${QA.timerEnd ? Math.round((QA.timerEnd - Date.now()) / 60000) + ' min' : 'fin de sourate'}</b></span>` : ''}</div>` : ''}
+      <button class="qcorner ql" id="qfav" aria-pressed="${!!favS}" aria-label="${favS ? 'Retirer des favoris' : 'Ajouter aux favoris'}">${favS ? '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.8l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg>' : '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.8l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg>'}</button>
+      <button class="qcorner qr" id="qmore" aria-label="Plus d’options"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
     </div>` : `<div class="qcard qstage qidle">${disc('القرآن')}<div class="qmeta"><span class="kicker">Prêt</span><h2>Que veux-tu écouter ?</h2><small>Touche une sourate ou dis « Mets Ar-Rahmân »</small><button class="qrec" id="qrecb">${esc(qaDefRec(S1 ? [] : await qaReciters()).name)} <span>▾</span></button></div>
       <div class="qsug">${[18, 36, 67, 55, 56, 2].map((n) => `<button data-sug="${n}"><span lang="ar">${SS[n - 1].ar}</span><b>${esc(SS[n - 1].tr)}</b></button>`).join('')}</div></div>`;
   const mic = $('#qmic'); if (mic) { mic.classList.toggle('on', !!QA.listening); mic.querySelector('b').textContent = QA.listening ? 'Je t’écoute…' : 'Parler à Nour'; }
@@ -3745,10 +3756,18 @@ async function qaUi() {
   $('#qplay').onclick = async () => { if (!QA.rec) { await qaResume(); return; } QA.el.paused ? QA.el.play() : QA.el.pause(); };
   $('#qprev').onclick = () => (QA.rec ? qaPrev() : qaResume()); $('#qnext').onclick = () => (QA.rec ? qaNext() : qaResume());
   $('#qb15').onclick = () => qaSeek(-15); $('#qf15').onclick = () => qaSeek(15);
-  $('#qfav').onclick = () => qaRun({ act: favS ? 'unfavSurah' : 'favSurah' }).then(() => {}) && (QA.rec || qaResume());
-  $('#qloop').onclick = () => { QA.loop = !QA.loop; qaUi(); };
-  $('#qtm').onclick = () => sheet(`<h2>Minuterie</h2><div class="gchips">${[[15, '15 min'], [30, '30 min'], [60, '1 heure']].map(([n, l]) => `<button data-tm="${n}">${l}</button>`).join('')}<button data-tm="end">Fin de la sourate</button>${QA.timerEnd || QA.stopAtEnd ? '<button data-tm="off">Annuler</button>' : ''}</div>`, (pn) => pn.querySelectorAll('[data-tm]').forEach((b) => (b.onclick = () => { const v = b.dataset.tm; if (v === 'off') { QA.timerEnd = 0; QA.stopAtEnd = false; } else if (v === 'end') { QA.stopAtEnd = true; QA.timerEnd = 0; } else { QA.timerEnd = Date.now() + +v * 60000; QA.stopAtEnd = false; } closeSheet(); qaUi(); })));
-  $('#qdl').onclick = () => qaDlSheet(rec, s);
+  $('#qfav').onclick = () => { const f = S.qaFavS || []; S.qaFavS = f.includes(s) ? f.filter((x) => x !== s) : [s, ...f]; save(); buzz(12); toast(S.qaFavS.includes(s) ? `${S1.tr} ajoutée à tes favoris` : 'Retirée des favoris'); qaUi(); qaRefreshLists(); };
+  const tmSheet = () => sheet(`<h2>Minuterie</h2><p class="muted" style="margin:2px 0 12px;font-size:14px">La lecture s’arrête toute seule.</p><div class="qmo">${[[15, '15 minutes'], [30, '30 minutes'], [60, '1 heure'], ['end', 'À la fin de la sourate']].map(([n, l]) => `<button data-tm="${n}"><span>${l}</span></button>`).join('')}${QA.timerEnd || QA.stopAtEnd ? '<button data-tm="off" class="off"><span>Annuler la minuterie</span></button>' : ''}</div>`, (pn) => pn.querySelectorAll('[data-tm]').forEach((b) => (b.onclick = () => { const v = b.dataset.tm; if (v === 'off') { QA.timerEnd = 0; QA.stopAtEnd = false; } else if (v === 'end') { QA.stopAtEnd = true; QA.timerEnd = 0; } else { QA.timerEnd = Date.now() + +v * 60000; QA.stopAtEnd = false; } closeSheet(); buzz(10); qaUi(); })));
+  $('#qmore').onclick = () => sheet(`<div class="qmo">
+      <button id="qmloop" aria-pressed="${QA.loop}"><i>↻</i><span><b>Répéter la sourate</b><small>${QA.loop ? 'Activé' : 'Relit la même sourate en boucle'}</small></span><em>${QA.loop ? '✓' : ''}</em></button>
+      <button id="qmtm"><i>⏱</i><span><b>Minuterie</b><small>${QA.timerEnd ? 'Arrêt dans ' + Math.round((QA.timerEnd - Date.now()) / 60000) + ' min' : QA.stopAtEnd ? 'Arrêt à la fin de la sourate' : 'Arrêter la lecture plus tard'}</small></span><em>›</em></button>
+      <button id="qmdl"><i>⤓</i><span><b>Écouter hors ligne</b><small>Télécharger cette sourate ou d’autres</small></span><em>›</em></button>
+      <button id="qmrec"><i>♪</i><span><b>Changer de récitateur</b><small>${esc(rec.name)}</small></span><em>›</em></button></div>`, (pn) => {
+      pn.querySelector('#qmloop').onclick = () => { QA.loop = !QA.loop; closeSheet(); buzz(10); toast(QA.loop ? 'La sourate sera répétée' : 'Répétition désactivée'); qaUi(); };
+      pn.querySelector('#qmtm').onclick = () => tmSheet();
+      pn.querySelector('#qmdl').onclick = () => { closeSheet(); qaDlSheet(rec, s); };
+      pn.querySelector('#qmrec').onclick = () => qaRecSheet(s);
+    });
   $('#qrecb').onclick = () => qaRecSheet(s);
 }
 async function qaDlSheet(rec, s) {
@@ -4274,19 +4293,19 @@ async function viewOmraRun(m) {
     $('#view').innerHTML = `
       <div class="otop"><a class="icon-btn" href="#/omra" aria-label="Fermer">${I.close}</a><div class="oprog" style="grid-template-columns:repeat(${m !== 't' ? PHX.length : 1},minmax(0,1fr))">${prog}</div>
         <button class="icon-btn" id="ofaq" aria-label="Imprévus et questions" style="font:800 19px system-ui;color:var(--teal)">?</button>
-        <button class="icon-btn" id="oar" aria-pressed="${S.ar}" aria-label="Afficher l'arabe" style="font:700 23px system-ui,sans-serif;line-height:1;${S.ar ? 'background:var(--gold);color:#14120c' : ''}">ع</button></div>
+        </div>
       <div class="ohead ${map ? 'otaw' : ''}">${map ? `<div class="omap">${map}</div>` : ''}${st.dots && st.dots[2] === 'c' ? `<div class="obtns">${st.dots[0] === 't' ? `<a class="kbbtn" href="#/kaaba">${IC.compass}<span>Me situer</span></a>` : ''}<button class="kbbtn autob ${AUTO.on ? 'on' : ''}" id="oauto">${AUTO.on ? '<i class="adot"></i><span id="oautol">Compte auto…</span>' : `${IC.compass}<span>Compter tout seul</span>`}</button></div>` : st.st === 'Tawaf' ? `<a class="kbbtn" href="#/kaaba">${IC.compass}<span>Me situer autour de la Kaaba</span></a>` : ''}<div style="flex:1;min-width:0"><span class="kicker" style="color:${col}">${esc(st.st)} · ${esc(st.k)}</span>${dots}</div></div>
-      <div class="obody">
+      <div class="obody${st.lib ? ' haslibf' : ''}">
         <h1 class="otitle">${esc(st.t)}</h1>
         ${st.l && st.l.length ? `<ul class="olines">${st.l.filter((x) => !x.startsWith('♿') || S.acc).map((x) => `<li>${esc(x.replace(/^♿\s*/, ''))}</li>`).join('')}</ul>` : ''}
-        ${fm ? `<div class="ofm" style="--c:${col}"><div class="ofm-top"><span class="kicker">Dis</span>${fm.au || fm.aup ? `<button class="oplay" id="oplay" aria-label="Écouter">${I.play}</button>` : ''}</div>
-          ${S.ar && fm.ar ? `<div class="ar" lang="ar" style="font-size:26px">${esc(fm.ar)}</div>` : ''}
+        ${fm ? `<div class="ofm" style="--c:${col}"><div class="ofm-top"><span class="kicker">Dis</span>${fm.ar ? dvSeg() : ''}${fm.au || fm.aup ? `<button class="oplay" id="oplay" aria-label="Écouter">${I.play}</button>` : ''}</div>
+          ${fm.ar ? `<div class="ar" lang="ar" style="font-size:26px">${esc(fm.ar)}</div>` : ''}
           <div class="oph">${esc(fm.ph)}</div><div class="ofr">${esc(fm.fr)}</div>
           ${fm.n ? `<p class="dnote" style="margin-top:4px">${esc(fm.n)}</p>` : ''}<span class="dref">${esc(fm.src || '')}</span></div>` : ''}
         ${st.go ? `<a class="ogo" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(st.go[1])}" target="_blank" rel="noopener"><span class="olico">${plIcon('rdv', 20)}</span><span style="flex:1;min-width:0"><b>${esc(st.go[0])}</b><small>Itinéraire dans Google Maps</small></span><span class="olgo">${I.back.replace('M15 5l-7 7 7 7', 'M9 5l7 7-7 7')}</span></a>` : ''}
         ${st.sub ? `<div class="ofm sub"><span class="kicker" style="color:var(--mute)">Puis</span><div class="oph" style="font-size:19px">${esc(st.sub.ph)}</div><span class="dref">${esc(st.sub.src || '')}</span></div>` : ''}
-        ${st.lib ? `<a class="olib2" href="#/continu?b=${encodeURIComponent(location.hash)}"><span class="olico">${I.play}</span><span style="flex:1;min-width:0"><b>Mes douas en continu</b><small>Tes douas, les douas du Coran et de la Sunna, l’une après l’autre</small></span><span class="olgo">${I.back.replace('M15 5l-7 7 7 7', 'M9 5l7 7-7 7')}</span></a>` : ''}
       </div>
+      ${st.lib ? `<a class="olibf" href="#/continu?b=${encodeURIComponent(location.hash)}"><span class="olico">${I.play}</span><span style="flex:1;min-width:0"><small>Mes douas en continu</small><b>${S.contI ? `Reprendre à la doua ${S.contI + 1}` : 'Commencer mes douas'}</b></span><span class="olgo">›</span></a>` : ''}
       <div class="odock"><button class="oback" id="oback" aria-label="Étape précédente" ${i ? '' : 'disabled'}>${I.back}</button>
         <button class="onext" id="onext" style="--c:${col}"><span class="onx"><b>${esc(st.end ? 'Terminer' : st.next || 'Étape suivante')}</b>${!st.end && seq[i + 1] ? `<small>Ensuite : ${esc(seq[i + 1].t)}</small>` : ''}</span><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></button></div>`;
     $('#ofaq').onclick = () => omraFaq(D3);
@@ -4296,7 +4315,6 @@ async function viewOmraRun(m) {
       if (st.end || i >= seq.length - 1) { store.set(key, 0); keepAwake(false); toast(m === 'o' ? 'Omra accomplie, qu’Allah l’accepte' : m === 'm' ? 'Visite accomplie, qu’Allah l’accepte' : 'Tawaf terminé, qu’Allah l’accepte'); location.hash = '#/omra'; return; }
       i++; store.set(key, i); store.set('omra.at', Date.now()); store.set('omra.m', m); if (AUTO.on) { AUTO.t0 = Date.now(); AUTO.ref = null; AUTO.buf = []; AUTO.flip = 0; if (seq[i].dots && seq[i].dots[0] === 't') AUTO.prog = tawOff(seq[i]); } draw(); window.scrollTo(0, 0);
     };
-    $('#oar').onclick = () => { S.ar = !S.ar; save(); draw(); };
     const ob = $('#oauto'); if (ob) ob.onclick = () => {
       if (AUTO.on) { autoStop(); draw(); toast('Compte automatique arrêté'); return; }
       autoStart(onHead).then((ok) => { if (!ok) return; AUTO.prog = tawOff(seq[i]); AUTO.t0 = Date.now(); AUTO.ref = null; AUTO.buf = []; draw();
@@ -4349,8 +4367,8 @@ function contOmraRun(o, onDone) {
     const tour = x.dots ? x.dots[1] : ''; const done = x.dots && x.dots[2] === 'd';
     const btn = nx ? `<small>Ensuite</small><b>${esc(nx.t)}${nx.dots && nx.dots[1] !== tour ? ` · ${o.kind === 't' ? 'tour' : 'trajet'} ${nx.dots[1]}` : ''}</b>` : done || o.j < 0 ? '<b>Terminer et continuer la omra</b>' : '<small>C’est fait</small><b>Reprendre mes douas</b>';
     sheet(`<div class="cofs"><span class="kicker" style="color:var(--gold)">${o.kind === 't' ? 'Tawaf' : 'Sa’i'}${tour ? ` · ${o.kind === 't' ? 'tour' : 'trajet'} ${tour} sur 7` : ''}</span><h2>${esc(x.t)}</h2>
-      ${fm ? `<div class="ofm" style="--c:var(--gold)"><div class="ofm-top"><span class="kicker">Dis</span>${fm.au || fm.aup ? `<button class="oplay" id="coplay" aria-label="Écouter">${I.play}</button>` : ''}</div>
-        ${S.ar && fm.ar ? `<div class="ar" lang="ar" style="font-size:26px">${esc(fm.ar)}</div>` : ''}<div class="oph">${esc(fm.ph)}</div><div class="ofr">${esc(fm.fr)}</div>${fm.n ? `<p class="dnote" style="margin-top:4px">${esc(fm.n)}</p>` : ''}<span class="dref">${esc(fm.src || '')}</span></div>`
+      ${fm ? `<div class="ofm" style="--c:var(--gold)"><div class="ofm-top"><span class="kicker">Dis</span>${fm.ar ? dvSeg() : ''}${fm.au || fm.aup ? `<button class="oplay" id="coplay" aria-label="Écouter">${I.play}</button>` : ''}</div>
+        ${fm.ar ? `<div class="ar" lang="ar" style="font-size:26px">${esc(fm.ar)}</div>` : ''}<div class="oph">${esc(fm.ph)}</div><div class="ofr">${esc(fm.fr)}</div>${fm.n ? `<p class="dnote" style="margin-top:4px">${esc(fm.n)}</p>` : ''}<span class="dref">${esc(fm.src || '')}</span></div>`
         : x.l && x.l.length ? `<ul class="olines">${x.l.filter((y) => !y.startsWith('♿') || S.acc).map((y) => `<li>${esc(y.replace(/^♿\s*/, ''))}</li>`).join('')}</ul>` : ''}
       <button class="onext cofn" id="cofn" style="--c:var(--gold)"><span class="onx">${btn}</span><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></button></div>`, (pn) => {
       const pl = pn.querySelector('#coplay'); if (pl) pl.onclick = () => D.play(fm.aup || `audio/g/${fm.au}.mp3`, pl);
