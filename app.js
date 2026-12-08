@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '105';
+const APP_V = '106';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -1394,7 +1394,7 @@ async function meritSheet(it) {
   const D2 = await deeds();
   const srcs = [...(it.mt || []), ...(it.mr || []).flatMap((id) => D2.byId.get(id).s.filter((x) => !x.r.startsWith('Coran')))].filter((x, i, A) => A.findIndex((y) => y.r === x.r) === i);
   sheet(`<span class="kicker" style="color:var(--gold)">Récompense</span><h2 style="margin-top:4px">Ce qu'a dit le Prophète ﷺ</h2>
-    ${srcs.map((x) => `<div class="hsrc"><p>${esc(x.fr)}</p><span>${esc(x.r)}</span></div>`).join('')}`);
+    ${srcs.map((x) => `<div class="hsrc${x.ar ? ' tr' : ''}">${x.ar ? `<p class="hsar" lang="ar" dir="rtl">${esc(x.ar)}</p>` : ''}<p>${esc(x.fr)}</p><span>${esc(x.r)}</span></div>`).join('')}`);
 }
 function bindCards(root) {
   root.addEventListener('click', (e) => {

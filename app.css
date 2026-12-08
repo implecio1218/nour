@@ -1681,3 +1681,6 @@ body[data-r="voiture"] #tabs{display:none!important}body[data-r="voiture"] #view
 .ctapfx.r{right:0;width:60%;background:linear-gradient(270deg,rgba(232,194,106,.16),transparent)}.ctapfx.l{left:0;background:linear-gradient(90deg,rgba(255,255,255,.1),transparent)}
 @keyframes ctap{from{opacity:1}to{opacity:0}}
 .ctaw{gap:8px;padding-left:12px}
+
+.hsrc .hsar{font:600 21px/1.9 'Amiri','Noto Naskh Arabic',serif;color:var(--gold);text-align:right;margin:0 0 8px}
+.hsrc.tr span{color:#f0c27a}
