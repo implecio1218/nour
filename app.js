@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '98';
+const APP_V = '99';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -3736,7 +3736,7 @@ async function qaUi() {
       <div class="qctl"><button id="qb15" aria-label="Reculer de 15 secondes">↺<small>15</small></button><button id="qprev" aria-label="Précédente">⏮</button>
         <button class="qplay" id="qplay" aria-label="${playing ? 'Pause' : 'Lecture'}">${playing ? '❚❚' : '▶'}</button>
         <button id="qnext" aria-label="Suivante">⏭</button><button id="qf15" aria-label="Avancer de 15 secondes">↻<small>15</small></button></div>
-      <div class="qopts"><button id="qfav" aria-pressed="${!!favS}">${favS ? '★' : '☆'} Favori</button><button id="qloop" aria-pressed="${QA.loop}">↻ Boucle</button><button id="qtm" aria-pressed="${!!(QA.timerEnd || QA.stopAtEnd)}">⏾ <span id="qtimer">${QA.timerEnd ? Math.round((QA.timerEnd - Date.now()) / 60000) + ' min' : QA.stopAtEnd ? 'Fin' : 'Minuterie'}</span></button><button id="qdl">⤓ Hors ligne</button></div>
+      <div class="qopts"><button id="qfav" aria-pressed="${!!favS}">${favS ? '★' : '☆'} Favori</button><button id="qloop" aria-pressed="${QA.loop}">↻ Boucle</button><button id="qtm" aria-pressed="${!!(QA.timerEnd || QA.stopAtEnd)}"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg> <span id="qtimer">${QA.timerEnd ? Math.round((QA.timerEnd - Date.now()) / 60000) + ' min' : QA.stopAtEnd ? 'Fin' : 'Minuterie'}</span></button><button id="qdl">⤓ Hors ligne</button></div>
     </div>` : `<div class="qcard qstage qidle">${disc('القرآن')}<div class="qmeta"><span class="kicker">Prêt</span><h2>Que veux-tu écouter ?</h2><small>Touche une sourate ou dis « Mets Ar-Rahmân »</small><button class="qrec" id="qrecb">${esc(qaDefRec(S1 ? [] : await qaReciters()).name)} <span>▾</span></button></div>
       <div class="qsug">${[18, 36, 67, 55, 56, 2].map((n) => `<button data-sug="${n}"><span lang="ar">${SS[n - 1].ar}</span><b>${esc(SS[n - 1].tr)}</b></button>`).join('')}</div></div>`;
   const mic = $('#qmic'); if (mic) { mic.classList.toggle('on', !!QA.listening); mic.querySelector('b').textContent = QA.listening ? 'Je t’écoute…' : 'Parler à Nour'; }
@@ -3814,13 +3814,13 @@ async function qaRefreshLists() {
   el.querySelectorAll('[data-del]').forEach((b) => (b.onclick = async () => { const [r, s] = b.dataset.del.split('|'); await qaDeleteDl({ r, s: +s }); qaRefreshLists(); }));
 }
 async function viewEcoute() {
-  $('#view').innerHTML = `<div class="qtop"><a class="icon-btn" href="#/voiture" aria-label="Retour">${I.back}</a><span style="flex:1"><b>Écouter le Coran</b><small class="muted">Voiture · écran verrouillé · voix</small></span><button class="qalw" id="qalw" aria-pressed="${!!QA.always}" title="Mains libres : dis « Nour, mets Al-Kahf »">${QA.always ? '● Mains libres' : 'Mains libres'}</button></div>
+  $('#view').innerHTML = `<div class="qtop"><a class="icon-btn" href="#/voiture" aria-label="Retour">${I.back}</a><b class="qtt">Écouter le Coran</b><button class="icon-btn qalw" id="qalw" aria-pressed="${!!QA.always}" aria-label="Mains libres : dis « Nour, mets Al-Kahf »"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/><path d="M2.5 8.5v5M21.5 8.5v5" opacity=".55"/></svg><i class="qalwd"></i></button></div>
     <div id="qnow" class="qnow"></div>
     <button class="qmic" id="qmic"><span class="qmici"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></span><span style="flex:1;text-align:left"><b>Parler à Nour</b><small id="qheard">« Mets Ar-Rahmân » · « Suivante » · « Pause »</small></span></button>
     <div id="qlists" class="qlists"></div>`;
   qaUi(); qaRefreshLists(); qaReciters().then(() => qaRefreshLists());
   $('#qmic').onclick = () => qaListen();
-  $('#qalw').onclick = () => { QA.always = !QA.always; const b = $('#qalw'); b.setAttribute('aria-pressed', QA.always); b.textContent = QA.always ? '● Mains libres' : 'Mains libres'; if (QA.always) { toastSpeak('Je t’écoute. Commence par : Nour.'); setTimeout(() => qaListen(), 1500); } else try { QREC && QREC.abort(); } catch {} };
+  $('#qalw').onclick = () => { QA.always = !QA.always; const b = $('#qalw'); b.setAttribute('aria-pressed', QA.always); buzz(10); if (QA.always) { toastSpeak('Mains libres activé. Commence par : Nour.'); setTimeout(() => qaListen(), 1500); } else { toast('Mains libres désactivé'); try { QREC && QREC.abort(); } catch {} } };
   if (QA.khatmaHook !== true) { QA.khatmaHook = true; setInterval(() => { if (QA.list === 'khatma' && QA.rec && QA.queue.length) store.set('qa.khatma', QA.queue[QA.qi]); }, 10000); }
 }
 
