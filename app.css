@@ -1590,3 +1590,18 @@ body[data-r="voiture"] #tabs{display:none!important}body[data-r="voiture"] #view
 .cqt i{display:block;font-style:normal;font-size:12.5px;color:#cfe9e4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cqp{position:relative;z-index:1;flex:none;width:clamp(46px,7vh,54px);height:clamp(46px,7vh,54px);border:0;border-radius:50%;font:800 17px system-ui;color:#03211c;background:linear-gradient(160deg,#c9fff4,#3dd6c0);box-shadow:0 4px 0 #17796b,0 0 22px rgba(61,214,192,.4)}
 .cqp:active{translate:0 3px;box-shadow:0 1px 0 #17796b}
+
+.hpl{position:relative;z-index:2;display:inline-flex;align-items:center;gap:7px;max-width:100%;margin-top:7px;padding:5px 11px 5px 6px;border-radius:99px;text-decoration:none;color:#eef0fb;font-size:13.5px;line-height:1.2;background:rgba(255,255,255,.11);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);transition:background .2s,transform .12s;touch-action:manipulation}
+.hpl:empty{display:none}
+.hpl:active{transform:scale(.97)}
+.hpl .hpli{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;color:var(--gold);background:rgba(0,0,0,.22)}
+.hpl .hpli svg{transform:rotate(var(--q,0deg))}
+.hpl b{font-weight:800;white-space:nowrap}.hpl .hplt{color:#d9cfe6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.hpl em{font-style:normal;color:#d9cfe6;opacity:.7;margin-left:1px}
+.hpl:not(:has(.hpli)){padding:0;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;font-size:14px;color:#d9cfe6}
+.hpl.soon{background:linear-gradient(120deg,rgba(255,227,163,.95),rgba(232,194,106,.95));color:#2b1d05;box-shadow:0 0 0 1px rgba(255,240,200,.6),0 6px 18px -6px rgba(232,194,106,.7);animation:hplp 2.4s ease-in-out infinite}
+.hpl.soon .hplt,.hpl.soon em{color:#4a3510}.hpl.soon .hpli{background:rgba(0,0,0,.12);color:#2b1d05}
+@keyframes hplp{50%{box-shadow:0 0 0 1px rgba(255,240,200,.6),0 6px 26px -4px rgba(232,194,106,.95)}}
+.hpl.ask{box-shadow:inset 0 0 0 1px rgba(232,194,106,.55)}.hpl.ask .hplt{color:var(--gold);font-weight:800}
+.hero.sky-day .hpl:not(.soon){background:rgba(20,30,60,.28)}
+@media (prefers-reduced-motion:reduce){.hpl.soon{animation:none}}
+.hpl{margin-top:5px;padding-top:4px;padding-bottom:4px}.hpl .hpli{width:20px;height:20px}

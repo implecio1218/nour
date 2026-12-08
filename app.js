@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '93';
+const APP_V = '94';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -656,7 +656,7 @@ async function viewHome() {
     <section class="hero sky-${SKY}"><div class="pat"></div>${SKY === 'day' ? '' : '<div class="hstars" aria-hidden="true"></div>'}${SKY === 'day' ? '<div class="hcloud" aria-hidden="true"></div>' : ''}${skyArt(SKY, `<svg class="hmoon" viewBox="0 0 160 160" aria-hidden="true"><defs><radialGradient id="hmg" cx="40%" cy="40%" r="70%"><stop offset="0" stop-color="#fff4cf"/><stop offset="1" stop-color="#e8c26a"/></radialGradient></defs><circle cx="80" cy="80" r="74" fill="#f6dc95" opacity=".06"/><path d="M98 28a56 56 0 1 0 34 92A48 48 0 1 1 98 28z" fill="url(#hmg)" opacity=".9"/><g fill="#fff4cf"><circle cx="34" cy="38" r="1.6"/><circle cx="142" cy="30" r="1.2"/><circle cx="24" cy="112" r="1.1"/><circle cx="128" cy="140" r="1.4"/></g></svg>`)}
       <span class="hdate" style="font-size:13px;font-weight:600;color:#d9cfe6">${esc(greg())}${hijri() ? ' · ' + esc(hijri()) : ''}</span>
       <a class="hgear" href="#/reglages" aria-label="Réglages">${I.gear}</a><a class="hgear htr" href="#/traduire" aria-label="Traduire"><i class="htring"></i><span lang="ar">ع</span><b class="htb">⇄</b></a><h1>As-salâmou ‘alaykoum</h1>
-      <span style="font-size:14px;color:#d9cfe6">Que ta journée soit bénie.</span>
+      <a id="hprayer" class="hpl" href="#/prieres"><span class="hplt">Que ta journée soit bénie.</span></a>
       <button class="askbar" id="askbar">${NOUR_ICON(22)}<span>Demande à Nour : une doua, un acte, une situation…</span></button>
     </section>
 ${!inKSA() && (S.goal === 'prepa' || S.goal === 'omra') ? `<a class="gomra" href="${S.goal === 'prepa' ? '#/depart' : '#/omra/run?m=o'}"><span class="gok">${S.goal === 'prepa' ? 'Je prépare ma omra' : 'Ma omra'}</span><b>${S.goal === 'prepa' ? 'Avant le départ : la checklist' : store.get('omra.pos.o', 0) ? 'Reprendre ma omra' : 'Commencer ma omra'}</b><small>${S.goal === 'prepa' ? 'Papiers, ihram, téléphone, douas à préparer' : 'Une étape par écran, jusqu’à la fin'}</small><span class="chev">›</span></a>` : ''}
@@ -664,7 +664,6 @@ ${inKSA() ? `<div class="trip"><span class="kicker" style="color:#7ff0dd">En voy
     <div id="hgrp"></div>
     <div id="hfajr"></div>
     <div id="hday" class="hday"><div class="dayc skel"></div></div>
-    <div id="hprayer" style="padding:14px 16px 0"></div>
     <div id="hinstall"></div>
     <div id="hqa" class="hcq"></div>
     <div class="tiles3">
@@ -3018,11 +3017,15 @@ function startCompass(q) {
 async function homePrayer() {
   const box = $('#hprayer'); if (!box) return;
   const pos = store.get('pos', null) || (await getPos());
-  if (!pos) { box.innerHTML = `<a class="hpray locask" href="#/prieres"><span class="lico">${'<svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#e8c26a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 5.5l2.8 6.5h-5.6z" fill="#e8c26a"/><path d="M12 18.5l-2.8-6.5h5.6z" fill="#e8c26a" opacity=".35"/></svg>'}</span><span style="flex:1;min-width:0"><span class="kicker" style="color:var(--gold)">Horaires de prière et qibla</span><b>Calculés selon ta position</b><small>Sans internet, sur ton téléphone</small></span><span class="lbtn">Activer</span></a>`; return; }
-  const np = nextPrayer(pos, S.ptm || autoMethod(pos), !!S.hanafi);
-  box.innerHTML = `<a class="hpray" href="#/prieres"><span style="flex:1"><span class="kicker" style="color:var(--gold)">Prochaine prière · ${placeName(pos)}</span><b>${PNAMES[np.k]} · ${hm(np.at)}</b></span><span class="pleft">dans ${fmtLeft(np.at - new Date())}</span><span class="qmini" style="--q:${qiblaBearing(pos.lat, pos.lng)}deg" aria-label="Qibla">${'<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24"><path d="M12 3l4 9h-8z" fill="#e8c26a"/><path d="M12 21l-4-9h8z" fill="#3a4666"/></svg>'}</span></a>`;
+  if (!$('#hprayer')) return;
+  if (!pos) { box.className = 'hpl ask'; box.innerHTML = `<i class="hpli"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></i><b>Horaires de prière</b><span class="hplt">Activer</span><em>›</em>`; return; }
+  const np = nextPrayer(pos, S.ptm || autoMethod(pos), !!S.hanafi); const left = np.at - new Date();
+  box.className = 'hpl' + (left < 20 * 60000 ? ' soon' : '');
+  box.setAttribute('aria-label', `Prochaine prière : ${PNAMES[np.k]} à ${hm(np.at)}, dans ${fmtLeft(left)}. Ouvrir Prières et qibla`);
+  box.innerHTML = `<i class="hpli"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></i><b>${PNAMES[np.k]} ${hm(np.at)}</b><span class="hplt">· dans ${fmtLeft(left)}</span><em>›</em>`;
   if (!pos.t || Date.now() - pos.t > 30 * 60 * 1000) getPos();
 }
+setInterval(() => { if (route && route.name === 'home' && document.visibilityState === 'visible') homePrayer(); }, 60000);
 
 
 /* ---------- omra pas à pas ---------- */
