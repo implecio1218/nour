@@ -1605,3 +1605,19 @@ body[data-r="voiture"] #tabs{display:none!important}body[data-r="voiture"] #view
 .hero.sky-day .hpl:not(.soon){background:rgba(20,30,60,.28)}
 @media (prefers-reduced-motion:reduce){.hpl.soon{animation:none}}
 .hpl{margin-top:5px;padding-top:4px;padding-bottom:4px}.hpl .hpli{width:20px;height:20px}
+
+/* prochaine prière : carte verre */
+.hpl.hpc{display:flex;width:fit-content;max-width:min(300px,74%);gap:11px;margin-top:10px;padding:8px 14px 8px 8px;border-radius:20px;background:linear-gradient(135deg,rgba(255,255,255,.18),rgba(255,255,255,.06));box-shadow:inset 0 1px 0 rgba(255,255,255,.25),inset 0 0 0 1px rgba(255,255,255,.12),0 10px 24px -14px rgba(0,0,0,.6)}
+.hring{position:relative;flex:none;width:46px;height:46px;display:grid;place-items:center}
+.hring svg{position:absolute;inset:0;transform:rotate(-90deg)}
+.hring .hrt{fill:rgba(0,0,0,.22);stroke:rgba(255,255,255,.14);stroke-width:3.5}
+.hring .hrp{fill:none;stroke:var(--gold);stroke-width:3.5;stroke-linecap:round;filter:drop-shadow(0 0 4px rgba(232,194,106,.7));transition:stroke-dasharray .6s}
+.hring b{position:relative;font:800 12.5px/1 system-ui;color:#fff;letter-spacing:-.02em}.hring b small{font-size:8.5px;font-weight:700;opacity:.8;margin:0 1px}
+.hpm{display:grid;gap:2px;min-width:0}
+.hpk{font:800 9.5px/1 system-ui;letter-spacing:.12em;text-transform:uppercase;color:var(--gold)}
+.hpn{display:flex;align-items:baseline;gap:7px;white-space:nowrap}.hpn b{font:600 19px/1.05 Fraunces,Jakarta,serif;color:#fff}.hpn i{font:700 14px/1 system-ui;font-style:normal;color:#e6def2;font-variant-numeric:tabular-nums}
+.hptl{display:flex;gap:4px;margin-top:3px}.hptl i{width:14px;height:3px;border-radius:2px;background:rgba(255,255,255,.22)}.hptl i.d{background:rgba(232,194,106,.75)}.hptl i.n{background:#7ff0dd;box-shadow:0 0 6px #7ff0dd}
+.hpl.hpc em{align-self:center;font-size:18px;color:rgba(255,255,255,.55)}
+.hpl.hpc.soon{background:linear-gradient(135deg,rgba(255,227,163,.96),rgba(232,194,106,.92))}
+.hpl.hpc.soon .hpk,.hpl.hpc.soon .hpn b,.hpl.hpc.soon .hpn i,.hpl.hpc.soon .hring b{color:#2b1d05}.hpl.hpc.soon .hrp{stroke:#2b1d05;filter:none}.hpl.hpc.soon .hrt{fill:rgba(255,255,255,.35);stroke:rgba(0,0,0,.12)}.hpl.hpc.soon .hptl i{background:rgba(0,0,0,.18)}.hpl.hpc.soon .hptl i.n{background:#2b1d05;box-shadow:none}.hpl.hpc.soon em{color:#4a3510}
+.hero.sky-day .hpl.hpc:not(.soon){background:linear-gradient(135deg,rgba(20,30,70,.38),rgba(20,30,70,.18))}
