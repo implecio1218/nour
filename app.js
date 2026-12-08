@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '145';
+const APP_V = '146';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -2543,7 +2543,8 @@ async function heDownloadAll(btn) {
 
 /* ---------- assistant Nour en ligne (Claude, clé API stockée sur le téléphone) ---------- */
 const AI_MODELS = ['claude-sonnet-5-5', 'claude-sonnet-4-5'];
-const gAi = () => { const c = store.get('grp.cache', null); return !!(store.get('grp', null) && c && c.group && c.group.ai); };
+const gAiG = () => { try { const me = store.get('grp', null); if (!me) return null; const c = store.get('grp.cache', null); if (c && c.group && c.group.ai) return me; return (store.get('grps', null) || []).find((x) => { const k = store.get('grp.c.' + x.gid, null); return x.gid !== me.gid && k && k.group && k.group.ai; }) || null; } catch { return null; } };
+const gAi = () => !!gAiG();
 const aiOK = () => !!(S.key || gAi());
 const AI_SYS = `Tu es Nour, l'assistant d'une application musulmane sunnite francophone. Tu réponds à un pèlerin pendant sa omra.
 Règles absolues :
@@ -2585,7 +2586,7 @@ async function callClaude(system, user, maxTokens = 700) {
   for (const model of AI_MODELS) {
     let res;
     try {
-      res = viaG ? await fetch(PUSH_URL + '/g/ai', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...gAuthB(), model, max_tokens: maxTokens, system, messages: [{ role: 'user', content: user }] }) })
+      res = viaG ? await fetch(PUSH_URL + '/g/ai', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...gAuthOf(gAiG()), model, max_tokens: maxTokens, system, messages: [{ role: 'user', content: user }] }) })
       : await fetch('https://api.anthropic.com/v1/messages', {
         method: 'POST',
         headers: { 'content-type': 'application/json', 'x-api-key': S.key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
@@ -3383,6 +3384,25 @@ const G_PLACES = ['Porte 79 · Roi Fahd', 'Porte 1 · Roi Abdelaziz', 'Tour de l
 const G = { st: null, timer: 0, share: null, last: 0 };
 const gMe = () => store.get('grp', null);
 const gAuthB = () => { const g = gMe(); return g ? { gid: g.gid, mid: g.mid, tok: g.tok } : null; };
+const gAuthOf = (g) => ({ gid: g.gid, mid: g.mid, tok: g.tok });
+function gList() { const me = gMe(); let l = store.get('grps', null) || []; if (me && !l.some((x) => x.gid === me.gid)) l = [...l, me]; l = l.map((x) => (me && x.gid === me.gid ? me : x)); store.set('grps', l); return l; }
+function gPark() { const me = gMe(); if (!me) return; store.set('grp.c.' + me.gid, store.get('grp.cache', null)); store.set('grp.s.' + me.gid, store.get('grp.seen', 0)); }
+function gUse(g) { const cur = gMe(); if (cur && g && cur.gid === g.gid) return; gList(); if (G.share) gShareStop(); gPark(); store.set('grp', g || null); store.set('grp.cache', g ? store.get('grp.c.' + g.gid, null) : null); store.set('grp.seen', g ? store.get('grp.s.' + g.gid, 0) || 0 : 0); G.st = store.get('grp.cache', null); G.pend = []; G.autoK = ''; gSwAuth(); }
+function gAdd(g) { const l = gList(); gUse(g); store.set('grps', [...l.filter((x) => x.gid !== g.gid), g]); gSwAuth(); }
+function gDrop(gid) { const l = gList().filter((x) => x.gid !== gid); store.set('grps', l); store.set('grp.c.' + gid, null); store.set('grp.s.' + gid, null); const me = gMe(); if (me && me.gid === gid) { if (G.share) gShareStop(); store.set('grp', null); store.set('grp.cache', null); store.set('grp.seen', 0); G.st = null; if (l[0]) gUse(l[0]); } gSwAuth(); }
+function gUnread(gid) { const me = gMe(); const act = me && me.gid === gid; const c = store.get(act ? 'grp.cache' : 'grp.c.' + gid, null); const seen = store.get(act ? 'grp.seen' : 'grp.s.' + gid, 0) || 0; if (!c || !c.events) return { n: 0, lost: false }; return { n: c.events.filter((e) => e.kind === 'say' && e.mid !== c.me && e.at > seen).length, lost: c.events.some((e) => e.kind === 'lost' && Date.now() - e.at < 3600e3 && e.mid !== c.me) }; }
+async function gOthers() {
+  const me = gMe(); const l = gList().filter((x) => !me || x.gid !== me.gid);
+  await Promise.all(l.map(async (x) => { try { const r = await gApi('state', { ...gAuthOf(x), push: gPushId() }); if (r.ok && r.members) store.set('grp.c.' + x.gid, r); else if (r.err === 'auth') gDrop(x.gid); } catch {} }));
+  gTabs();
+}
+function gTabs() {
+  const el = $('#gxtabs'); if (!el) return; const l = gList(), me = gMe(); if (!me || l.length < 2) { el.hidden = true; el.innerHTML = ''; return; }
+  el.hidden = false; el.innerHTML = l.map((x) => { const u = x.gid === me.gid ? { n: 0 } : gUnread(x.gid); return `<button class="gxtab ${x.gid === me.gid ? 'on' : ''}" data-gsw="${x.gid}">${esc(x.name || 'Groupe')}${u.lost ? '<i class="red">!</i>' : u.n ? `<i>${u.n > 9 ? '9+' : u.n}</i>` : ''}</button>`; }).join('');
+  el.querySelectorAll('[data-gsw]').forEach((b) => (b.onclick = () => gSwitch(b.dataset.gsw)));
+}
+function gSwitch(gid) { const t = gList().find((x) => x.gid === gid); const me = gMe(); if (!t || (me && me.gid === gid)) return; buzz(8); gUse(t); history.replaceState(null, '', '#/groupe'); viewGroupe(); }
+function gAddSheet() { sheet(`<h2>Ajouter un autre groupe</h2><p class="muted">Tu gardes « ${esc((gMe() || {}).name || 'ton groupe')} » et tu en ajoutes un autre : ta famille, ton groupe de omra… Tu passes de l’un à l’autre avec les onglets en haut de l’écran Groupe.</p><button class="bigbtn" id="ga1">Créer un groupe</button><button class="act" id="ga2" style="justify-content:center;margin-top:8px">J’ai reçu un lien d’invitation</button>`, (p2) => { p2.querySelector('#ga1').onclick = gCreate; p2.querySelector('#ga2').onclick = gPaste; }); }
 async function gApi(path, body = {}) {
   const r = await fetch(PUSH_URL + '/g/' + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
   const j = await r.json().catch(() => ({ ok: false })); if (!r.ok && !j.err) j.err = 'http' + r.status; return j;
@@ -3420,14 +3440,14 @@ function gForm(title, sub, fields, btn, onok) {
 function gCreate() {
   gForm('Créer un groupe', 'Privé : seules les personnes qui ont ton lien peuvent entrer.', ['group'], 'Créer le groupe', async ({ name, group, color }) => {
     const r = await gApi('create', { group, name, color, push: gPushId() }); if (!r.ok || !r.gid) throw new Error(r.err || 'srv');
-    store.set('grp', { gid: r.gid, key: r.key, mid: r.mid, tok: r.tok, name: r.name, color }); closeSheet(); toast('Groupe créé : invite tes proches'); viewGroupe();
+    gAdd({ gid: r.gid, key: r.key, mid: r.mid, tok: r.tok, name: r.name, color }); closeSheet(); toast('Groupe créé : invite tes proches'); history.replaceState(null, '', '#/groupe'); viewGroupe();
   });
 }
 function gJoin(gid, key) {
   gForm('Rejoindre le groupe', 'Tu as reçu une invitation. Tes proches verront ton prénom et ce que tu choisis de partager, rien d’autre.', [], 'Rejoindre', async ({ name, color }) => {
     const r = await gApi('join', { gid, key, name, color, push: gPushId() });
     if (!r.ok || !r.mid) { if (r.err === 'lien') { closeSheet(); toast('Ce lien n’est plus valable : demande-en un nouveau'); return; } throw new Error(r.err || 'srv'); }
-    store.set('grp', { gid: r.gid, key, mid: r.mid, tok: r.tok, name: r.name, color }); closeSheet(); toast(`Bienvenue dans « ${r.name} »`); history.replaceState(null, '', '#/groupe'); viewGroupe();
+    gAdd({ gid: r.gid, key, mid: r.mid, tok: r.tok, name: r.name, color }); closeSheet(); toast(`Bienvenue dans « ${r.name} »`); history.replaceState(null, '', '#/groupe'); viewGroupe();
   });
 }
 function gPrayerTime(k, off) {
@@ -3505,7 +3525,7 @@ function gRdvCard(r, st) {
 }
 async function gRefresh(silent) {
   if (route.name !== 'groupe' || !gMe()) return;
-  try { const st = await gApi('state', { ...gAuthB(), push: gPushId() }); if (st.ok && st.members) { G.st = st; store.set('grp.cache', st); gDraw(); } else if (st.err === 'auth') { store.set('grp', null); toast('Tu ne fais plus partie de ce groupe'); viewGroupe(); } }
+  try { const st = await gApi('state', { ...gAuthB(), push: gPushId() }); if (st.ok && st.members) { G.st = st; store.set('grp.cache', st); gDraw(); } else if (st.err === 'auth') { gDrop(gMe().gid); toast('Tu ne fais plus partie de ce groupe'); viewGroupe(); } }
   catch (e) { console.error('grp', e); if (!silent) toast('Pas de réseau : affichage de la dernière mise à jour'); }
 }
 function gChat(st) {
@@ -3571,9 +3591,9 @@ async function gNotifOn() {
 }
 function gAutoSt(st, tx) {
   if (!gMe()) return; const k = st + '|' + tx; if (G.autoK === k) return; G.autoK = k;
-  clearTimeout(G.autoT); G.autoT = setTimeout(() => { gApi('status', { ...gAuthB(), st, tx }).catch(() => { G.autoK = ''; }); const c = store.get('grp.cache', null); const me = c && c.members.find((m) => m.me); if (me) { me.st = st; me.st_tx = tx; me.st_at = Date.now(); store.set('grp.cache', c); } }, 1500);
+  clearTimeout(G.autoT); G.autoT = setTimeout(() => { gList().forEach((x) => gApi('status', { ...gAuthOf(x), st, tx }).catch(() => { G.autoK = ''; })); const c = store.get('grp.cache', null); const me = c && c.members.find((m) => m.me); if (me) { me.st = st; me.st_tx = tx; me.st_at = Date.now(); store.set('grp.cache', c); } }, 1500);
 }
-function gSwAuth() { try { const a = gAuthB(); caches.open('nour-push-cfg').then((c) => (a ? c.put('/grp', new Response(JSON.stringify(a), { headers: { 'content-type': 'application/json' } })) : c.delete('/grp'))).catch(() => {}); } catch {} }
+function gSwAuth() { try { const a = gAuthB(); const m = {}; (store.get('grps', null) || []).forEach((x) => (m[x.gid] = gAuthOf(x))); if (a) m[a.gid] = a; caches.open('nour-push-cfg').then((c) => { const J = (o) => new Response(JSON.stringify(o), { headers: { 'content-type': 'application/json' } }); if (a) { c.put('/grp', J(a)); c.put('/grps', J(m)); } else { c.delete('/grp'); c.delete('/grps'); } }).catch(() => {}); } catch {} }
 const gCall = (st) => { const c = st.events.find((e) => e.kind === 'call' && Date.now() - e.at < 45 * 60000); if (!c) return null; const here = new Set(st.events.filter((e) => e.kind === 'here' && e.text === c.id).map((e) => e.mid)); here.add(c.mid); return { c, here, by: st.members.find((m) => m.mid === c.mid), miss: st.members.filter((m) => !here.has(m.mid)) }; };
 function gCallCard(st) {
   const k = gCall(st); if (!k) return ''; const tot = st.members.length; const n = tot - k.miss.length; const ok = k.here.has(st.me);
@@ -3686,14 +3706,15 @@ function gPanel() {
     <div class="gmembers">${st.members.map((m) => `<div class="gmem">${gAv(m, 36)}<span><b>${esc(m.name)}${m.me ? ' (moi)' : ''}${m.mid === st.group.owner ? ' · créateur' : ''}</b><small>${G_ST[m.st] ? G_ST[m.st][1] + ' ' + G_ST[m.st][0] : ''}${m.st_tx ? ' · ' + esc(m.st_tx) : ''}${m.st_at ? ' · ' + ago(m.st_at) : ''}${(m.sg || []).length ? ' · ' + esc(m.sg.join(', ')) : ''}</small></span>${m.pos && !m.me ? `<button class="gkick" data-nav="${m.mid}" aria-label="Rejoindre">${plIcon('rdv', 16)}</button>` : ''}${owner && !m.me ? `<button class="gkick" data-kick="${m.mid}" aria-label="Retirer">✕</button>` : ''}</div>`).join('')}</div>
     ${owner ? `<div class="gxai"><span class="gxsi">${NOUR_ICON(20)}</span><span class="gxlt"><b>Nour en ligne pour le groupe</b><small>${st.group.ai ? 'Activé : chacun peut poser 20 questions par jour avec ta clé, qui reste sur le serveur.' : S.key ? 'Chacun pourra poser 20 questions par jour avec ta clé. Elle reste sur le serveur, personne ne la voit.' : 'Ajoute d’abord ta clé Claude dans les Réglages.'}</small></span>${S.key || st.group.ai ? `<label class="remsw"><input type="checkbox" id="gaisw" ${st.group.ai ? 'checked' : ''}><i></i></label>` : ''}</div>${st.group.ai ? '<p class="gfine">Conseil : fixe un plafond de dépense mensuel dans ta console Claude (Limites).</p>' : ''}` : st.group.ai ? `<div class="gxai"><span class="gxsi">${NOUR_ICON(20)}</span><span class="gxlt"><b>Nour en ligne offert par le groupe</b><small>${S.key ? 'Tu utilises ta propre clé.' : '20 questions par jour, sans clé à ajouter.'}</small></span></div>` : ''}
     <div id="gbody">${gSgHtml(st)}</div>
+    <button class="act gxaddg" id="gxaddg">＋ Ajouter un autre groupe<small>famille, autre groupe de omra…</small></button>
     <div class="gxpanf">${owner ? '<button class="ghost" id="grekey">Changer le lien d’invitation</button>' : ''}<button class="ghost" id="gleave" style="color:#ff9c7a">Quitter le groupe</button></div>`, (pn) => {
-    pn.querySelector('#pinv').onclick = () => gShareInvite(st);
+    pn.querySelector('#pinv').onclick = () => gShareInvite(st); pn.querySelector('#gxaddg').onclick = gAddSheet;
     const rn = pn.querySelector('#gxren'); if (rn) rn.onclick = () => sheet(`<h2>Nom du groupe</h2><input class="nomin" id="grn" maxlength="40" value="${esc(st.group.name)}"><button class="bigbtn" id="grnok" style="margin-top:10px">Enregistrer</button>`, (p2) => { const i = p2.querySelector('#grn'); setTimeout(() => { i.focus(); i.select(); }, 100); const go = async () => { const v = i.value.trim(); if (!v) return; const r = await gApi('rename', { ...A, group: v }).catch(() => ({ ok: false })); if (!r.ok) { toast('Pas enregistré : vérifie ton réseau'); return; } st.group.name = r.name; store.set('grp.cache', st); const me = gMe(); if (me) store.set('grp', { ...me, name: r.name }); gDraw(); toast('Groupe renommé'); gPanel(); }; p2.querySelector('#grnok').onclick = go; i.onkeydown = (e) => { if (e.key === 'Enter') go(); }; });
     pn.querySelectorAll('[data-nav]').forEach((b) => (b.onclick = () => { const m = st.members.find((x) => x.mid === b.dataset.nav); if (m && m.pos) gNav(m); }));
     pn.querySelectorAll('[data-kick]').forEach((b) => (b.onclick = async () => { const m = st.members.find((x) => x.mid === b.dataset.kick); sheet(`<h2>Retirer ${esc(m ? m.name : '')} ?</h2><p class="muted">Il ou elle ne verra plus le groupe.</p><button class="bigbtn" id="gk" style="background:#ff9c7a;color:#2a0d00">Retirer</button>`, (p2) => (p2.querySelector('#gk').onclick = async () => { await gApi('kick', { ...A, who: b.dataset.kick }).catch(() => {}); closeSheet(); gRefresh(); })); }));
     gSgBind(st, A, () => gPanel());
     const aw = pn.querySelector('#gaisw'); if (aw) aw.onchange = async () => { aw.disabled = true; const r = await gApi('aiset', aw.checked ? { ...A, on: true, key: S.key } : { ...A, on: false }).catch(() => ({ ok: false })); if (!r.ok) { aw.checked = !aw.checked; aw.disabled = false; toast(r.err === 'cle' ? 'Ta clé est refusée : vérifie-la dans les Réglages' : 'Pas enregistré : vérifie ton réseau'); return; } st.group.ai = r.ai; store.set('grp.cache', st); toast(r.ai ? 'Nour en ligne est offert au groupe' : 'Nour en ligne n’est plus partagé'); gPanel(); };
-    pn.querySelector('#gleave').onclick = () => sheet(`<h2>Quitter « ${esc(st.group.name)} » ?</h2><p class="muted">Tu pourras revenir avec un nouveau lien d’invitation.</p><button class="bigbtn" id="glv" style="background:#ff9c7a;color:#2a0d00">Quitter le groupe</button>`, (p2) => (p2.querySelector('#glv').onclick = async () => { gShareStop(); await gApi('leave', A).catch(() => {}); store.set('grp', null); store.set('grp.cache', null); gSwAuth(); closeSheet(); viewGroupe(); }));
+    pn.querySelector('#gleave').onclick = () => sheet(`<h2>Quitter « ${esc(st.group.name)} » ?</h2><p class="muted">Tu pourras revenir avec un nouveau lien d’invitation.${gList().length > 1 ? ' Tes autres groupes restent.' : ''}</p><button class="bigbtn" id="glv" style="background:#ff9c7a;color:#2a0d00">Quitter le groupe</button>`, (p2) => (p2.querySelector('#glv').onclick = async () => { gShareStop(); await gApi('leave', A).catch(() => {}); gDrop(A.gid); closeSheet(); history.replaceState(null, '', '#/groupe'); viewGroupe(); }));
     const rk = pn.querySelector('#grekey'); if (rk) rk.onclick = async () => { const r = await gApi('rekey', A).catch(() => ({})); if (r.ok) { st.group.key = r.key; toast('Nouveau lien créé : l’ancien ne marche plus'); gShareInvite(st); } };
   });
 }
@@ -3731,8 +3752,10 @@ function gBind() {
   const b = $('#gmsgs'); b.addEventListener('scroll', () => { if (gAtBottom(b)) $('#gxdown').hidden = true; }, { passive: true });
   const vv = window.visualViewport; if (vv) { const fit = () => { const g = $('#gx'); if (!g) { vv.removeEventListener('resize', fit); vv.removeEventListener('scroll', fit); return; } const bot = gAtBottom(b); g.style.height = vv.height + 'px'; g.style.top = vv.offsetTop + 'px'; if (bot) b.scrollTop = b.scrollHeight; }; vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); fit(); }
 }
+function gPaste() { sheet(`<h2>Coller le lien reçu</h2><input class="nomin" id="glink" placeholder="https://…#/groupe?j=…"><button class="bigbtn" id="glinkok" style="margin-top:10px">Continuer</button>`, (pn) => (pn.querySelector('#glinkok').onclick = () => { const v = pn.querySelector('#glink').value.trim(); const c = v.match(/\/g\/([A-Za-z0-9]{5})\b/); if (c) { location.href = `https://nouromra.com/g/${c[1]}`; return; } const m = v.match(/j=([0-9a-f]+)\.([0-9a-f]+)/); if (!m) { toast('Ce lien n’est pas une invitation Nour'); return; } gJoin(m[1], m[2]); })); }
 async function viewGroupe(q) {
-  clearInterval(G.timer);
+  clearInterval(G.timer); gList();
+  { const sw = q && q.get && q.get('g'); const t = sw && gList().find((x) => x.gid === sw); if (t) gUse(t); }
   const j = q && q.get && q.get('j'); if (q && q.get && q.get('lien') === 'perime') toast('Ce lien n’est plus valable : demande-en un nouveau');
   if (!gMe()) {
     $('#view').innerHTML = `<section class="ghero"><div class="pat"></div><div class="gorbit"><span class="gok">${IC.compass.replace(/width="24" height="24"/, 'width="40" height="40"')}</span>${[0, 1, 2, 3, 4, 5].map((i) => `<span class="gorb" style="--i:${i};--c:${G_COL[i * 2]}">${'HBYAMS'[i]}</span>`).join('')}</div>
@@ -3744,31 +3767,31 @@ async function viewGroupe(q) {
       <div style="padding:4px 16px 120px;display:grid;gap:10px"><button class="bigbtn" id="gnew">Créer un groupe</button><button class="act" id="gpaste" style="justify-content:center">J’ai reçu un lien d’invitation</button>
       ${!remPrefs().on ? '<p class="muted" style="font-size:12.5px;text-align:center">Active les rappels dans les réglages pour recevoir les alertes du groupe.</p>' : ''}</div>`;
     $('#gnew').onclick = gCreate;
-    $('#gpaste').onclick = () => sheet(`<h2>Coller le lien reçu</h2><input class="nomin" id="glink" placeholder="https://…#/groupe?j=…"><button class="bigbtn" id="glinkok" style="margin-top:10px">Continuer</button>`, (pn) => (pn.querySelector('#glinkok').onclick = () => { const v = pn.querySelector('#glink').value.trim(); const c = v.match(/\/g\/([A-Za-z0-9]{5})\b/); if (c) { location.href = `https://nouromra.com/g/${c[1]}`; return; } const m = v.match(/j=([0-9a-f]+)\.([0-9a-f]+)/); if (!m) { toast('Ce lien n’est pas une invitation Nour'); return; } gJoin(m[1], m[2]); }));
+    $('#gpaste').onclick = gPaste;
     if (j) { const [gid, key] = j.split('.'); if (gid && key) gJoin(gid, key); }
     return;
   }
-  if (j && !j.startsWith(gMe().gid)) toast('Tu es déjà dans un groupe : quitte-le pour en rejoindre un autre');
+  if (j) { const [jg, jk] = j.split('.'); const have = gList().find((x) => x.gid === jg); if (have) { if (have.gid !== gMe().gid) { gUse(have); } history.replaceState(null, '', '#/groupe'); } else if (jg && jk) setTimeout(() => gJoin(jg, jk), 300); }
   G.st = store.get('grp.cache', null); document.body.classList.add('reading');
   $('#view').innerHTML = `<div class="gx" id="gx"><header class="gxh"><a class="gxb" href="#/" aria-label="Retour">${I.back}</a>
       <button class="gxid" id="gxid" aria-label="Le groupe, membres et invitation"><span class="gxst" id="gxst"></span><span class="gxt"><b id="gtitle">${esc(gMe().name || 'Mon groupe')}</b><small id="gxsub">…</small></span></button>
       <button class="gxic" id="gxmap" aria-label="Où est le groupe">${IC.compass}</button>
       <button class="gxsos" id="glostb" aria-label="J’ai perdu le groupe"><span>!</span>Perdu</button></header>
-    <div class="gxpin" id="gxpin"></div><div class="gxfeed" id="gmsgs"><div class="empty">Chargement…</div></div>
+    <nav class="gxtabs" id="gxtabs" hidden></nav><div class="gxpin" id="gxpin"></div><div class="gxfeed" id="gmsgs"><div class="empty">Chargement…</div></div>
     <button class="gxdown" id="gxdown" hidden>↓ Nouveaux messages</button>
     <footer class="gxdock" id="gxdock"></footer></div>`;
-  G.pend = []; gBind(); gSwAuth();
+  G.pend = []; gBind(); gSwAuth(); gTabs(); gOthers();
   if (!G.myPos) getPos().then((p) => { if (p) { G.myPos = p; gFeed(G.st, true); } }).catch(() => {});
   gResume(); if (G.st) gDraw(); gRefresh();
-  G.timer = setInterval(() => { if (route.name === 'groupe' && document.visibilityState === 'visible') gRefresh(true); else if (route.name !== 'groupe') clearInterval(G.timer); }, 8000);
+  G.timer = setInterval(() => { if (route.name === 'groupe' && document.visibilityState === 'visible') { gRefresh(true); if (Date.now() - (G.oAt || 0) > 45000) { G.oAt = Date.now(); gOthers(); } } else if (route.name !== 'groupe') clearInterval(G.timer); }, 8000);
 }
 const HGR_PPL = '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.4"/><path d="M2.8 19.5c.6-3.4 3.2-5.3 6.2-5.3s5.6 1.9 6.2 5.3"/><circle cx="17" cy="9" r="2.6"/><path d="M16.2 14.4c2.6.1 4.5 1.8 5 4.6"/></svg>';
 function hgrInner() { return `<span class="hgri">${HGR_PPL}</span>`; }
 async function homeGroupe() {
   const el = $('#hgrp'); if (!el || !gMe()) return; let st = store.get('grp.cache', null);
-  const badge = (s2) => { const b = $('#hgrb'); if (!b || !s2) return; const n = s2.events.filter((e) => e.kind === 'say' && e.mid !== s2.me && e.at > store.get('grp.seen', 0)).length; const lost = s2.events.some((e) => e.kind === 'lost' && Date.now() - e.at < 60 * 60000 && e.mid !== s2.me); b.hidden = !n && !lost; b.textContent = lost ? '!' : n > 9 ? '9+' : n; b.classList.toggle('red', lost); const h = $('#hgr'); if (h) { h.classList.toggle('live', !!(n || lost)); const inner = h.querySelector('.hgri,.hgrs'); if (inner) inner.outerHTML = hgrInner(); } };
+  const badge = (s2) => { const b = $('#hgrb'); if (!b || !s2) return; const oth = gList().filter((x) => x.gid !== gMe().gid).map((x) => gUnread(x.gid)); const n = s2.events.filter((e) => e.kind === 'say' && e.mid !== s2.me && e.at > store.get('grp.seen', 0)).length + oth.reduce((a, u) => a + u.n, 0); const lost = s2.events.some((e) => e.kind === 'lost' && Date.now() - e.at < 60 * 60000 && e.mid !== s2.me) || oth.some((u) => u.lost); b.hidden = !n && !lost; b.textContent = lost ? '!' : n > 9 ? '9+' : n; b.classList.toggle('red', lost); const h = $('#hgr'); if (h) { h.classList.toggle('live', !!(n || lost)); const inner = h.querySelector('.hgri,.hgrs'); if (inner) inner.outerHTML = hgrInner(); } };
   badge(st);
-  try { const r = await gApi('state', { ...gAuthB(), push: gPushId() }); if (r.ok && r.members) { st = r; store.set('grp.cache', r); } } catch {}
+  try { const [r] = await Promise.all([gApi('state', { ...gAuthB(), push: gPushId() }), gOthers()]); if (r.ok && r.members) { st = r; store.set('grp.cache', r); } } catch {}
   if (!st || route.name !== 'home') return; badge(st);
   const lost = st.events.find((e) => e.kind === 'lost' && Date.now() - e.at < 60 * 60000 && !st.events.some((f) => f.kind === 'found' && f.mid === e.mid && f.at > e.at) && e.mid !== st.me);
   const r = st.rdv.find((x) => x.at > Date.now() - 10 * 60000 && x.at - Date.now() < 4 * 3600e3);
