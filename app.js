@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '85';
+const APP_V = '86';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -127,6 +127,7 @@ const P = {
   el: new Audio(), s: 0, a: 0, n: 0, playing: false, repeat: false, url: null, name: '', queue: null,
   playList(list) { if (!list.length) return; this.queue = list.slice(1); this.repeat = false; this.load(list[0][0], list[0][1], true, true); },
   async load(s, a, autoplay = true, inList = false) {
+    try { if (typeof QA !== 'undefined' && QA.el && !QA.el.paused) QA.el.pause(); } catch {}
     if (!inList) this.queue = null;
     D.stop();
     const ss = await surahs();
@@ -492,6 +493,7 @@ async function go() {
   else if (p[0] === 'nawawi') { route = { name: 'nawawi' }; await viewNawawi(p[1] ? +p[1] : null); window.scrollTo(0, 0); }
   else if (p[0] === 'acte') { history.replaceState(null, '', '#/'); route = { name: 'home' }; await viewHome(); await deeds(); if (DEEDS.byId.get(+p[1])) deedSheet(+p[1]); }
   else if (p[0] === 'depart') { route = { name: 'depart' }; await viewDepart(); window.scrollTo(0, 0); }
+  else if (p[0] === 'ecoute') { route = { name: 'ecoute' }; await viewEcoute(); window.scrollTo(0, 0); }
   else if (p[0] === 'groupe') { route = { name: 'groupe' }; await viewGroupe(q); window.scrollTo(0, 0); }
   else if (p[0] === 'fajr') { route = { name: 'fajr' }; await viewFajr(); window.scrollTo(0, 0); }
   else if (p[0] === 'bienvenue') { route = { name: 'bienvenue' }; await viewBienvenue(); }
@@ -564,6 +566,7 @@ const FEATS = [
   ['Coran', [
     ['#/coran', 'Lire le Coran', 'Arabe, phonétique, français, audio, tafsir'],
     ['#/coran/cherche', 'Chercher dans le Coran', 'Par mot ou par sens'],
+    ['#/ecoute', 'Écouter le Coran', 'Plus de 200 récitateurs, en voiture, hors ligne, à la voix'],
     ['#/hifz', 'Mémoriser', 'Verset par verset, avec répétition'],
   ]],
   ['Douas et protection', [
@@ -601,6 +604,7 @@ const TIPS = {
   adhkar: 'Astuce : touche la carte pour compter. Elle passe seule au dhikr suivant.',
   reperes: 'Astuce : enregistre ton hôtel et ta porte de sortie dès ton arrivée. La flèche te ramène même sans internet.',
   traduire: 'Astuce : appuie sur le micro et parle français, Nour traduit et lit la phrase à voix haute.',
+  ecoute: 'Astuce : touche « Parler à Nour » et dis « Mets Yâ-Sîn par Al-Muaiqly ». Les boutons du volant marchent aussi.',
   groupe: 'Astuce : invite tes proches avec « Inviter », le lien s’envoie par WhatsApp. Chacun choisit ce qu’il partage.',
   kaaba: 'Astuce : la Kaaba est toujours à ta gauche pendant le tawaf ; si la boussole hésite, touche le repère que tu vois.',
 };
@@ -700,7 +704,7 @@ async function viewCoran(tab) {
   const last = S.last && ss[S.last.s - 1];
   $('#view').innerHTML = `
     <div class="top">
-      <h1>Coran</h1>
+      <div style="display:flex;align-items:center;gap:10px"><h1 style="flex:1">Coran</h1><a class="icon-btn qhp" href="#/ecoute" aria-label="Écouter le Coran (récitateurs, voiture)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4.5" height="7" rx="2"/><rect x="16.5" y="14" width="4.5" height="7" rx="2"/></svg></a></div>
       <label class="search">${I.search}<input id="q" type="search" placeholder="Sourate, numéro, ou un mot du Coran" autocomplete="off" aria-label="Chercher une sourate"></label>
       <div class="seg" role="tablist" style="grid-template-columns:repeat(3,minmax(0,1fr));--acc:var(--blue)">
         <button role="tab" data-t="s" aria-selected="${tab === 's'}">Sourates</button>
@@ -1367,6 +1371,7 @@ function showSeg(acc) {
 }
 function bindSeg(root) { root.querySelectorAll('.seg [data-k]').forEach((b) => (b.onclick = () => toggleShow(b.dataset.k))); }
 function playItem(it, btn) {
+  try { if (QA.el && !QA.el.paused) QA.el.pause(); } catch {}
   if (it.au) D.play(it.au, btn);
   else if (it.q) { const l = []; for (const [s, a1, a2] of it.q) for (let a = a1; a <= a2; a++) l.push([s, a]); P.playList(l); }
 }
@@ -1513,6 +1518,7 @@ async function viewCar(mode, started) {
         <div class="crep"><span>Répétitions</span><div><button data-f="1" aria-pressed="${full}">Toutes</button><button data-f="0" aria-pressed="${!full}">10 max</button></div></div>
         <p class="cnote">Nour récite chaque dhikr autant de fois qu’il faut le dire, puis passe seul au suivant.</p>
         <button class="cgo" id="cargo"><span class="cgoi">${I.play}</span><span><b>Démarrer</b><small>Adhkar du ${matin ? 'matin' : 'soir'}</small></span></button>
+        <a class="cqa" href="#/ecoute"><span class="cqai">🎧</span><span style="flex:1;min-width:0"><b>Écouter le Coran</b><small>Récitateurs, reprise, à la voix</small></span><span class="chev">›</span></a>
       </div>`;
     view.querySelectorAll('[data-m]').forEach((b) => (b.onclick = () => location.replace(`#/voiture?m=${b.dataset.m}`)));
     view.querySelectorAll('[data-f]').forEach((b) => (b.onclick = () => { S.carFull = b.dataset.f === '1'; save(); viewCar(mode); }));
@@ -3384,6 +3390,383 @@ async function homeGroupe() {
   if (lost) { const m = st.members.find((x) => x.mid === lost.mid) || {}; el.innerHTML = `<a class="hgrp lost" href="#/groupe"><span class="glicon">!</span><span style="flex:1"><b>${esc(m.name || 'Un membre')} a perdu le groupe</b><small>${ago(lost.at)} · touche pour le rejoindre</small></span></a>`; }
   else if (r) { const mins = Math.round((r.at - Date.now()) / 60000); el.innerHTML = `<a class="hgrp" href="#/groupe"><span class="gstack">${st.members.slice(0, 3).map((m) => gAv(m, 30)).join('')}</span><span style="flex:1;min-width:0"><span class="kicker">${esc(st.group.name)} · rendez-vous</span><b>${esc(r.place)}</b><small>${hm(new Date(r.at))} · ${mins > 0 ? (mins >= 60 ? `dans ${Math.floor(mins / 60)} h ${String(mins % 60).padStart(2, '0')}` : `dans ${mins} min`) : 'maintenant'}</small></span><span class="chev">›</span></a>`; }
   else el.innerHTML = '';
+}
+
+/* ---------- Écouter le Coran (voiture, écran verrouillé, voix) ---------- */
+const QA_API = 'https://mp3quran.net/api/v3/reciters?language=fr';
+// repli hors ligne : récitateurs vérifiés sur mp3quran (riwaya Hafs), complétés par la liste en ligne
+const QA_BASE = [
+  { id: 'maher', name: 'Maher Al-Muaiqly', server: 'https://cdn.mp3quran.net/audio/maher-muaiqly/r3/' },
+  { id: 'luhaidan', name: 'Muhammad Al-Luhaidan', server: 'https://cdn.mp3quran.net/audio/muhammad-luhaidan/r1/' },
+  { id: 'muhaisni', name: 'Muhammad Al-Muhaisni', server: 'https://cdn.mp3quran.net/audio/muhammad-muhaisni/r1/' },
+  { id: 'ayyub', name: 'Muhammad Ayyub', server: 'https://cdn.mp3quran.net/audio/muhammad-ayyub/r2/' },
+  { id: 'akhdar', name: 'Ibrahim Al-Akhdar', server: 'https://cdn.mp3quran.net/audio/ibrahim-akhdar/r1/' },
+  { id: 'alaqmi', name: 'Akram Al-Alaqmi', server: 'https://cdn.mp3quran.net/audio/akram-alaqmi/r1/' },
+];
+// surnoms usuels → mots à retrouver dans le nom du récitateur
+const QA_NICK = { soudais: 'sudais', sudais: 'sudais', soudeis: 'sudais', afasy: 'afasy', alafasy: 'afasy', afassi: 'afasy', mishary: 'afasy', machari: 'afasy', mishari: 'afasy', maher: 'maher', mouaiqly: 'maher', muaiqly: 'maher', mouaykli: 'maher', shuraim: 'shur', shouraim: 'shur', chouraim: 'shur', husary: 'husar', housary: 'husar', hossary: 'husar', minshawi: 'minsh', minchaoui: 'minsh', abdelbasset: 'basit', abdulbasit: 'basit', basset: 'basit', basit: 'basit', ghamdi: 'ghamd', ghamidi: 'ghamd', shatri: 'shatr', chatri: 'shatr', ajmi: 'ajam', ajami: 'ajam', dossari: 'dosar', dosari: 'dossar', qatami: 'qatam', katami: 'qatam', luhaidan: 'luhaid', louhaydan: 'luhaid', lohaidan: 'luhaid', muhaisni: 'muhais', mouhaysni: 'muhais', ayyub: 'ayyub', ayoub: 'ayoub', jaber: 'jaber', jibril: 'jebril', jebril: 'jebril', hudhaify: 'hudhai', houdhayfi: 'hudhai', budair: 'budair', bukhatir: 'bukhat', yasser: 'yasser', idriss: 'idris', abkar: 'abkar', tablaoui: 'tabla', akhdar: 'akhdar', alaqmi: 'alaqmi', shuraym: 'shur', shuraim2: 'shur', rifai: 'rifai', kurdi: 'kurdi', kordi: 'kurdi', baleela: 'balil', balila: 'balil' };
+const QA = { el: null, rec: null, queue: [], qi: 0, loop: false, timer: 0, timerEnd: 0, stopAtEnd: false, list: null, saveT: 0, ui: null };
+const pad3 = (n) => String(n).padStart(3, '0');
+const qInit = (name) => { const w = String(name).replace(/\b(al|el|ad|as|ash|abu|abou)[ -]/gi, '').split(/[\s-]+/).filter(Boolean); return ((w[0] || '?')[0] + (w.length > 1 ? w[w.length - 1][0] : '')).toUpperCase(); };
+const qHue = (name) => { let h = 0; for (const c of String(name)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
+const qAv = (r, sz = 54) => `<span class="qini" style="--h:${qHue(r.name)};width:${sz}px;height:${sz}px;font-size:${Math.round(sz * 0.34)}px">${esc(qInit(r.name))}</span>`;
+const qaUrl = (rec, s) => rec.server + pad3(s) + '.mp3';
+async function qaReciters(force) {
+  const c = store.get('qa.recs', null);
+  if (c && !force && Date.now() - c.at < 14 * 864e5) return c.list;
+  try {
+    const r = await fetch(QA_API); const d = await r.json(); const out = [];
+    for (const x of d.reciters || []) {
+      const ms = (x.moshaf || []).filter((m) => /hafs/i.test(m.name || '') && +m.surah_total >= 1);
+      if (!ms.length) continue;
+      const m = ms.find((y) => /murattal|mourattal|psalmodi|مرتل/i.test(y.name)) || ms[0];
+      out.push({ id: 'm' + m.id, name: String(x.name).trim(), server: m.server.endsWith('/') ? m.server : m.server + '/', list: (m.surah_list || '').split(',').map(Number).filter(Boolean), kind: /mujaw|mojaw|moujaw/i.test(m.name) ? 'Mujawwad' : /educ|mu'?allim|mouallim/i.test(m.name) ? 'Enseignement' : '' });
+    }
+    out.sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+    if (out.length >= 5) { store.set('qa.recs', { at: Date.now(), list: out }); return out; }
+  } catch {}
+  return c ? c.list : QA_BASE;
+}
+const qaRecById = async (id) => (await qaReciters()).find((r) => r.id === id) || QA_BASE.find((r) => r.id === id) || null;
+const qaHas = (rec, s) => !rec.list || !rec.list.length || rec.list.includes(s);
+// ---------- normalisation et correspondances (sourates, récitateurs) ----------
+const qn = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[’'‘`ʿʾ\-_.]/g, ' ').replace(/\s+/g, ' ').trim();
+const qskel = (s) => qn(s).replace(/\b(al|el|ar|as|an|at|ad|ash|ath|az|adh|sourate|surat|sura|surah|la sourate|de|du|des|le|la|les|l)\b/g, ' ').replace(/[^a-z0-9 ]/g, '').replace(/(ou|u|o)/g, 'u').replace(/(ee|ii|y)/g, 'i').replace(/h/g, '').replace(/([a-z])\1+/g, '$1').replace(/\s+/g, '').trim();
+const qcons = (s) => qskel(s).replace(/[aeiu]/g, '');
+function qlev(a, b) { const m = a.length, n = b.length; if (!m) return n; if (!n) return m; let p = Array.from({ length: n + 1 }, (_, j) => j); for (let i = 1; i <= m; i++) { const c = [i]; for (let j = 1; j <= n; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; } return p[n]; }
+const QA_SNICK = { 1: ['fatiha', 'l ouverture', 'fatiah'], 2: ['baqara', 'la vache', 'bakara'], 3: ['al imran', 'imran', 'famille d imran'], 4: ['nisa', 'les femmes'], 18: ['kahf', 'la caverne', 'kaf'], 19: ['maryam', 'marie', 'myriam'], 36: ['yasin', 'ya sin', 'yassine', 'yacine', 'yassin'], 55: ['rahman', 'rahmane', 'le tout misericordieux'], 56: ['waqia', 'waqi a', 'l evenement'], 67: ['mulk', 'moulk', 'la royaute'], 112: ['ikhlas', 'le monotheisme pur', 'qoul houwa'], 113: ['falaq', 'l aube naissante'], 114: ['nas', 'les hommes', 'an nass'], 12: ['yusuf', 'youssef', 'joseph'], 32: ['sajda', 'la prosternation'], 76: ['insan', 'l homme'], 87: ['ala', 'le tres haut'], 88: ['ghashiya'], 62: ['jumua', 'joumoua', 'le vendredi'], 20: ['taha', 'ta ha'], 17: ['isra', 'le voyage nocturne'], 25: ['furqan'], 48: ['fath', 'la victoire eclatante'], 78: ['naba', 'la nouvelle'], 103: ['asr', 'le temps'], 108: ['kawthar', 'kawsar', 'l abondance'], 109: ['kafirun', 'les infideles'], 110: ['nasr', 'le secours'], 111: ['masad', 'lahab'], 97: ['qadr', 'la destinee', 'la nuit du destin'], 99: ['zalzala', 'la secousse'] };
+function qaFindSurah(text, SS) {
+  const t = qn(text);
+  const m = t.match(/\b(?:sourate|surah|sura|surat|numero|n)\s*(\d{1,3})\b/) || t.match(/^(\d{1,3})$/);
+  if (m && +m[1] >= 1 && +m[1] <= 114) return { best: SS[+m[1] - 1], alt: [] };
+  const words = t.split(' ').filter(Boolean); const cands = [];
+  // fenêtres de 1 à 4 mots
+  const grams = new Set(); for (let i = 0; i < words.length; i++) for (let k = 1; k <= 4 && i + k <= words.length; k++) grams.add(words.slice(i, i + k).join(' '));
+  for (const s of SS) {
+    const names = [s.tr, s.fr, ...(QA_SNICK[s.n] || [])];
+    let best = 99;
+    for (const g of grams) for (const nm of names) {
+      const a = qskel(g), b = qskel(nm); if (!a || !b || a.length < 2) continue;
+      if (a === b) best = Math.min(best, 0);
+      else {
+        const d = qlev(a, b) / Math.max(a.length, b.length); const dc = qlev(qcons(g), qcons(nm)) / Math.max(1, Math.max(qcons(g).length, qcons(nm).length));
+        if (b.length >= 3) best = Math.min(best, Math.min(d, dc + 0.12));
+      }
+    }
+    if (best < 0.42) cands.push({ s, d: best });
+  }
+  cands.sort((a, b) => a.d - b.d);
+  if (!cands.length) return null;
+  const alt = cands.slice(1).filter((c) => c.d - cands[0].d < 0.08 && c.s.n !== cands[0].s.n).map((c) => c.s);
+  return { best: cands[0].s, alt, d: cands[0].d };
+}
+function qaNickHit(name, key) { const n = qn(name).replace(/\s/g, ''); if (n.includes(key)) return true; const kc = qcons(key); return kc.length >= 3 && qcons(name).includes(kc); }
+function qaFindReciter(text, recs) {
+  const t = qn(text).replace(/\b(cheikh|sheikh|chaykh|imam|l imam|par|avec|recite par|recitee par)\b/g, ' ');
+  const toks = t.split(' ').filter((w) => w.length >= 3);
+  let best = null;
+  for (const w of toks) {
+    const key = QA_NICK[w.replace(/[^a-z]/g, '')]; if (key) { const r = recs.find((x) => qaNickHit(x.name, key)); if (r) return r; }
+  }
+  for (const r of recs) {
+    const parts = qn(r.name).split(' ').filter((p) => p.length >= 4 && !/^(abdul|abdel|abdallah|abdullah|muhammad|mohammed|mohamed|mohammad|ahmad|ahmed|ibrahim|khalid|saad)$/.test(p));
+    for (const w of toks) for (const p of parts) { const d = qlev(qskel(w), qskel(p)) / Math.max(qskel(w).length, qskel(p).length, 1); if (d <= 0.25 && (!best || d < best.d)) best = { r, d }; }
+  }
+  return best ? best.r : null;
+}
+// ---------- répertoire des commandes vocales ----------
+// renvoie { act, ... } ; cible les phrases du répertoire validé
+function qaParse(raw, SS, recs) {
+  let t = qn(raw).replace(/^(nour|nou?r|hey nour|dis nour|ok nour)\b[ ,]*/, '').trim();
+  if (!t) return { act: 'none' };
+  const has = (re) => re.test(t);
+  if (has(/annule (la )?minuterie|enleve (la )?minuterie|plus de minuterie/)) return { act: 'timerOff' };
+  if (has(/^(annule|laisse tomber|rien|non merci)\b/)) return { act: 'cancel' };
+  if (has(/^merci|^barak ?allah/)) return { act: 'thanks' };
+  if (has(/qu est ce que (je peux|on peut) dire|aide|comment (ca marche|t utiliser)|quelles? commandes?/)) return { act: 'help' };
+  // minuterie
+  let m;
+  if ((m = t.match(/(?:arrete|coupe|stop)\w*(?: tout| la lecture)? dans (\d{1,3}) ?(min|minute|minutes|h|heure|heures)\b/))) return { act: 'timer', min: +m[1] * (/^h/.test(m[2]) ? 60 : 1) };
+  if (has(/(arrete|coupe|stop)\w* (a|apres) la fin (de la|du) (sourate|piste|morceau)/)) return { act: 'timerEnd' };
+  if (has(/annule (la )?minuterie|enleve (la )?minuterie|plus de minuterie/)) return { act: 'timerOff' };
+  // contrôle
+  if (has(/^(pause|mets? (en )?pause|attends|chut)\b/)) return { act: 'pause' };
+  if (has(/^(stop|arrete|coupe|eteins)( tout| la lecture| le coran)?$/)) return { act: 'stop' };
+  if (has(/(sourate |piste )?(suivante|d apres|prochaine)|^(passe|saute|next)\b/) && !has(/priere/)) return { act: 'next' };
+  if (has(/(sourate |piste )?(precedente|d avant)|^reviens?\b(?! en arriere)/)) return { act: 'prev' };
+  if (has(/recommence|depuis le debut de la sourate|reprends? (la sourate )?(du|depuis le) debut/)) return { act: 'restart' };
+  if ((m = t.match(/(avance|recule|reviens en arriere|retour)\w*(?: de| d)? (\d{1,3}|une|un|deux|trente|quinze|dix) ?(s|sec|secondes?|min|minutes?)?/))) { const nums = { une: 1, un: 1, deux: 2, dix: 10, quinze: 15, trente: 30 }; let n = nums[m[2]] || +m[2]; if (/^min/.test(m[3] || '') || ((m[2] === 'une' || m[2] === 'un') && !m[3])) n *= 60; return { act: 'seek', sec: /recule|arriere|retour/.test(m[1]) ? -n : n }; }
+  if (has(/^(avance|recule)\b/)) return { act: 'seek', sec: /recule/.test(t) ? -15 : 15 };
+  if (has(/arrete de repeter|plus de (repetition|boucle)|enleve la boucle|desactive la boucle/)) return { act: 'loopOff' };
+  if (has(/repete (cette|la) sourate|en boucle|boucle/)) return { act: 'loopOn' };
+  if (has(/aleatoire|melange|au hasard|surprends?[ -]moi|n importe quelle sourate/)) return { act: has(/^(lecture )?aleatoire|melange/) ? 'shuffle' : 'random' };
+  if (has(/plus fort|monte le son|augmente/)) return { act: 'volUp' };
+  if (has(/moins fort|baisse le son|diminue/)) return { act: 'volDown' };
+  if (has(/(un )?autre recitateur|change (de )?recitateur|recitateur suivant/)) return { act: 'nextRec' };
+  // infos
+  if (has(/quelle sourate|c est quoi (cette|la) sourate|on (est|ecoute) (a|quelle)|c est laquelle/)) return { act: 'whatSurah' };
+  if (has(/qui (recite|c est|lit)|quel recitateur|c est qui/)) return { act: 'whoRec' };
+  if (has(/combien de temps|temps restant|il reste combien|ca dure combien/)) return { act: 'remaining' };
+  if (has(/prochaine priere|c est quand la priere|heure de la priere|quelle priere/)) return { act: 'nextPrayer' };
+  // favoris et listes
+  if (has(/(retire|enleve|supprime)\w* (des|de mes) favoris/)) return { act: has(/recitateur/) ? 'unfavRec' : 'unfavSurah' };
+  if (has(/(ajoute|mets?)\w* (ce |le )?recitateur (a|dans|en) (mes )?favoris/)) return { act: 'favRec' };
+  if (has(/(ajoute|mets?)\w* (cette sourate |la sourate |ca |ca )?(a|dans|en) (mes )?favoris|^favori/)) return { act: 'favSurah' };
+  if (has(/(ajoute|mets?)\w* .*(a|dans) (ma )?(playlist|liste)/)) return { act: 'addPl' };
+  // autres modes
+  if (has(/adhkar|azkar|adkar|dhikr|zikr/)) return { act: 'adhkar', mode: has(/soir/) ? 'soir' : 'matin' };
+  if (has(/doua?a? (du|de) voyage|invocation du voyage/)) return { act: 'travel' };
+  // listes
+  if (has(/khatma|tout le coran|depuis (le debut|al fatiha)|dans l ordre/)) return { act: has(/khatma|continue/) ? 'khatma' : 'all' };
+  if (has(/(mes )?favoris/) && has(/^(mets?|lance|joue|ecoute|lis)|^(mes )?favoris$/)) return { act: 'favs' };
+  if (has(/(ma )?playlist|ma liste/)) return { act: 'playlist' };
+  if ((m = t.match(/\b(?:juz|jouz|joz|djouz|hizb)\s*(\d{1,2}|amma|ama|tabarak)\b/)) || has(/juz amma|jouz amma|juz ama/)) { const v = m ? m[1] : 'amma'; const n = /amma|ama/.test(v) ? 30 : /tabarak/.test(v) ? 29 : +v; if (n >= 1 && n <= 30) return { act: 'juz', juz: n }; }
+  if (has(/sourates? courtes?|petites? sourates?/)) return { act: 'short' };
+  if (has(/^(reprends?|continue|relance|lecture|play|remets?)( la lecture| ou je (m etais|me suis) arrete| la ou| le coran)?\b/) && !has(/sourate|par /)) return { act: 'resume' };
+  // verset précis
+  let verse = null;
+  if (has(/ayat? ?al ?kursi|ayatoul ?koursi|ayat al korsi|verset du trone|ayat kursi/)) return { act: 'verse', s: 2, a: 255 };
+  if ((m = t.match(/(?:a partir du|du|depuis le|au) verset (\d{1,3})/))) verse = +m[1];
+  // sourate et/ou récitateur
+  let sPart = t, rPart = '';
+  const by = t.match(/^(.*?)\b(?:par|avec|recitee? par|de la voix de)\b (.+)$/); if (by) { sPart = by[1]; rPart = by[2]; }
+  sPart = sPart.replace(/^(mets?|met|lance|joue|ecoute|lis|passe|je veux|j aimerais|fais moi ecouter|fais ecouter|mets moi)\b/, '').replace(/\b(a partir du|du|depuis le|au) verset \d+/, '').trim();
+  const rec = rPart ? qaFindReciter(rPart, recs) : null;
+  if (!rPart && sPart) { const nk = sPart.split(' ').map((w) => QA_NICK[w.replace(/[^a-z]/g, '')]).find(Boolean); if (nk) { const r0 = recs.find((x) => qaNickHit(x.name, nk)); if (r0) return { act: 'reciter', rec: r0 }; } }
+  const sm = sPart ? qaFindSurah(sPart, SS) : null;
+  if (!rPart && !sm && sPart) { const r2 = qaFindReciter(sPart, recs); if (r2) return { act: 'reciter', rec: r2 }; }
+  if (sm) {
+    if (sm.alt.length) return { act: 'ask', opts: [sm.best, ...sm.alt].slice(0, 3), rec, verse };
+    return verse ? { act: 'verse', s: sm.best.n, a: verse, rec } : { act: 'surah', s: sm.best.n, rec };
+  }
+  if (rec) return { act: 'reciter', rec };
+  if (rPart) return { act: 'unknownRec', text: rPart };
+  return { act: 'unknown', text: raw };
+}
+window.__qaParse = async (q) => { const SS = await surahs(); const recs = await qaReciters(); const r = qaParse(q, SS, recs); if (r.rec) r.rec = r.rec.name; if (r.opts) r.opts = r.opts.map((s) => s.n); return r; };
+// ---------- lecteur ----------
+function qaEl() {
+  if (QA.el) return QA.el;
+  const a = new Audio(); a.preload = 'auto'; QA.el = a;
+  a.addEventListener('ended', () => { if (QA.stopAtEnd) { QA.stopAtEnd = false; qaSave(); qaUi(); toastSpeak('Fin de la sourate : je m’arrête.'); return; } if (QA.loop) { a.currentTime = 0; a.play(); return; } qaNext(true); });
+  a.addEventListener('timeupdate', () => { if (Date.now() - QA.saveT > 4000) { QA.saveT = Date.now(); qaSave(); } qaUiTick(); if (QA.timerEnd && Date.now() > QA.timerEnd) { QA.timerEnd = 0; a.pause(); qaSave(); qaUi(); } });
+  a.addEventListener('play', () => { qaUi(); if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing'; });
+  a.addEventListener('pause', () => { qaSave(); qaUi(); if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused'; });
+  a.addEventListener('error', () => { if (!QA.rec) return; toast(navigator.onLine ? 'Cette récitation ne répond pas : essaie un autre récitateur' : 'Pas de réseau : télécharge tes sourates avant de partir'); qaUi(); });
+  if ('mediaSession' in navigator) {
+    const ms = navigator.mediaSession; const H = (k, f) => { try { ms.setActionHandler(k, f); } catch {} };
+    H('play', () => a.play()); H('pause', () => a.pause()); H('nexttrack', () => qaNext()); H('previoustrack', () => qaPrev());
+    H('seekbackward', (d) => qaSeek(-(d.seekOffset || 15))); H('seekforward', (d) => qaSeek(d.seekOffset || 15));
+    H('seekto', (d) => { a.currentTime = d.seekTime; }); H('stop', () => { a.pause(); });
+  }
+  return a;
+}
+function qaSave() { if (!QA.rec || !QA.queue.length) return; store.set('qa.pos', { rec: QA.rec, queue: QA.queue, qi: QA.qi, t: QA.el ? Math.floor(QA.el.currentTime) : 0, list: QA.list, at: Date.now() }); const h = store.get('qa.hist', []).filter((x) => !(x.r === QA.rec.id && x.s === QA.queue[QA.qi])); h.unshift({ r: QA.rec.id, rn: QA.rec.name, s: QA.queue[QA.qi], at: Date.now() }); store.set('qa.hist', h.slice(0, 10)); }
+async function qaMeta() {
+  const SS = await surahs(); const s = SS[QA.queue[QA.qi] - 1];
+  if ('mediaSession' in navigator && s) navigator.mediaSession.metadata = new MediaMetadata({ title: `${s.tr} · ${s.fr}`, artist: QA.rec.name, album: 'Nour · Coran', artwork: [{ src: 'icon-192.png', sizes: '192x192', type: 'image/png' }, { src: 'icon-512.png', sizes: '512x512', type: 'image/png' }] });
+}
+async function qaPlay(rec, queue, qi = 0, t = 0, list = null) {
+  const a = qaEl(); stopAudio && stopAudio(); if (typeof carStop === 'function') carStop();
+  const q = queue.filter((s) => qaHas(rec, s)); if (!q.length) { toastSpeak(`${rec.name} n’a pas enregistré cette sourate. Choisis un autre récitateur.`); return false; }
+  QA.rec = rec; QA.queue = q; QA.qi = Math.min(qi, q.length - 1); QA.list = list;
+  a.src = qaUrl(rec, QA.queue[QA.qi]);
+  const go = () => { if (t) try { a.currentTime = t; } catch {} a.play().catch(() => toast('Touche ▶ pour lancer la lecture')); };
+  if (t) a.addEventListener('loadedmetadata', go, { once: true }); else go();
+  qaMeta(); qaSave(); qaUi(); return true;
+}
+function qaNext(auto) { if (!QA.rec) return; if (QA.qi < QA.queue.length - 1) { QA.qi++; QA.el.src = qaUrl(QA.rec, QA.queue[QA.qi]); QA.el.play().catch(() => {}); qaMeta(); qaSave(); qaUi(); } else if (auto) { qaSave(); qaUi(); toastSpeak('Fin de la liste.'); } else if (QA.queue.length === 1 && QA.queue[0] < 114 && !QA.list) { qaPlay(QA.rec, [QA.queue[0] + 1]); } }
+function qaPrev() { if (!QA.rec) return; if (QA.el.currentTime > 8 || QA.qi === 0) { if (QA.qi === 0 && QA.el.currentTime <= 8 && QA.queue.length === 1 && QA.queue[0] > 1 && !QA.list) { qaPlay(QA.rec, [QA.queue[0] - 1]); return; } QA.el.currentTime = 0; return; } QA.qi--; QA.el.src = qaUrl(QA.rec, QA.queue[QA.qi]); QA.el.play().catch(() => {}); qaMeta(); qaSave(); qaUi(); }
+function qaSeek(sec) { if (!QA.el || !QA.rec) return; QA.el.currentTime = Math.max(0, Math.min((QA.el.duration || 1e9) - 1, QA.el.currentTime + sec)); }
+async function qaResume() { const p = store.get('qa.pos', null); if (!p) return false; return qaPlay(p.rec, p.queue, p.qi, p.t, p.list); }
+const fmtT = (s) => { s = Math.max(0, Math.floor(s || 0)); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
+// ---------- voix de Nour ----------
+function say(text) { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'fr-FR'; const v = typeof trVoice === 'function' ? trVoice('fr') : null; if (v) u.voice = v; u.rate = 1.02; speechSynthesis.speak(u); return new Promise((r) => { u.onend = r; u.onerror = r; setTimeout(r, 9000); }); } catch { return Promise.resolve(); } }
+function toastSpeak(t) { toast(t); return say(t); }
+// ---------- téléchargement hors ligne ----------
+const QA_CACHE = 'nour-qa';
+async function qaIsDl(rec, s) { try { const c = await caches.open(QA_CACHE); return !!(await c.match(qaUrl(rec, s))); } catch { return false; } }
+async function qaDownload(rec, list, onProg) {
+  const c = await caches.open(QA_CACHE); let done = 0, bytes = 0;
+  for (const s of list) {
+    if (!qaHas(rec, s)) { done++; continue; } const u = qaUrl(rec, s);
+    if (!(await c.match(u))) { let r = null; try { r = await fetch(u, { mode: 'cors' }); if (!r.ok) r = null; } catch { r = null; } if (!r) try { r = await fetch(u, { mode: 'no-cors' }); } catch { r = null; } if (!r) { onProg && onProg(done, list.length, true); return false; } await c.put(u, r.clone()); try { bytes += +(r.headers.get('content-length') || 0); } catch {} }
+    done++; onProg && onProg(done, list.length);
+  }
+  const L = store.get('qa.dl', []); for (const s of list) if (!L.some((x) => x.r === rec.id && x.s === s)) L.push({ r: rec.id, rn: rec.name, s }); store.set('qa.dl', L); return true;
+}
+async function qaDeleteDl(item) { try { const rec = await qaRecById(item.r) || { server: '' }; const c = await caches.open(QA_CACHE); if (rec.server) await c.delete(qaUrl(rec, item.s)); } catch {} store.set('qa.dl', store.get('qa.dl', []).filter((x) => !(x.r === item.r && x.s === item.s))); }
+// ---------- exécution d'une commande ----------
+const QA_SHORT = [93, 94, 95, 97, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114];
+async function qaRun(cmd) {
+  const SS = await surahs(); const recs = await qaReciters();
+  const favR = S.qaFavR || []; const defRec = QA.rec || (store.get('qa.pos', null) || {}).rec || (favR.length && recs.find((r) => r.id === favR[0])) || recs.find((r) => /afasy/i.test(r.name)) || QA_BASE[0];
+  const sn = (n) => SS[n - 1] ? `${SS[n - 1].tr}` : `sourate ${n}`;
+  const cur = () => QA.rec && QA.queue.length ? QA.queue[QA.qi] : null;
+  switch (cmd.act) {
+    case 'none': return;
+    case 'cancel': return say('D’accord.');
+    case 'thanks': return say('Avec plaisir. Qu’Allah te protège sur la route.');
+    case 'help': return say('Tu peux dire par exemple : mets Ar-Rahmân. Yâ-Sîn par Al-Muaiqly. Le juz trente. Suivante. Pause. Reprends. Arrête dans vingt minutes. Ou : c’est quelle sourate ?');
+    case 'pause': QA.el && QA.el.pause(); return;
+    case 'stop': QA.el && QA.el.pause(); return say('J’arrête.');
+    case 'next': if (!QA.rec) return say('Rien en cours. Dis par exemple : mets Al-Kahf.'); qaNext(); return;
+    case 'prev': if (!QA.rec) return; qaPrev(); return;
+    case 'restart': if (QA.el && QA.rec) { QA.el.currentTime = 0; QA.el.play(); } return;
+    case 'seek': qaSeek(cmd.sec); return;
+    case 'loopOn': QA.loop = true; qaUi(); return say('Je répète cette sourate.');
+    case 'loopOff': QA.loop = false; qaUi(); return say('Plus de répétition.');
+    case 'volUp': if (QA.el) QA.el.volume = Math.min(1, QA.el.volume + 0.2); return QA.el && QA.el.volume >= 1 ? say('C’est déjà au maximum dans Nour : monte le volume de la voiture.') : null;
+    case 'volDown': if (QA.el) QA.el.volume = Math.max(0.2, QA.el.volume - 0.2); return;
+    case 'timer': QA.timerEnd = Date.now() + cmd.min * 60000; QA.stopAtEnd = false; qaUi(); return say(`D’accord, j’arrête dans ${cmd.min} minutes.`);
+    case 'timerEnd': QA.stopAtEnd = true; QA.timerEnd = 0; qaUi(); return say('J’arrête à la fin de la sourate.');
+    case 'timerOff': QA.stopAtEnd = false; QA.timerEnd = 0; qaUi(); return say('Minuterie annulée.');
+    case 'whatSurah': { const s = cur(); return say(s ? `Sourate ${sn(s)}, ${SS[s - 1].fr}, numéro ${s}.` : 'Rien en cours.'); }
+    case 'whoRec': return say(QA.rec ? `C’est ${QA.rec.name}.` : 'Rien en cours.');
+    case 'remaining': { if (!QA.el || !QA.rec) return say('Rien en cours.'); const r = Math.max(0, (QA.el.duration || 0) - QA.el.currentTime); const mn = Math.round(r / 60); return say(QA.el.duration ? (mn < 1 ? 'Moins d’une minute.' : `Il reste environ ${mn} minute${mn > 1 ? 's' : ''} sur cette sourate.`) : 'Je ne connais pas encore la durée.'); }
+    case 'nextPrayer': { const pos = store.get('pos', null); if (!pos) return say('Active ta position dans Nour pour les horaires.'); const now = new Date(); const T = prayerTimes(now, pos.lat, pos.lng, S.ptm || autoMethod(pos), !!S.hanafi); const k = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'].find((x) => T[x] > now); if (!k) { const d = new Date(now); d.setDate(d.getDate() + 1); const T2 = prayerTimes(d, pos.lat, pos.lng, S.ptm || autoMethod(pos), !!S.hanafi); return say(`Prochaine prière : Fajr demain à ${hm(T2.fajr)}.`); } const mn = Math.round((T[k] - now) / 60000); return say(`${PNAMES[k].replace(/'/g, '')} à ${hm(T[k])}, dans ${mn >= 60 ? Math.floor(mn / 60) + ' heure ' + (mn % 60) : mn} minutes.`); }
+    case 'favSurah': { const s = cur(); if (!s) return say('Rien en cours.'); S.qaFavS = [...new Set([...(S.qaFavS || []), s])]; save(); qaUi(); return say(`${sn(s)} est dans tes favoris.`); }
+    case 'unfavSurah': { const s = cur(); if (!s) return; S.qaFavS = (S.qaFavS || []).filter((x) => x !== s); save(); qaUi(); return say('Retirée des favoris.'); }
+    case 'favRec': if (!QA.rec) return; S.qaFavR = [...new Set([QA.rec.id, ...(S.qaFavR || [])])]; save(); qaUi(); return say(`${QA.rec.name} est dans tes récitateurs favoris.`);
+    case 'unfavRec': if (!QA.rec) return; S.qaFavR = (S.qaFavR || []).filter((x) => x !== QA.rec.id); save(); qaUi(); return say('Récitateur retiré des favoris.');
+    case 'addPl': { const s = cur(); if (!s) return; S.qaPl = [...new Set([...(S.qaPl || []), s])]; save(); qaUi(); return say(`${sn(s)} ajoutée à ta playlist.`); }
+    case 'nextRec': { const F = (S.qaFavR || []).map((id) => recs.find((r) => r.id === id)).filter(Boolean); const pool = F.length > 1 ? F : recs; const i = pool.findIndex((r) => QA.rec && r.id === QA.rec.id); const r = pool[(i + 1) % pool.length]; const s = cur() || 1; if (await qaPlay(r, [s], 0, 0)) say(`${sn(s)}, par ${r.name}.`); return; }
+    case 'adhkar': QA.el && QA.el.pause(); location.hash = `#/voiture?m=${cmd.mode}`; return say(`Les adhkar du ${cmd.mode}.`);
+    case 'travel': return say('La doua du voyage est dans Douas, au chapitre du voyage. Je ne la lance pas en roulant.');
+    case 'resume': { if (QA.rec && QA.el && QA.el.src) { QA.el.play(); return; } const p = store.get('qa.pos', null); if (!p) return say('Je n’ai rien à reprendre. Dis par exemple : mets Al-Kahf.'); await qaResume(); return say(`Je reprends ${sn(p.queue[p.qi])}, par ${p.rec.name}.`); }
+    case 'khatma': { const p = store.get('qa.khatma', 1); const r = defRec; if (await qaPlay(r, Array.from({ length: 115 - p }, (_, k) => p + k), 0, 0, 'khatma')) say(`Ta khatma reprend à ${sn(p)}, par ${r.name}.`); return; }
+    case 'all': { const r = defRec; if (await qaPlay(r, Array.from({ length: 114 }, (_, k) => k + 1), 0, 0, 'all')) say(`Tout le Coran depuis Al-Fâtiha, par ${r.name}.`); return; }
+    case 'favs': { const F = S.qaFavS || []; if (!F.length) return say('Tu n’as pas encore de sourates favorites. En écoutant, dis : ajoute aux favoris.'); if (await qaPlay(defRec, F, 0, 0, 'favs')) say(`Tes ${F.length} sourates favorites, par ${defRec.name}.`); return; }
+    case 'playlist': { const F = S.qaPl || []; if (!F.length) return say('Ta playlist est vide. En écoutant, dis : ajoute à ma playlist.'); if (await qaPlay(defRec, F, 0, 0, 'pl')) say(`Ta playlist, par ${defRec.name}.`); return; }
+    case 'juz': { const L = SS.filter((s) => s.j === cmd.juz).map((s) => s.n); const q = L.length ? L : [SS.filter((s) => s.j < cmd.juz).pop().n]; if (await qaPlay(defRec, q, 0, 0, 'juz')) say(`Le juz ${cmd.juz}, par ${defRec.name}.`); return; }
+    case 'short': if (await qaPlay(defRec, QA_SHORT, 0, 0, 'short')) say(`Les sourates courtes, par ${defRec.name}.`); return;
+    case 'random': { const s = 1 + Math.floor(Math.random() * 114); if (await qaPlay(defRec, [s])) say(`${sn(s)}, par ${defRec.name}.`); return; }
+    case 'shuffle': { const q = [...(QA.queue.length > 1 ? QA.queue : Array.from({ length: 114 }, (_, k) => k + 1))].sort(() => Math.random() - 0.5); if (await qaPlay(defRec, q, 0, 0, 'shuffle')) say('Lecture aléatoire.'); return; }
+    case 'verse': { const s = cmd.s; await versePlay(s, cmd.a); return say(`${sn(s)}, à partir du verset ${cmd.a}.`); }
+    case 'reciter': { const r = cmd.rec; const p = (store.get('qa.hist', []).find((h) => h.r === r.id) || {}).s || cur() || 1; if (await qaPlay(r, [p])) say(`${sn(p)}, par ${r.name}.`); return; }
+    case 'surah': { const r = cmd.rec || defRec; if (await qaPlay(r, [cmd.s])) say(`${sn(cmd.s)}, par ${r.name}.`); return; }
+    case 'ask': { QA.pending = cmd; return say(`Tu veux ${cmd.opts.map((s) => s.tr).join(', ou ')} ?`).then(() => qaListen(true)); }
+    case 'unknownRec': return say('Je ne connais pas ce récitateur. Essaie avec son nom de famille, par exemple Al-Muaiqly.');
+    default: return say('Je n’ai pas compris. Dis par exemple : mets Ar-Rahmân, ou : qu’est-ce que je peux dire ?');
+  }
+}
+// verset précis : lecture verset par verset (récitateurs de la lecture du Coran)
+async function versePlay(s, a) { QA.el && QA.el.pause(); location.hash = `#/coran/${s}?a=${a}`; setTimeout(() => { try { P.load(s, a); } catch {} }, 900); }
+// ---------- écoute (micro) ----------
+const QSR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let QREC = null;
+function qaListen(followUp) {
+  if (!QSR) { toast('La reconnaissance vocale n’est pas disponible sur ce navigateur'); return; }
+  try { QREC && QREC.abort(); } catch {}
+  const wasPlaying = QA.el && !QA.el.paused; if (wasPlaying) QA.el.volume = 0.15;
+  const r = new QSR(); QREC = r; r.lang = 'fr-FR'; r.interimResults = true; r.maxAlternatives = 3; r.continuous = false;
+  QA.listening = true; qaUi(); let final = '';
+  r.onresult = (e) => { let t = ''; for (const res of e.results) t += res[0].transcript; const el = $('#qheard'); if (el) el.textContent = t; if (e.results[e.results.length - 1].isFinal) final = t; };
+  r.onerror = () => {};
+  r.onend = async () => {
+    QA.listening = false; if (QA.el) QA.el.volume = QA.vol || 1; qaUi();
+    if (!final) { if (followUp) QA.pending = null; if (QA.always) setTimeout(() => QA.always && route.name === 'ecoute' && qaListen(), 400); return; }
+    const SS = await surahs(); const recs = await qaReciters();
+    let cmd = qaParse(final, SS, recs);
+    if (QA.pending && QA.pending.act === 'ask') { const pick = qaFindSurah(final, QA.pending.opts) || (/(premi|la 1|un)/.test(qn(final)) ? { best: QA.pending.opts[0], alt: [] } : /(deux|second|autre)/.test(qn(final)) ? { best: QA.pending.opts[1], alt: [] } : null); if (pick) cmd = { act: 'surah', s: pick.best.n, rec: QA.pending.rec }; QA.pending = null; }
+    if (QA.always && !followUp && !/^(nour|nou?r|hey nour|ok nour|dis nour)\b/.test(qn(final))) { setTimeout(() => QA.always && route.name === 'ecoute' && qaListen(), 400); return; }
+    await qaRun(cmd); const el = $('#qheard'); if (el) el.textContent = '« ' + final + ' »';
+    if (QA.always) setTimeout(() => QA.always && route.name === 'ecoute' && qaListen(), 600);
+  };
+  try { r.start(); buzz(15); } catch { QA.listening = false; qaUi(); }
+}
+// ---------- écran ----------
+function qaUiTick() {
+  const a = QA.el; if (!a || route.name !== 'ecoute') return;
+  const p = $('#qprog'); if (p && a.duration) { p.style.setProperty('--p', (a.currentTime / a.duration).toFixed(4)); }
+  const t1 = $('#qt1'), t2 = $('#qt2'); if (t1) t1.textContent = fmtT(a.currentTime); if (t2 && a.duration) t2.textContent = '-' + fmtT(a.duration - a.currentTime);
+  const tm = $('#qtimer'); if (tm && QA.timerEnd) tm.textContent = Math.max(1, Math.round((QA.timerEnd - Date.now()) / 60000)) + ' min';
+}
+async function qaUi() {
+  if (route.name !== 'ecoute') return; const box = $('#qnow'); if (!box) return;
+  const SS = await surahs(); const p = QA.rec ? null : store.get('qa.pos', null);
+  const rec = QA.rec || (p && p.rec); const s = QA.rec ? QA.queue[QA.qi] : p && p.queue[p.qi]; const S1 = s ? SS[s - 1] : null;
+  const playing = QA.el && !QA.el.paused; const favS = s && (S.qaFavS || []).includes(s); const favR = rec && (S.qaFavR || []).includes(rec.id);
+  box.innerHTML = S1 ? `<div class="qcard ${playing ? 'on' : ''}">
+      <div class="qcov"><span lang="ar">${S1.ar}</span><i class="qeq"><b></b><b></b><b></b><b></b></i></div>
+      <div class="qmeta"><span class="kicker">${QA.list ? { khatma: 'Ma khatma', all: 'Tout le Coran', favs: 'Mes favoris', pl: 'Ma playlist', juz: 'Juz’', short: 'Sourates courtes', shuffle: 'Aléatoire' }[QA.list] || 'Liste' : 'Sourate ' + s}${QA.queue.length > 1 ? ` · ${QA.qi + 1}/${QA.queue.length}` : ''}</span>
+        <h2>${esc(S1.tr)}</h2><small>${esc(S1.fr)}</small><button class="qrec" id="qrecb">${esc(rec.name)} <span>▾</span></button></div>
+      <div class="qprog" id="qprog"><i></i></div><div class="qtimes"><span id="qt1">${p ? fmtT(p.t) : '0:00'}</span><span id="qt2"></span></div>
+      <div class="qctl"><button id="qb15" aria-label="Reculer de 15 secondes">↺<small>15</small></button><button id="qprev" aria-label="Précédente">⏮</button>
+        <button class="qplay" id="qplay" aria-label="${playing ? 'Pause' : 'Lecture'}">${playing ? '❚❚' : '▶'}</button>
+        <button id="qnext" aria-label="Suivante">⏭</button><button id="qf15" aria-label="Avancer de 15 secondes">↻<small>15</small></button></div>
+      <div class="qopts"><button id="qfav" aria-pressed="${!!favS}">${favS ? '★' : '☆'} Favori</button><button id="qloop" aria-pressed="${QA.loop}">↻ Boucle</button><button id="qtm" aria-pressed="${!!(QA.timerEnd || QA.stopAtEnd)}">⏾ <span id="qtimer">${QA.timerEnd ? Math.round((QA.timerEnd - Date.now()) / 60000) + ' min' : QA.stopAtEnd ? 'Fin' : 'Minuterie'}</span></button><button id="qdl">⤓ Hors ligne</button></div>
+    </div>` : `<div class="qcard qidle"><div class="qcov"><span lang="ar">القرآن</span></div><div class="qmeta"><span class="kicker">Prêt</span><h2 class="qwrap">Que veux-tu écouter ?</h2><small>Dis « Mets Ar-Rahmân » ou choisis plus bas.</small></div></div>`;
+  const mic = $('#qmic'); if (mic) { mic.classList.toggle('on', !!QA.listening); mic.querySelector('b').textContent = QA.listening ? 'Je t’écoute…' : 'Parler à Nour'; }
+  if (!S1) return;
+  qaUiTick();
+  $('#qplay').onclick = async () => { if (!QA.rec) { await qaResume(); return; } QA.el.paused ? QA.el.play() : QA.el.pause(); };
+  $('#qprev').onclick = () => (QA.rec ? qaPrev() : qaResume()); $('#qnext').onclick = () => (QA.rec ? qaNext() : qaResume());
+  $('#qb15').onclick = () => qaSeek(-15); $('#qf15').onclick = () => qaSeek(15);
+  $('#qfav').onclick = () => qaRun({ act: favS ? 'unfavSurah' : 'favSurah' }).then(() => {}) && (QA.rec || qaResume());
+  $('#qloop').onclick = () => { QA.loop = !QA.loop; qaUi(); };
+  $('#qtm').onclick = () => sheet(`<h2>Minuterie</h2><div class="gchips">${[[15, '15 min'], [30, '30 min'], [60, '1 heure']].map(([n, l]) => `<button data-tm="${n}">${l}</button>`).join('')}<button data-tm="end">Fin de la sourate</button>${QA.timerEnd || QA.stopAtEnd ? '<button data-tm="off">Annuler</button>' : ''}</div>`, (pn) => pn.querySelectorAll('[data-tm]').forEach((b) => (b.onclick = () => { const v = b.dataset.tm; if (v === 'off') { QA.timerEnd = 0; QA.stopAtEnd = false; } else if (v === 'end') { QA.stopAtEnd = true; QA.timerEnd = 0; } else { QA.timerEnd = Date.now() + +v * 60000; QA.stopAtEnd = false; } closeSheet(); qaUi(); })));
+  $('#qdl').onclick = () => qaDlSheet(rec, s);
+  $('#qrecb').onclick = () => qaRecSheet(s);
+}
+async function qaDlSheet(rec, s) {
+  const SS = await surahs(); const pl = S.qaPl || [], fv = S.qaFavS || []; const qd = QA.queue.length > 1 ? QA.queue : null;
+  const opts = [[`Cette sourate · ${SS[s - 1].tr}`, [s]], ...(qd ? [[`La liste en cours (${qd.length} sourates)`, qd]] : []), ...(fv.length ? [[`Mes favoris (${fv.length})`, fv]] : []), ...(pl.length ? [[`Ma playlist (${pl.length})`, pl]] : []), ['Juz’ ‘Amma (37 sourates)', SS.filter((x) => x.j === 30).map((x) => x.n)]];
+  sheet(`<h2>Écouter sans réseau</h2><p class="muted">Avec ${esc(rec.name)}. Une sourate longue pèse 30 à 60 Mo, une courte moins d’1 Mo. Télécharge en Wi-Fi.</p><div class="qdlopts">${opts.map(([l], i) => `<button class="act" data-dl="${i}"><span style="flex:1">${esc(l)}</span>⤓</button>`).join('')}</div><div id="qdlp" class="muted" style="margin-top:10px"></div>`, (pn) => pn.querySelectorAll('[data-dl]').forEach((b) => (b.onclick = async () => {
+    const L = opts[+b.dataset.dl][1]; const pr = pn.querySelector('#qdlp'); pn.querySelectorAll('[data-dl]').forEach((x) => (x.disabled = true));
+    const ok = await qaDownload(rec, L, (d, n, err) => { pr.textContent = err ? 'Téléchargement interrompu : réessaie en Wi-Fi.' : `Téléchargement… ${d} / ${n}`; });
+    if (ok) { pr.textContent = `Prêt hors ligne : ${L.length} sourate${L.length > 1 ? 's' : ''} ✓`; buzz([20, 40, 20]); }
+  })));
+}
+async function qaRecSheet(s) {
+  const recs = await qaReciters(); const F = (S.qaFavR || []).map((id) => recs.find((r) => r.id === id)).filter(Boolean);
+  const row = (r) => `<button class="qrrow" data-rid="${r.id}">${qAv(r, 40)}<span style="flex:1;min-width:0"><b>${esc(r.name)}</b>${r.kind ? `<small>${r.kind}</small>` : ''}</span><span class="qstar" data-star="${r.id}">${(S.qaFavR || []).includes(r.id) ? '★' : '☆'}</span></button>`;
+  sheet(`<h2>Récitateurs</h2><input class="nomin" id="qrq" placeholder="Chercher : Sudais, Muaiqly, Husary…" autocomplete="off">
+    ${F.length ? `<h3 class="xh">Mes favoris</h3>${F.map(row).join('')}` : ''}<h3 class="xh">Tous · ${recs.length}</h3><div id="qrall">${recs.map(row).join('')}</div>`, (pn) => {
+    const bind = () => pn.querySelectorAll('[data-rid]').forEach((b) => (b.onclick = async (e) => {
+      const st = e.target.closest('[data-star]'); const r = recs.find((x) => x.id === b.dataset.rid);
+      if (st) { e.stopPropagation(); const f = S.qaFavR || []; S.qaFavR = f.includes(r.id) ? f.filter((x) => x !== r.id) : [r.id, ...f]; save(); st.textContent = S.qaFavR.includes(r.id) ? '★' : '☆'; buzz(8); return; }
+      closeSheet(); const ok = await qaPlay(r, QA.queue.length ? QA.queue : [s || 1], QA.queue.length ? QA.qi : 0, 0, QA.list); if (ok) qaRefreshLists();
+    }));
+    bind(); pn.querySelector('#qrq').oninput = (e) => { const n = qn(e.target.value); pn.querySelector('#qrall').innerHTML = recs.filter((r) => !n || qn(r.name).includes(n) || qskel(r.name).includes(qskel(n))).map(row).join(''); bind(); };
+  });
+}
+async function qaRefreshLists() {
+  const el = $('#qlists'); if (!el) return; const SS = await surahs(); const recs = await qaReciters();
+  const favR = (S.qaFavR || []).map((id) => recs.find((r) => r.id === id)).filter(Boolean); const favS = S.qaFavS || []; const hist = store.get('qa.hist', []); const dl = store.get('qa.dl', []);
+  const defRec = QA.rec || (store.get('qa.pos', null) || {}).rec || favR[0] || recs.find((r) => /afasy/i.test(r.name)) || QA_BASE[0];
+  el.innerHTML = `
+    <section class="qsec"><div class="qsech"><h3>Récitateurs</h3><button class="gadd" id="qallr">Tous</button></div>
+      <div class="qrecs">${(favR.length ? favR : recs.filter((r) => /afasy|sudais|maher|husar|minsh|basit|ghamd|shur/i.test(r.name)).slice(0, 8)).map((r) => `<button data-prec="${r.id}" aria-pressed="${QA.rec && QA.rec.id === r.id}">${qAv(r, 54)}<small>${esc(r.name)}</small></button>`).join('')}</div>
+      ${favR.length ? '' : '<p class="gfine">Touche ☆ dans la liste pour garder tes récitateurs ici.</p>'}</section>
+    <section class="qsec"><h3>Écouter</h3><div class="qlist">
+      <button data-cmd="khatma"><b>Ma khatma</b><small>Reprend à ${esc(SS[store.get('qa.khatma', 1) - 1].tr)}</small></button>
+      <button data-cmd="juz30"><b>Juz’ ‘Amma</b><small>37 sourates</small></button>
+      <button data-cmd="short"><b>Sourates courtes</b><small>${QA_SHORT.length} sourates</small></button>
+      <button data-cmd="favs"><b>Mes favoris</b><small>${favS.length ? favS.length + ' sourate' + (favS.length > 1 ? 's' : '') : 'Aucun pour l’instant'}</small></button>
+      <button data-cmd="pl"><b>Ma playlist</b><small>${(S.qaPl || []).length || 'Vide'}</small></button>
+      <button data-cmd="random"><b>Au hasard</b><small>Une sourate</small></button></div></section>
+    ${hist.length ? `<section class="qsec"><h3>Récemment</h3>${hist.slice(0, 5).map((h) => `<button class="qrow" data-hist="${h.r}|${h.s}"><span class="qnum">${h.s}</span><span style="flex:1;min-width:0"><b>${esc(SS[h.s - 1].tr)}</b><small>${esc(h.rn)} · ${ago(h.at)}</small></span>▶</button>`).join('')}</section>` : ''}
+    <section class="qsec"><div class="qsech"><h3>Sourates</h3></div><input class="nomin" id="qsq" placeholder="Chercher : Al-Kahf, Marie, 36…" autocomplete="off"><div id="qsl" class="qsl"></div></section>
+    ${dl.length ? `<section class="qsec"><h3>Hors ligne · ${dl.length}</h3>${dl.slice(0, 30).map((d) => `<div class="qrow"><span class="qnum">${d.s}</span><span style="flex:1;min-width:0"><b>${esc(SS[d.s - 1].tr)}</b><small>${esc(d.rn)}</small></span><button class="gkick" data-del="${d.r}|${d.s}" aria-label="Supprimer">✕</button></div>`).join('')}</section>` : ''}`;
+  const drawS = (q) => { const n = qn(q); const L = SS.filter((s) => !n || String(s.n) === n || qn(s.tr + ' ' + s.fr).includes(n) || qskel(s.tr).includes(qskel(n))); const fav = new Set(favS); L.sort((a, b) => (fav.has(b.n) - fav.has(a.n)) || a.n - b.n); $('#qsl').innerHTML = L.map((s) => `<button class="qrow" data-ps="${s.n}"><span class="qnum">${s.n}</span><span style="flex:1;min-width:0"><b>${esc(s.tr)}${fav.has(s.n) ? ' <i class="qfv">★</i>' : ''}</b><small>${esc(s.fr)} · ${s.v} versets</small></span><span lang="ar" class="qar">${s.ar}</span></button>`).join(''); el.querySelectorAll('[data-ps]').forEach((b) => (b.onclick = async () => { await qaPlay(defRec, [+b.dataset.ps]); window.scrollTo({ top: 0, behavior: 'smooth' }); qaRefreshLists(); })); };
+  drawS('');
+  $('#qsq').oninput = (e) => drawS(e.target.value);
+  $('#qallr').onclick = () => qaRecSheet(QA.queue[QA.qi] || 1);
+  el.querySelectorAll('[data-prec]').forEach((b) => (b.onclick = async () => { const r = recs.find((x) => x.id === b.dataset.prec); await qaPlay(r, QA.queue.length ? QA.queue : [1], QA.queue.length ? QA.qi : 0, 0, QA.list); qaRefreshLists(); }));
+  el.querySelectorAll('[data-cmd]').forEach((b) => (b.onclick = async () => { const c = b.dataset.cmd; await qaRun(c === 'juz30' ? { act: 'juz', juz: 30 } : c === 'pl' ? { act: 'playlist' } : { act: c }); window.scrollTo({ top: 0, behavior: 'smooth' }); qaRefreshLists(); }));
+  el.querySelectorAll('[data-hist]').forEach((b) => (b.onclick = async () => { const [rid, s] = b.dataset.hist.split('|'); const r = (await qaRecById(rid)) || defRec; await qaPlay(r, [+s]); window.scrollTo({ top: 0, behavior: 'smooth' }); qaRefreshLists(); }));
+  el.querySelectorAll('[data-del]').forEach((b) => (b.onclick = async () => { const [r, s] = b.dataset.del.split('|'); await qaDeleteDl({ r, s: +s }); qaRefreshLists(); }));
+}
+async function viewEcoute() {
+  $('#view').innerHTML = `<div class="qtop"><a class="icon-btn" href="#/voiture" aria-label="Retour">${I.back}</a><span style="flex:1"><b>Écouter le Coran</b><small class="muted">Voiture · écran verrouillé · voix</small></span><button class="qalw" id="qalw" aria-pressed="${!!QA.always}" title="Mains libres : dis « Nour, mets Al-Kahf »">${QA.always ? '● Mains libres' : 'Mains libres'}</button></div>
+    <div id="qnow" class="qnow"></div>
+    <button class="qmic" id="qmic"><span class="qmici"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></span><span style="flex:1;text-align:left"><b>Parler à Nour</b><small id="qheard">« Mets Ar-Rahmân » · « Suivante » · « Pause »</small></span></button>
+    <div id="qlists" class="qlists"></div>`;
+  qaUi(); qaRefreshLists(); qaReciters().then(() => qaRefreshLists());
+  $('#qmic').onclick = () => qaListen();
+  $('#qalw').onclick = () => { QA.always = !QA.always; const b = $('#qalw'); b.setAttribute('aria-pressed', QA.always); b.textContent = QA.always ? '● Mains libres' : 'Mains libres'; if (QA.always) { toastSpeak('Je t’écoute. Commence par : Nour.'); setTimeout(() => qaListen(), 1500); } else try { QREC && QREC.abort(); } catch {} };
+  if (QA.khatmaHook !== true) { QA.khatmaHook = true; setInterval(() => { if (QA.list === 'khatma' && QA.rec && QA.queue.length) store.set('qa.khatma', QA.queue[QA.qi]); }, 10000); }
 }
 
 /* ---------- Compteur automatique tawaf / sa'i (boussole, sans GPS ni Bluetooth) ---------- */
