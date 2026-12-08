@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '109';
+const APP_V = '110';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -769,8 +769,8 @@ async function viewRead(n, a) {
       <div class="vh"><span class="vn">VERSET ${k}${bms.has(k) ? `<span class="bm" aria-label="Marque-page">${I.bm}</span>` : ''}</span>
         <span style="display:flex;gap:6px;align-items:center"><button class="vtaf" aria-label="Explication du verset ${k}">${I.book}<span>Explication</span></button><button class="vmore" aria-label="Actions du verset ${k}">${I.more}</button></span></div>
       <div class="ar" lang="ar">${esc(r[0])} <span aria-hidden="true">${arNum(k)}</span></div>
-      <div class="ph">${esc(r[1]).replace(/-/g, '\u2011')}</div>
-      <div class="fr">${esc(r[2])}</div>
+      <div class="ph"><span class="vfn" aria-hidden="true">${k}</span>${esc(r[1]).replace(/-/g, '\u2011')}</div>
+      <div class="fr"><span class="vfn" aria-hidden="true">${k}</span>${esc(r[2])}</div>
       ${r[4] ? '<span class="sajda">Verset de prosternation</span>' : ''}
     </article>`;
   }).join('') + `<div class="eos">${n > 1 ? `<a href="#/coran/${n - 1}">← ${esc(ss[n - 2].tr)}</a>` : ''}${n < 114 ? `<a href="#/coran/${n + 1}">${esc(ss[n].tr)} →</a>` : ''}</div>`;
@@ -805,7 +805,8 @@ function toggleShow(k) {
 }
 function applyShow() {
   const st = document.getElementById('showst') || Object.assign(document.head.appendChild(document.createElement('style')), { id: 'showst' });
-  st.textContent = `${S.ar ? '' : '.v .ar{display:none}'}${S.ph ? '' : '.v .ph{display:none}'}${S.fr ? '' : '.v .fr{display:none}'}`;
+  st.textContent = `${S.ar ? '' : '.v .ar{display:none}'}${S.ph ? '' : '.v .ph{display:none}'}${S.fr ? '' : '.v .fr{display:none}'}${S.ar ? '' : S.ph ? '.v .ph .vfn{display:inline-grid}' : '.v .fr .vfn{display:inline-grid}'}${S.ar ? '' : ' .noar-hint{}'}`;
+  document.getElementById('vs')?.classList.toggle('noar', !S.ar); document.getElementById('vs')?.classList.toggle('noph', !S.ph);
 }
 const dvGet = () => Object.assign({ ar: true, ph: true, fr: true }, S.dv || {});
 function applyDv() {

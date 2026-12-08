@@ -1725,3 +1725,14 @@ body.has-player #vbar{bottom:calc(104px + var(--safe-b))}
 .olibf b{font-size:14px}.olibf .olgo{display:none}
 .olibf:active{transform:scale(.97)}
 .obody.haslibf{padding-bottom:calc(200px + var(--safe-b))}
+
+/* phonétique et français : lisibles, et on sait où on en est */
+.vfn{display:none;place-items:center;min-width:26px;height:26px;padding:0 5px;margin:0 10px 0 0;border-radius:9px;vertical-align:2px;font:800 11.5px/1 system-ui;color:var(--gold);background:rgba(232,194,106,.1);box-shadow:inset 0 0 0 1px rgba(232,194,106,.3)}
+.v .ph{color:#b9c6e4;letter-spacing:.005em}
+.vflow.noar .v{padding:14px 10px 16px}
+.vflow.noar .v + .v{border-top:1px solid rgba(255,255,255,.06)}
+.vflow.noar .v .ph{font-size:calc(var(--tx) * 1.02);line-height:1.6;margin-top:0;color:#c3cfe9}
+.vflow.noar .v .fr{line-height:1.65;margin-top:10px;color:var(--ink);padding-left:12px;border-left:2px solid rgba(232,194,106,.35)}
+.vflow.noar .v .ph:has(+ .fr) .vfn{vertical-align:1px}
+.vflow.noar .v.cur,.vflow.noar .v.playing{background:rgba(90,176,255,.06)}
+.vflow.noar.noph .v .fr{border-left:0;padding-left:0;margin-top:0}
