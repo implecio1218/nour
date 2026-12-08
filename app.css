@@ -1937,7 +1937,7 @@ body[data-r="ecoute"] #nourfab,body[data-r="voiture"] #nourfab,body[data-r="rout
 .gxra{flex:none;padding:7px 10px;border-radius:11px;background:var(--gold);color:#14120c;font:800 12px system-ui}.gxra.on{background:rgba(127,240,221,.16);color:#7ff0dd}
 .gxfeed{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:3px;padding:6px 12px 10px}
 .gxfeed>:first-child{margin-top:auto}
-.gxfeed.isempty{justify-content:center}
+.gxfeed.isempty{justify-content:flex-start}.gxfeed.isempty>.gxempty{margin:auto 0}
 .gxtop{align-self:center;display:flex;align-items:center;gap:6px;margin:8px 0 2px;padding:5px 11px;border-radius:99px;background:rgba(232,194,106,.08);color:#cbbd97;font-size:11.5px}
 .gxtop span{display:flex;color:var(--gold)}.gxtop svg{width:13px;height:13px}
 .gmsg.pend{opacity:.6}.gmsg{animation:gxin .22s ease}@keyframes gxin{from{opacity:0;translate:0 6px}}
@@ -2122,3 +2122,4 @@ body.iparrow::after{content:"↑";position:fixed;top:6px;right:14px;z-index:99;f
 @keyframes gxPulse{0%,100%{transform:scale(1);box-shadow:0 4px 0 rgba(0,0,0,.35),0 0 0 0 rgba(20,18,12,.45)}50%{transform:scale(1.06);box-shadow:0 4px 0 rgba(0,0,0,.35),0 0 0 10px rgba(20,18,12,0)}}
 .gxix{position:absolute;top:6px;right:8px;border:0;background:none;color:#1c1406;opacity:.45;font-size:13px;padding:4px}
 @media (prefers-reduced-motion:reduce){.gxishine,.gxidrop,.gxibtn{animation:none}}
+.gxpin:not(:empty)+.gxfeed.isempty .gxeorb{display:none}.gxpin:not(:empty)+.gxfeed.isempty .gxempty>p{margin-bottom:4px}

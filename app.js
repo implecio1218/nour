@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '137';
+const APP_V = '138';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -3617,7 +3617,7 @@ function gFeed(st, force) {
   const was = gAtBottom(b) || !b.dataset.ok; const prevH = b.scrollHeight, prevT = b.scrollTop;
   b.innerHTML = ev.length || (G.pend || []).length ? `<div class="gxtop"><span>${G_CLK}</span>Les messages restent quatre jours, puis s’effacent.</div>${ev.length ? gChat(st) : ''}${gPendHtml()}` : gEmptyFeed(st);
   b.classList.toggle('isempty', !ev.length && !(G.pend || []).length);
-  if (was) { b.scrollTop = b.scrollHeight; } else { b.scrollTop = prevT; if (b.scrollHeight > prevH) $('#gxdown').hidden = false; }
+  if (b.classList.contains('isempty')) b.scrollTop = 0; else if (was) { b.scrollTop = b.scrollHeight; } else { b.scrollTop = prevT; if (b.scrollHeight > prevH) $('#gxdown').hidden = false; }
   b.dataset.ok = 1;
   const newest = Math.max(0, ...st.events.filter((e) => e.kind === 'say').map((e) => e.at)); if (newest) store.set('grp.seen', newest);
 }
