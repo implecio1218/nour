@@ -2019,3 +2019,18 @@ body[data-r="ecoute"] #nourfab,body[data-r="voiture"] #nourfab,body[data-r="rout
 .cprow button:active{translate:0 3px;box-shadow:0 2px 0 rgba(0,0,0,.4)}
 .cphint{margin-top:auto;color:var(--mute);font-size:13px;text-align:center}
 @media (prefers-reduced-motion:reduce){.cpgo.on .cphalo{animation:none}}
+/* ---------- fenêtre d'installation ---------- */
+#sheet .panel.ippanel{background:radial-gradient(120% 60% at 50% 0%,rgba(232,194,106,.22),transparent 60%),#10182b;padding-bottom:calc(22px + var(--safe-b))}
+.ipop{display:grid;justify-items:center;text-align:center;gap:6px;padding:4px 4px 0}
+.ipico{position:relative;width:84px;height:84px;border-radius:26px;display:grid;place-items:center;background:linear-gradient(160deg,#1d2a52,#0b1226);box-shadow:0 14px 34px -10px rgba(232,194,106,.55),inset 0 0 0 1px rgba(232,194,106,.35);margin:6px 0 8px;animation:ipbob 3s ease-in-out infinite}
+.iphalo{position:absolute;inset:-10px;border-radius:38px;border:2px solid rgba(232,194,106,.35);animation:hgrp 2.4s ease-out infinite}
+@keyframes ipbob{50%{translate:0 -5px}}
+.ipop h2{font-size:26px!important;margin:0!important}.ipop>p{margin:0 0 8px;font-size:15px}
+.ipben{display:grid;gap:8px;width:100%;margin:4px 0 10px}
+.ipben div{display:flex;align-items:center;gap:12px;padding:8px 14px;border-radius:16px;background:rgba(255,255,255,.05);text-align:left}.ipben span{font-size:20px}.ipben b{font-size:15px}
+.ipsteps{display:grid;gap:8px;width:100%;margin-bottom:8px}
+.ipsteps div{display:flex;align-items:center;gap:12px;padding:9px 14px;border-radius:16px;border:1.5px solid rgba(232,194,106,.45);background:rgba(232,194,106,.08);text-align:left;font-size:15px}
+.ipsteps i{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--gold);color:#14120c;font:900 14px system-ui;font-style:normal}
+.ipk{display:inline-grid;place-items:center;padding:0 6px;border-radius:6px;background:rgba(255,255,255,.1)}
+.ipgo{width:100%;font-size:18px!important;padding:16px!important;box-shadow:0 6px 0 #9c7a2c,0 18px 30px -12px rgba(232,194,106,.6)!important}
+@media (prefers-reduced-motion:reduce){.ipico,.iphalo{animation:none}}

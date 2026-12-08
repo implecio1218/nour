@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '128';
+const APP_V = '129';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -2629,7 +2629,7 @@ document.addEventListener('click', (e) => {
 
 /* ---------- réglages ---------- */
 let INSTALL_EVT = null;
-window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); INSTALL_EVT = e; homeInstall(); if (route.name === 'groupe') gDraw(); });
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); INSTALL_EVT = e; if (document.querySelector('#sheet .ippanel')) installPop(true); homeInstall(); if (route.name === 'groupe') gDraw(); });
 window.addEventListener('appinstalled', () => { INSTALL_EVT = null; store.set('grp.inst', 1); homeInstall(); if (route.name === 'groupe') gDraw(); });
 const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 const NEW_HOST = 'nouromra.com';
@@ -2648,7 +2648,25 @@ function afterMove() {
     pn.querySelector('#mvx').onclick = closeSheet;
   });
 }
+function installPop(force) {
+  if (navigator.webdriver && !force) return;
+  if (isStandalone() || onOldHost() || (!force && (store.get('instpop', 0) > Date.now() || store.get('moved', null) && !store.get('moved', {}).done))) return;
+  if (!force && (route.name !== 'home' || !$('#sheet').hidden)) return;
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const steps = INSTALL_EVT ? '' : ios
+    ? `<div class="ipsteps"><div><i>1</i><span>Touche <b>Partager</b> <span class="ipk">⎙</span> en bas de Safari</span></div><div><i>2</i><span>Choisis <b>« Sur l’écran d’accueil »</b></span></div></div>`
+    : `<div class="ipsteps"><div><i>1</i><span>Touche <b>⋮</b> en haut à droite de Chrome</span></div><div><i>2</i><span>Choisis <b>« Installer l’application »</b> ou « Ajouter à l’écran d’accueil »</span></div></div>`;
+  sheet(`<div class="ipop"><div class="ipico"><i class="iphalo"></i>${NOUR_ICON(52)}</div>
+    <h2>Installe Nour</h2><p class="muted">Une vraie appli sur ton écran d’accueil, en un toucher.</p>
+    <div class="ipben"><div><span>📴</span><b>Marche sans internet</b></div><div><span>🔔</span><b>Rappels et messages du groupe</b></div><div><span>⚡</span><b>S’ouvre en plein écran, plus vite</b></div></div>
+    ${steps}${INSTALL_EVT ? '<button class="bigbtn ipgo" id="ipgo">Installer Nour</button>' : ''}<button class="ghost" id="iplater" style="display:block;margin:4px auto 0">Plus tard</button></div>`, (pn) => {
+    const go = pn.querySelector('#ipgo'); if (go) go.onclick = async () => { INSTALL_EVT.prompt(); const c = await INSTALL_EVT.userChoice; INSTALL_EVT = null; closeSheet(); if (c.outcome !== 'accepted') store.set('instpop', Date.now() + 2 * 864e5); homeInstall(); };
+    pn.querySelector('#iplater').onclick = () => { store.set('instpop', Date.now() + 2 * 864e5); closeSheet(); };
+  });
+  $('#sheet .panel').classList.add('ippanel');
+}
 function homeInstall() {
+
   const b = document.getElementById('hinstall'); if (!b) return;
   if (onOldHost()) {
     const done = store.get('movedTo', 0);
@@ -2658,8 +2676,10 @@ function homeInstall() {
   }
   afterMove();
   if (isStandalone() || store.get('noinstall')) { b.innerHTML = ''; return; }
+  clearTimeout(homeInstall.t); homeInstall.t = setTimeout(() => installPop(), 1500);
   b.innerHTML = `<div class="instcard"><span class="lico">${'<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>'}</span><span style="flex:1;min-width:0"><b>Installe Nour sur ton téléphone</b><small>${INSTALL_EVT ? 'Une icône sur ton écran d’accueil, sans internet' : 'Menu ⋮ de Chrome, puis « Installer l’application »'}</small></span>${INSTALL_EVT ? '<button class="lbtn" id="instgo">Installer</button>' : ''}<button class="instx" id="instx" aria-label="Masquer">✕</button></div>`;
   const g = document.getElementById('instgo'); if (g) g.onclick = async () => { INSTALL_EVT.prompt(); await INSTALL_EVT.userChoice; INSTALL_EVT = null; homeInstall(); };
+  const card = b.querySelector('.instcard'); if (card) card.onclick = (e) => { if (!e.target.closest('button')) installPop(true); };
   document.getElementById('instx').onclick = () => { store.set('noinstall', 1); homeInstall(); };
 }
 async function audioCount() { return (await audioIndex()).total; }
