@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '140';
+const APP_V = '141';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -2084,7 +2084,7 @@ function drawNour() {
     try { navigator.vibrate && navigator.vibrate(15); } catch {}
     r.onresult = (e) => { heard = true; let t = ''; for (let k = e.resultIndex; k < e.results.length; k++) { t += e.results[k][0].transcript; if (e.results[k].isFinal) finalTxt += e.results[k][0].transcript; } inp.value = finalTxt || t; };
     const done = () => { window.__rec = null; mic.classList.remove('on'); form.classList.remove('listening'); inp.placeholder = 'Écris ou dicte ta question…'; document.getElementById('nlisten')?.remove(); };
-    r.onend = () => { done(); if (inp.value.trim()) askNour(); else if (!heard) toast('Je n’ai rien entendu, réessaie'); };
+    r.onend = () => { done(); if (inp.value.trim()) { NOUR_VOICE = Date.now(); askNour(); } else if (!heard) toast('Je n’ai rien entendu, réessaie'); };
     r.onerror = (e) => { done(); toast(e.error === 'not-allowed' || e.error === 'service-not-allowed' ? 'Autorise le micro pour Nour dans Chrome' : e.error === 'no-speech' ? 'Je n’ai rien entendu, réessaie' : e.error === 'network' ? 'La dictée a besoin d’internet' : 'Dictée indisponible ici'); };
     try { r.start(); } catch { done(); }
   };
@@ -2438,9 +2438,11 @@ async function askNour() {
   drawNour(); applyShow();
   if (online && out.online) {
     if (['merit', 'hadith', 'quran'].includes(out.online) || !out.html) await semOnline(q, out.online === 'open' ? 'all' : out.online);
-    else onlineAsk(q, null);
+    else await onlineAsk(q, null);
   }
+  if (NOUR_VOICE && Date.now() - NOUR_VOICE < 60000) { NOUR_VOICE = 0; setTimeout(() => { const bs = document.querySelectorAll('#nbody .nsay'); const b = bs[bs.length - 1]; if (b && !b.classList.contains('on')) b.click(); }, 350); }
 }
+let NOUR_VOICE = 0;
 
 
 /* ---------- Nour et les recueils de hadiths ---------- */
@@ -2616,7 +2618,7 @@ async function onlineAsk(q, had) {
   try {
     const user = `EXTRAITS :\n${ex.map((t, i) => `[${i + 1}] ${t}`).join('\n\n')}\n\nQUESTION : ${q}`;
     const t = await callClaude(AI_SYS, user);
-    html = aiHtml(t) + `<small class="naifoot">Rédigé par l'IA à partir des ${ex.length} textes sourcés de l'appli. Touche un numéro pour voir le texte.</small>`;
+    html = aiHtml(t) + `<small class="naifoot">Rédigé par l'IA à partir des ${ex.length} textes sourcés de l'appli. Touche un numéro pour voir le texte.</small><button class="nsay" aria-label="Écouter la réponse">🔊 Écouter</button>`;
   } catch (e) { html = `<p class="muted">${esc(e.message)}. Les textes sourcés ci-dessus restent valables.</p>`; }
   const i = NOUR_LOG.findIndex((x) => x.includes(`id="${id}"`));
   NOUR_LOG[i] = NOUR_LOG[i].replace(/<div class="naitx">[\s\S]*<\/div><\/div>$/, `<div class="naitx">${html}</div></div>`);
