@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '117';
+const APP_V = '118';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -2616,7 +2616,8 @@ document.addEventListener('click', (e) => {
 
 /* ---------- réglages ---------- */
 let INSTALL_EVT = null;
-window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); INSTALL_EVT = e; homeInstall(); });
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); INSTALL_EVT = e; homeInstall(); if (route.name === 'groupe') gDraw(); });
+window.addEventListener('appinstalled', () => { INSTALL_EVT = null; store.set('grp.inst', 1); homeInstall(); if (route.name === 'groupe') gDraw(); });
 const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 function homeInstall() {
   const b = document.getElementById('hinstall'); if (!b) return;
@@ -3369,7 +3370,9 @@ function gRdvForm() {
     <div class="gchips gofs" id="gof" ${when.startsWith('m') ? 'hidden' : ''}>${[10, 20, 30, 45].map((n) => `<button data-o="${n}" aria-pressed="${n === off}">+${n} min</button>`).join('')}</div>
     <div class="gwhen" id="gwhen"></div>
     <input class="nomin" id="gnote" maxlength="120" placeholder="Un mot (facultatif) : on va manger ensemble…">
+    ${(G.st && G.st.group.sgs || []).length ? `<label class="glab">Pour qui ?</label><div class="gchips" id="gtg"><button data-t="" aria-pressed="true">Tout le groupe</button>${G.st.group.sgs.map((x) => `<button data-t="${esc(x)}" aria-pressed="false">${esc(x)}</button>`).join('')}</div>` : ''}
     <button class="bigbtn" id="grdvok" style="margin-top:12px">Envoyer au groupe</button>`, (pn) => {
+    let tgt = ''; pn.querySelectorAll('#gtg [data-t]').forEach((b) => (b.onclick = () => { tgt = b.dataset.t; pn.querySelectorAll('#gtg [data-t]').forEach((x) => x.setAttribute('aria-pressed', x === b)); }));
     const upd = () => { const c = calc(); pn.querySelector('#gwhen').innerHTML = c ? `<b>${hm(c.at)}</b><span>${esc(c.rel)}${c.at.getDate() !== new Date().getDate() ? ' · demain' : ''}</span>` : '<span>Active ta position pour caler l’heure sur la prière.</span>'; pn.querySelector('#gof').hidden = when.startsWith('m'); };
     pn.querySelectorAll('[data-p]').forEach((b) => (b.onclick = async () => {
       pn.querySelectorAll('[data-p]').forEach((x) => x.setAttribute('aria-pressed', x === b));
@@ -3381,7 +3384,7 @@ function gRdvForm() {
     upd();
     pn.querySelector('#grdvok').onclick = async () => {
       const c = calc(); if (!c) return; const tx = pn.querySelector('#gpltx').value.trim(); const b = pn.querySelector('#grdvok'); b.disabled = true;
-      const r = await gApi('rdv', { ...gAuthB(), place: tx || place, note: pn.querySelector('#gnote').value.trim(), at: +c.at, rel: c.rel, lat: here?.lat, lng: here?.lng, tz: Intl.DateTimeFormat().resolvedOptions().timeZone }).catch(() => ({ ok: false }));
+      const r = await gApi('rdv', { ...gAuthB(), place: tx || place, note: pn.querySelector('#gnote').value.trim(), tgt, at: +c.at, rel: c.rel, lat: here?.lat, lng: here?.lng, tz: Intl.DateTimeFormat().resolvedOptions().timeZone }).catch(() => ({ ok: false }));
       if (!r.ok) { b.disabled = false; toast('Pas envoyé : vérifie ton réseau'); return; }
       closeSheet(); toast('Rendez-vous envoyé au groupe'); buzz([30, 40, 30]); gRefresh();
     };
@@ -3418,7 +3421,7 @@ function gRdvCard(r, st) {
   const lab = { arrive: 'J’arrive', la: 'Je suis là', retard: 'En retard', non: 'Sans moi' };
   const who = (k) => r.ans.filter((a) => a.ans === k).map((a) => st.members.find((m) => m.mid === a.mid)).filter(Boolean);
   return `<div class="grdv"><div class="grdvt"><div class="grdvh"><b>${hm(at)}</b><small>${mins > 0 ? (mins >= 60 ? `dans ${Math.floor(mins / 60)} h ${String(mins % 60).padStart(2, '0')}` : `dans ${mins} min`) : mins > -15 ? 'maintenant' : 'passé'}</small></div>
-      <div style="flex:1;min-width:0"><span class="kicker">Rendez-vous${r.rel ? ' · ' + esc(r.rel) : ''}</span><h3>${esc(r.place)}</h3>${r.note ? `<p>${esc(r.note)}</p>` : ''}<small class="muted">Proposé par ${esc(by ? by.name : '…')}</small></div></div>
+      <div style="flex:1;min-width:0"><span class="kicker">Rendez-vous${r.tgt ? ' · ' + esc(r.tgt) : ''}${r.rel ? ' · ' + esc(r.rel) : ''}</span><h3>${esc(r.place)}</h3>${r.note ? `<p>${esc(r.note)}</p>` : ''}<small class="muted">Proposé par ${esc(by ? by.name : '…')}</small></div></div>
     <div class="grans">${['la', 'arrive', 'retard'].map((k) => who(k).length ? `<span class="gansg"><span class="gstack">${who(k).map((m) => gAv(m, 26)).join('')}</span>${lab[k]}</span>` : '').join('')}</div>
     <div class="gansb">${['arrive', 'la', 'retard', 'non'].map((k) => `<button data-ans="${k}" data-rid="${r.id}" aria-pressed="${mine === k}">${lab[k]}</button>`).join('')}</div>
     ${r.lat != null ? `<button class="act" data-goto="${r.lat},${r.lng}" data-name="${esc(r.place)}">${IC.compass}<span style="flex:1">Y aller avec la flèche</span></button>` : ''}</div>`;
@@ -3426,37 +3429,175 @@ function gRdvCard(r, st) {
 async function gRefresh(silent) {
   if (route.name !== 'groupe' || !gMe()) return;
   try { const st = await gApi('state', { ...gAuthB(), push: gPushId() }); if (st.ok && st.members) { G.st = st; store.set('grp.cache', st); gDraw(); } else if (st.err === 'auth') { store.set('grp', null); toast('Tu ne fais plus partie de ce groupe'); viewGroupe(); } }
-  catch { if (!silent) toast('Pas de réseau : affichage de la dernière mise à jour'); }
+  catch (e) { console.error('grp', e); if (!silent) toast('Pas de réseau : affichage de la dernière mise à jour'); }
+}
+function gChat(st) {
+  const ev = st.events.filter((e) => ['say', 'join', 'found'].includes(e.kind)).slice(0, 60).reverse();
+  if (!ev.length) return '<p class="gchatempty">Écris au groupe ou touche une réponse rapide. Chacun reçoit une notification.</p>';
+  let lastDay = '', lastMid = '';
+  return ev.map((e) => {
+    const m = st.members.find((x) => x.mid === e.mid) || { name: 'Un membre', color: 0 }; const mine = e.mid === st.me;
+    const d = new Date(e.at); const day = d.toDateString(); let out = '';
+    if (day !== lastDay) { out += `<div class="gday">${day === new Date().toDateString() ? 'Aujourd’hui' : d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</div>`; lastDay = day; lastMid = ''; }
+    if (e.kind !== 'say') { lastMid = ''; return out + `<div class="gsys">${esc(m.name)} ${e.kind === 'join' ? 'a rejoint le groupe' : 'a retrouvé le groupe ✓'} · ${hm(d)}</div>`; }
+    const cont = lastMid === e.mid; lastMid = e.mid;
+    const body = e.lat != null ? `<button class="gposm" data-pm="${e.lat},${e.lng}" data-n="${esc(m.name)}">${plIcon('rdv', 16)}<span><b>${mine ? 'Ma position' : 'Sa position'}</b><small>${G.myPos && !mine ? fmtDist(geoDist(G.myPos, { lat: e.lat, lng: e.lng })) + ' · ' : ''}Y aller avec la flèche</small></span></button>${e.text ? `<p>${esc(e.text)}</p>` : ''}` : `<p>${esc(e.text)}</p>`;
+    return out + `<div class="gmsg ${mine ? 'me' : ''} ${cont ? 'cont' : ''}">${!mine ? `<span class="gmav">${cont ? '' : gAv(m, 28)}</span>` : ''}<div class="gbub">${!mine && !cont ? `<b class="gmn" style="color:${G_COL[m.color] || 'var(--gold)'}">${esc(m.name)}</b>` : ''}${e.tgt ? `<span class="gmtg">→ ${esc(e.tgt)}</span>` : ''}${body}<small>${hm(d)}</small></div></div>`;
+  }).join('');
+}
+function gSgHtml(st) {
+  const sgs = st.group.sgs || []; const me = st.members.find((m) => m.me) || {}; const owner = st.me === st.group.owner;
+  if (!sgs.length && !owner) return '';
+  return `<div class="gsgs"><div class="gsgh"><b>Sous-groupes</b><small>${sgs.length ? 'Touche pour en faire partie. Les messages et rendez-vous peuvent viser un sous-groupe ; l’alerte « perdu » va toujours à tout le monde.' : 'Ex. : Femmes, Hommes, Avec le fauteuil.'}</small></div>
+    <div class="gsgl">${sgs.map((x) => { const n = st.members.filter((m) => (m.sg || []).includes(x)).length; const inn = (me.sg || []).includes(x); return `<button class="gsg" data-sg="${esc(x)}" aria-pressed="${inn}">${inn ? '✓ ' : ''}${esc(x)}<small>${n}</small></button>`; }).join('')}
+    ${owner ? `<button class="gsg add" id="gsgadd">+ Créer</button>` : ''}</div>
+    ${owner && !sgs.length ? `<div class="gsgsug">${['Femmes', 'Hommes', 'Avec le fauteuil', 'Enfants'].map((x) => `<button data-sgnew="${x}">+ ${x}</button>`).join('')}</div>` : ''}
+    ${owner && sgs.length ? '<button class="ghost" id="gsgman" style="margin-top:6px">Gérer les sous-groupes</button>' : ''}</div>`;
+}
+function gSgBind(st, A, redraw) {
+  const v = $('#gbody'); if (!v) return; const me = st.members.find((m) => m.me) || {};
+  const setAll = async (L) => { const r = await gApi('sgs', { ...A, sgs: L }).catch(() => ({ ok: false })); if (!r.ok) { toast('Pas enregistré : vérifie ton réseau'); return; } st.group.sgs = r.sgs; gDraw(); redraw && redraw(); gRefresh(true); };
+  v.querySelectorAll('[data-sg]').forEach((b) => (b.onclick = async () => { const x = b.dataset.sg; const cur = new Set(me.sg || []); cur.has(x) ? cur.delete(x) : cur.add(x); me.sg = [...cur]; buzz(10); redraw && redraw(); const r = await gApi('mysg', { ...A, sg: me.sg }).catch(() => ({ ok: false })); if (!r.ok) toast('Pas enregistré : vérifie ton réseau'); }));
+  v.querySelectorAll('[data-sgnew]').forEach((b) => (b.onclick = () => setAll([...(st.group.sgs || []), b.dataset.sgnew])));
+  const add = $('#gsgadd'); if (add) add.onclick = () => sheet(`<h2>Nouveau sous-groupe</h2><input class="nomin" id="gsgn" maxlength="20" placeholder="Ex. : Femmes, Famille, Bus 2"><button class="bigbtn" id="gsgok" style="margin-top:10px">Créer</button>`, (pn) => { const go = () => { const n = pn.querySelector('#gsgn').value.trim(); if (!n) return; setAll([...(st.group.sgs || []), n]); }; pn.querySelector('#gsgok').onclick = go; pn.querySelector('#gsgn').onkeydown = (e) => { if (e.key === 'Enter') go(); }; setTimeout(() => pn.querySelector('#gsgn').focus(), 100); });
+  const man = $('#gsgman'); if (man) man.onclick = () => sheet(`<h2>Sous-groupes</h2>${(st.group.sgs || []).map((x) => `<div class="gmem"><span><b>${esc(x)}</b><small>${st.members.filter((m) => (m.sg || []).includes(x)).map((m) => esc(m.name)).join(', ') || 'Personne pour l’instant'}</small></span><button class="gkick" data-sgdel="${esc(x)}" aria-label="Supprimer">✕</button></div>`).join('')}`, (pn) => pn.querySelectorAll('[data-sgdel]').forEach((b) => (b.onclick = () => setAll((st.group.sgs || []).filter((x) => x !== b.dataset.sgdel)))));
+}
+const G_Q = ['J’arrive', 'Attendez-moi', 'On prie ici', 'Je suis à l’hôtel', 'Tout va bien ✓'];
+const G_LAB = { arrive: 'J’arrive', la: 'Je suis là', retard: 'En retard', non: 'Sans moi' };
+const G_CLK = '<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>';
+const G_SEND = '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M3.4 20.4l17.4-7.5a1 1 0 0 0 0-1.8L3.4 3.6a.9.9 0 0 0-1.2 1.1L4.6 11l8.4 1-8.4 1-2.4 6.3a.9.9 0 0 0 1.2 1.1z"/></svg>';
+const G_PLUS = '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
+const gIn = (mins) => mins > 0 ? (mins >= 60 ? `dans ${Math.floor(mins / 60)} h ${String(mins % 60).padStart(2, '0')}` : `dans ${mins} min`) : mins > -15 ? 'maintenant' : 'passé';
+const gLostList = (st) => st.events.filter((e) => e.kind === 'lost' && Date.now() - e.at < 90 * 60000 && !st.events.some((f) => f.kind === 'found' && f.mid === e.mid && f.at > e.at));
+const gUpRdv = (st) => st.rdv.filter((r) => r.at > Date.now() - 20 * 60000).sort((a, b) => a.at - b.at);
+const gSharing = () => !!(G.share && G.share.until > Date.now());
+const gAtBottom = (b) => !b || b.scrollHeight - b.scrollTop - b.clientHeight < 90;
+const G_DL = '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>';
+const gIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent);
+function gSetup() {
+  if (store.get('grp.setupx', 0) > Date.now()) return '';
+  if (!isStandalone() && !store.get('grp.inst')) {
+    const how = INSTALL_EVT ? 'Un toucher : Nour arrive sur ton écran d’accueil' : gIOS() ? 'Touche Partager ⎙, puis « Sur l’écran d’accueil »' : 'Menu ⋮ de Chrome, puis « Installer l’application »';
+    return `<div class="gxset"><span class="gxsi">${G_DL}</span><span class="gxlt"><b>Installe Nour</b><small>${how}</small></span>${INSTALL_EVT ? '<button class="gxsb" data-act="inst">Installer</button>' : ''}<button class="gxsx" data-act="setupx" aria-label="Plus tard">✕</button></div>`;
+  }
+  if (pushOK() && !(remPrefs().on && Notification.permission === 'granted')) {
+    const den = Notification.permission === 'denied';
+    return `<div class="gxset"><span class="gxsi">${IC.bell}</span><span class="gxlt"><b>Reçois les messages du groupe</b><small>${den ? 'Notifications bloquées : réglages du téléphone, Applis, Nour' : 'Même téléphone verrouillé, rien d’autre'}</small></span>${den ? '' : '<button class="gxsb" data-act="notif">Activer</button>'}<button class="gxsx" data-act="setupx" aria-label="Plus tard">✕</button></div>`;
+  }
+  return '';
+}
+async function gNotifOn() {
+  try {
+    const perm = await Notification.requestPermission(); if (perm !== 'granted') { toast('Sans ton accord, pas de notification'); gDraw(); return; }
+    S.rem = S.rem && Object.keys(S.rem).length ? { ...remPrefs(), on: true } : { on: true, matin: false, soir: false, fajr: false, midi: false, pr: 0, dodoOn: false, coranOn: false, conseilOn: false };
+    save(); await pushSync({ force: true }); await gRefresh(true); toast('Tu recevras les messages du groupe'); gDraw();
+  } catch { toast('Pas réussi : vérifie ta connexion'); }
+}
+function gPendHtml() {
+  return (G.pend || []).map((p) => `<div class="gmsg me pend"><div class="gbub">${p.tgt ? `<span class="gmtg">→ ${esc(p.tgt)}</span>` : ''}${p.lat != null ? `<span class="gposm">${plIcon('rdv', 16)}<span><b>Ma position</b><small>Envoi…</small></span></span>` : `<p>${esc(p.text)}</p>`}<small>Envoi…</small></div></div>`).join('');
+}
+function gEmptyFeed(st) {
+  const alone = st.members.length < 2;
+  return `<div class="gxempty"><div class="gxeorb">${st.members.slice(0, 5).map((m, i) => `<span style="--i:${i}">${gAv(m, 44)}</span>`).join('')}${alone ? '<span class="gxeq" style="--i:1">+</span><span class="gxeq" style="--i:2">+</span>' : ''}</div>
+    <b>${alone ? 'Ton groupe est prêt' : 'Le fil du groupe'}</b><p>${alone ? 'Envoie le lien à tes proches : ils entrent en un toucher, sans compte.' : 'Ce que tu écris ici arrive chez chacun, avec une notification.'}</p>
+    <div class="gxstart">${alone ? '<button class="pri" data-act="inv">Inviter mes proches</button>' : ''}<button data-q="Salam alaykoum tout le monde 👋"><i>👋</i>Dire salam</button><button data-act="pos"><i class="tl">${plIcon('rdv', 18)}</i>Envoyer ma position</button><button data-act="rdv"><i class="gd">${G_CLK}</i>Fixer un rendez-vous</button></div></div>`;
+}
+function gDock(st) {
+  const sgs = st.group.sgs || []; const sig = sgs.join('|') + '#' + (G.to || ''); const d = $('#gxdock'); if (!d || d.dataset.sig === sig) return; d.dataset.sig = sig;
+  const val = $('#gsay') ? $('#gsay').value : ''; const foc = document.activeElement && document.activeElement.id === 'gsay';
+  d.innerHTML = `<div class="gxq"><button data-act="pos" class="tl">${plIcon('rdv', 16)}Ma position</button><button data-act="rdv" class="gd">${G_CLK}Rendez-vous</button>${G_Q.map((q) => `<button data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>
+    <div class="gxc"><button class="gxplus" data-act="plus" aria-label="Ma situation, position en direct">${G_PLUS}</button>
+      <div class="gxin">${sgs.length ? `<button class="gxto ${G.to ? 'on' : ''}" data-act="to">${esc(G.to || 'Tous')}<span>▾</span></button>` : ''}<input id="gsay" maxlength="300" enterkeyhint="send" autocomplete="off" placeholder="${G.to ? 'Pour « ' + esc(G.to) + ' »…' : 'Message au groupe…'}"></div>
+      <button class="gxsend" id="gsayb" aria-label="Envoyer" disabled>${G_SEND}</button></div>`;
+  const i = $('#gsay'); i.value = val; const sb = $('#gsayb'); const upd = () => { sb.disabled = !i.value.trim(); }; upd();
+  i.oninput = upd; i.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); gSend(); } };
+  sb.onclick = (e) => { e.preventDefault(); gSend(); i.focus(); };
+  sb.onpointerdown = (e) => e.preventDefault();
+  if (foc) i.focus();
+}
+async function gSay(text, extra = {}) {
+  const p = { text, tgt: G.to || '', at: Date.now(), ...extra }; G.pend = [...(G.pend || []), p]; gFeed(G.st, true); buzz(8);
+  const r = await gApi('say', { ...gAuthB(), text, tgt: G.to || '', ...extra }).catch(() => ({ ok: false }));
+  if (!r.ok) { G.pend = (G.pend || []).filter((x) => x !== p); gFeed(G.st, true); toast('Pas envoyé : vérifie ton réseau'); return false; }
+  await gRefresh(true); G.pend = (G.pend || []).filter((x) => x !== p); gFeed(G.st); return true;
+}
+async function gSend() { const i = $('#gsay'); if (!i) return; const t = i.value.trim(); if (!t) return; i.value = ''; $('#gsayb').disabled = true; if (!(await gSay(t)) && !i.value) { i.value = t; $('#gsayb').disabled = false; } }
+async function gSendPos() { toast('Position en cours…'); const p = await getPos().catch(() => null); if (!p) { toast('Position indisponible'); return; } G.myPos = p; gSay('', { lat: p.lat, lng: p.lng }); }
+function gFeed(st, force) {
+  const b = $('#gmsgs'); if (!b || !st) return;
+  const ev = st.events.filter((e) => ['say', 'join', 'found'].includes(e.kind));
+  const sig = ev.length + ':' + (ev[0] ? ev[0].at : 0) + ':' + (G.pend || []).length + ':' + st.members.length;
+  if (!force && b.dataset.sig === sig) return; b.dataset.sig = sig;
+  const was = gAtBottom(b) || !b.dataset.ok; const prevH = b.scrollHeight, prevT = b.scrollTop;
+  b.innerHTML = ev.length || (G.pend || []).length ? `<div class="gxtop"><span>${G_CLK}</span>Les messages restent quatre jours, puis s’effacent.</div>${ev.length ? gChat(st) : ''}${gPendHtml()}` : gEmptyFeed(st);
+  b.classList.toggle('isempty', !ev.length && !(G.pend || []).length);
+  if (was) { b.scrollTop = b.scrollHeight; } else { b.scrollTop = prevT; if (b.scrollHeight > prevH) $('#gxdown').hidden = false; }
+  b.dataset.ok = 1;
+  const newest = Math.max(0, ...st.events.filter((e) => e.kind === 'say').map((e) => e.at)); if (newest) store.set('grp.seen', newest);
 }
 function gDraw() {
-  const st = G.st; const v = $('#gbody'); if (!st || !v) return; const meM = st.members.find((m) => m.me) || {};
-  const lost = st.events.filter((e) => e.kind === 'lost' && Date.now() - e.at < 90 * 60000 && !st.events.some((f) => f.kind === 'found' && f.mid === e.mid && f.at > e.at));
-  const sharing = G.share && G.share.until > Date.now();
-  $('#ghead').innerHTML = `<div class="gstackbig">${st.members.slice(0, 7).map((m) => gAv(m, 46)).join('')}${st.members.length > 7 ? `<span class="gav more">+${st.members.length - 7}</span>` : ''}</div><small>${st.members.length} membre${st.members.length > 1 ? 's' : ''} · privé</small>`;
+  const st = G.st; const gx = $('#gx'); if (!st || !gx) return;
+  const sharing = gSharing(); const lost = gLostList(st); const rv = gUpRdv(st); const meId = st.me;
   $('#gtitle').textContent = st.group.name;
-  v.innerHTML = `
-    ${lost.map((e) => { const m = st.members.find((x) => x.mid === e.mid); if (!m) return ''; return `<div class="glost"><span class="glicon">!</span><span style="flex:1;min-width:0"><b>${esc(m.name)} a perdu le groupe</b><small>${esc(e.text || '')}${e.text ? ' · ' : ''}${ago(e.at)}</small></span>${m.pos && !m.me ? `<button class="gjoin2" data-nav="${m.mid}">Le rejoindre</button>` : m.me ? '<button class="gjoin2" id="gfound">Retrouvé ✓</button>' : ''}</div>`; }).join('')}
-    <section class="gsec"><h3>Ma situation</h3><div class="gstat">${Object.entries(G_ST).map(([k, [n, e]]) => `<button data-st="${k}" aria-pressed="${meM.st === k}"><i>${e}</i>${n}</button>`).join('')}</div></section>
-    <section class="gsec"><div class="gsech"><h3>Rendez-vous</h3><button class="gadd" id="grdv">+ Fixer</button></div>
-      ${st.rdv.filter((r) => r.at > Date.now() - 20 * 60000).map((r) => gRdvCard(r, st)).join('') || `<button class="gempty" id="grdv2"><b>Aucun rendez-vous</b><small>« Porte 79 après ‘Asr + 20 min » : l’heure se calcule seule, chacun répond en un toucher.</small></button>`}</section>
-    <section class="gsec"><div class="gsech"><h3>Où est le groupe</h3>${sharing ? `<button class="gadd on" id="gshoff">Je partage · ${Math.max(1, Math.round((G.share.until - Date.now()) / 60000))} min ✕</button>` : '<button class="gadd" id="gshon">Partager ma position</button>'}</div>
-      ${gRadar(st)}<p class="gfine">La position n’est partagée que si tu le décides, pour une durée limitée, puis elle est effacée. Elle se met à jour tant que Nour est ouvert.</p></section>
-    <button class="glostbtn" id="glostb"><span>!</span><b>J’ai perdu le groupe</b><small>Le groupe reçoit ta position et une alerte</small></button>
-    <section class="gsec"><h3>Le groupe</h3>
-      <div class="gsay"><input class="nomin" id="gsay" maxlength="140" placeholder="Une annonce : on mange à 20 h à l’hôtel…"><button id="gsayb" aria-label="Envoyer">➤</button></div>
-      <div class="gfeed">${st.events.filter((e) => e.kind !== 'lost').slice(0, 8).map((e) => { const m = st.members.find((x) => x.mid === e.mid) || { name: 'Un membre', color: 0 }; return `<div class="gev">${gAv(m, 30)}<span><b>${esc(m.name)}</b> ${e.kind === 'say' ? esc(e.text) : e.kind === 'join' ? 'a rejoint le groupe' : e.kind === 'found' ? 'a retrouvé le groupe ✓' : ''}<small>${ago(e.at)}</small></span></div>`; }).join('') || '<p class="muted" style="font-size:13px">Les annonces du groupe apparaîtront ici.</p>'}</div>
-      <div class="gmembers">${st.members.map((m) => `<div class="gmem">${gAv(m, 34)}<span><b>${esc(m.name)}${m.me ? ' (moi)' : ''}${m.mid === st.group.owner ? ' · créateur' : ''}</b><small>${G_ST[m.st] ? G_ST[m.st][0] : ''}${m.st_at ? ' · ' + ago(m.st_at) : ''}</small></span>${st.me === st.group.owner && !m.me ? `<button class="gkick" data-kick="${m.mid}" aria-label="Retirer">✕</button>` : ''}</div>`).join('')}</div>
-      <div class="rrow2"><button class="act" id="ginv">Inviter</button><button class="act" id="gleave" style="color:#ff9c7a">Quitter</button></div>
-      ${st.me === st.group.owner ? '<button class="ghost" id="grekey" style="display:block;margin:8px auto 0">Changer le lien d’invitation</button>' : ''}</section>`;
+  $('#gxst').innerHTML = st.members.slice(0, 3).map((m) => gAv(m, 30)).join('');
+  const nm = st.members.filter((m) => !m.me).map((m) => m.name);
+  $('#gxsub').innerHTML = sharing ? `<i class="gxlive"></i>Position partagée · ${Math.max(1, Math.round((G.share.until - Date.now()) / 60000))} min` : nm.length ? esc(nm.slice(0, 3).join(', ') + (nm.length > 3 ? ` et ${nm.length - 3} autre${nm.length > 4 ? 's' : ''}` : '') + ' · toi') : 'Touche ici pour inviter';
+  const pos = st.members.filter((m) => !m.me && m.pos).length; const mb = $('#gxmap'); mb.dataset.n = pos || ''; mb.classList.toggle('on', !!pos);
+  const r0 = rv[0]; const mine = r0 && (r0.ans.find((a) => a.mid === meId) || {}).ans; const coming = r0 ? r0.ans.filter((a) => a.ans === 'arrive' || a.ans === 'la').length : 0;
+  $('#gxpin').innerHTML = gSetup() + lost.map((e) => { const m = st.members.find((x) => x.mid === e.mid); if (!m) return ''; return `<div class="gxlost"><span class="glicon">!</span><span class="gxlt"><b>${m.me ? 'Tu as signalé : groupe perdu' : esc(m.name) + ' a perdu le groupe'}</b><small>${esc(e.text || '')}${e.text ? ' · ' : ''}${ago(e.at)}</small></span>${m.me ? '<button data-act="found">Retrouvé ✓</button>' : m.pos ? `<button data-nav="${m.mid}">Le rejoindre</button>` : ''}</div>`; }).join('')
+    + (r0 ? `<button class="gxrdv" data-act="rdvs"><span class="gxrt"><b>${hm(new Date(r0.at))}</b><small>${gIn(Math.round((r0.at - Date.now()) / 60000))}</small></span><span class="gxrp"><small>Rendez-vous${r0.tgt ? ' · ' + esc(r0.tgt) : ''}${rv.length > 1 ? ` · +${rv.length - 1} autre${rv.length > 2 ? 's' : ''}` : ''}</small><b>${esc(r0.place)}</b>${coming ? `<small>${coming} vien${coming > 1 ? 'nent' : 't'}</small>` : ''}</span><span class="gxra ${mine ? 'on' : ''}">${mine ? esc(G_LAB[mine]) : 'Répondre'}</span></button>` : '');
+  gDock(st); gFeed(st);
+}
+function gRdvSheet() {
+  const st = G.st; if (!st) return; const A = gAuthB(); const rv = gUpRdv(st);
+  sheet(`<h2>Rendez-vous</h2><div class="gxrdvs">${rv.map((r) => gRdvCard(r, st)).join('') || '<p class="muted">Aucun rendez-vous à venir.</p>'}</div><button class="bigbtn" id="gxnr" style="margin-top:12px">Fixer un nouveau rendez-vous</button>`, (pn) => {
+    pn.querySelectorAll('[data-ans]').forEach((b) => (b.onclick = async () => { buzz(10); pn.querySelectorAll(`[data-rid="${b.dataset.rid}"]`).forEach((x) => x.setAttribute('aria-pressed', x === b)); const r = st.rdv.find((x) => x.id == b.dataset.rid); if (r) { r.ans = r.ans.filter((a) => a.mid !== st.me).concat([{ mid: st.me, ans: b.dataset.ans }]); gDraw(); } await gApi('ans', { ...A, rid: b.dataset.rid, ans: b.dataset.ans }).catch(() => {}); setTimeout(closeSheet, 350); gRefresh(true); }));
+    pn.querySelectorAll('[data-goto]').forEach((b) => (b.onclick = () => { const [lat, lng] = b.dataset.goto.split(',').map(Number); gNav({ name: b.dataset.name, pos: { lat, lng } }); }));
+    pn.querySelector('#gxnr').onclick = gRdvForm;
+  });
+}
+function gShareSheet() {
+  const st = G.st;
+  sheet(`<h2>Partager ma position</h2><p class="muted">Le groupe te voit sur son radar et peut te rejoindre avec la flèche. Ça s’arrête tout seul.</p><div class="gchips">${[[30, '30 min'], [60, '1 heure'], [120, '2 heures']].map(([n, l]) => `<button data-sh="${n}">${l}</button>`).join('')}${st && gUpRdv(st).length ? '<button data-sh="rdv">Jusqu’au rendez-vous</button>' : ''}</div><p class="gfine">La position n’est partagée que si tu le décides, pour une durée limitée, puis elle est effacée. Elle se met à jour tant que Nour est ouvert.</p>`, (pn) => pn.querySelectorAll('[data-sh]').forEach((b) => (b.onclick = () => { const r0 = st && gUpRdv(st).find((r) => r.at > Date.now()); gShareStart(b.dataset.sh === 'rdv' ? 0 : +b.dataset.sh, b.dataset.sh === 'rdv' && r0 ? r0.at + 15 * 60000 : 0); closeSheet(); toast('Position partagée avec le groupe'); setTimeout(() => gRefresh(true), 2500); gDraw(); })));
+}
+function gMapSheet() {
+  const st = G.st; if (!st) return; const sharing = gSharing();
+  sheet(`<div class="gsech"><h2 style="margin:0">Où est le groupe</h2>${sharing ? `<button class="gadd on" id="gshoff">Je partage · ${Math.max(1, Math.round((G.share.until - Date.now()) / 60000))} min ✕</button>` : '<button class="gadd" id="gshon">Partager ma position</button>'}</div>${gRadar(st)}<p class="gfine">Chacun choisit s’il partage sa position, et pour combien de temps.</p>`, (pn) => {
+    pn.querySelectorAll('[data-nav]').forEach((b) => (b.onclick = () => { const m = st.members.find((x) => x.mid === b.dataset.nav); if (m && m.pos) gNav(m); }));
+    const on = pn.querySelector('#gshon'); if (on) on.onclick = gShareSheet;
+    const off = pn.querySelector('#gshoff'); if (off) off.onclick = () => { gShareStop(); closeSheet(); gDraw(); toast('Partage arrêté'); };
+  });
+}
+function gPlusSheet() {
+  const st = G.st; if (!st) return; const meM = st.members.find((m) => m.me) || {}; const sharing = gSharing();
+  sheet(`<h2>Ma situation</h2><p class="muted">Le groupe la voit à côté de ton prénom.</p><div class="gstat">${Object.entries(G_ST).map(([k, [n, e]]) => `<button data-st="${k}" aria-pressed="${meM.st === k}"><i>${e}</i>${n}</button>`).join('')}</div>
+    <button class="act" id="gxlive" style="margin-top:14px">${plIcon('rdv', 20)}<span style="flex:1"><b style="display:block">${sharing ? 'Arrêter de partager ma position' : 'Partager ma position en direct'}</b><small class="muted">${sharing ? 'Encore ' + Math.max(1, Math.round((G.share.until - Date.now()) / 60000)) + ' min' : '30 min, 1 h ou jusqu’au rendez-vous'}</small></span></button>`, (pn) => {
+    pn.querySelectorAll('[data-st]').forEach((b) => (b.onclick = async () => { buzz(10); pn.querySelectorAll('[data-st]').forEach((x) => x.setAttribute('aria-pressed', x === b)); meM.st = b.dataset.st; meM.st_at = Date.now(); setTimeout(closeSheet, 300); await gApi('status', { ...gAuthB(), st: b.dataset.st }).catch(() => toast('Pas de réseau')); }));
+    pn.querySelector('#gxlive').onclick = () => { if (gSharing()) { gShareStop(); closeSheet(); gDraw(); toast('Partage arrêté'); } else gShareSheet(); };
+  });
+}
+function gToSheet() {
+  const st = G.st; if (!st) return;
+  sheet(`<h2>Envoyer à qui ?</h2><div class="gxtos">${['', ...(st.group.sgs || [])].map((x) => { const n = x ? st.members.filter((m) => (m.sg || []).includes(x)).length : st.members.length; return `<button data-to="${esc(x)}" aria-pressed="${(G.to || '') === x}"><b>${x ? esc(x) : 'Tout le groupe'}</b><small>${n} personne${n > 1 ? 's' : ''}</small></button>`; }).join('')}</div><p class="gfine">L’alerte « J’ai perdu le groupe » va toujours à tout le monde.</p>`, (pn) => pn.querySelectorAll('[data-to]').forEach((b) => (b.onclick = () => { G.to = b.dataset.to; closeSheet(); gDock(G.st); $('#gsay') && $('#gsay').focus(); })));
+}
+function gPanel() {
+  const st = G.st; if (!st) return; const A = gAuthB(); const owner = st.me === st.group.owner;
+  sheet(`<div class="gxpanh"><div class="gstackbig">${st.members.slice(0, 7).map((m) => gAv(m, 46)).join('')}${st.members.length > 7 ? `<span class="gav more">+${st.members.length - 7}</span>` : ''}</div><h2>${esc(st.group.name)}</h2><small>${st.members.length} membre${st.members.length > 1 ? 's' : ''} · privé, sur invitation</small></div>
+    <button class="bigbtn" id="pinv">Inviter des proches</button>
+    <div class="gmembers">${st.members.map((m) => `<div class="gmem">${gAv(m, 36)}<span><b>${esc(m.name)}${m.me ? ' (moi)' : ''}${m.mid === st.group.owner ? ' · créateur' : ''}</b><small>${G_ST[m.st] ? G_ST[m.st][1] + ' ' + G_ST[m.st][0] : ''}${m.st_at ? ' · ' + ago(m.st_at) : ''}${(m.sg || []).length ? ' · ' + esc(m.sg.join(', ')) : ''}</small></span>${m.pos && !m.me ? `<button class="gkick" data-nav="${m.mid}" aria-label="Rejoindre">${plIcon('rdv', 16)}</button>` : ''}${owner && !m.me ? `<button class="gkick" data-kick="${m.mid}" aria-label="Retirer">✕</button>` : ''}</div>`).join('')}</div>
+    <div id="gbody">${gSgHtml(st)}</div>
+    <div class="gxpanf">${owner ? '<button class="ghost" id="grekey">Changer le lien d’invitation</button>' : ''}<button class="ghost" id="gleave" style="color:#ff9c7a">Quitter le groupe</button></div>`, (pn) => {
+    pn.querySelector('#pinv').onclick = () => gShareInvite(st);
+    pn.querySelectorAll('[data-nav]').forEach((b) => (b.onclick = () => { const m = st.members.find((x) => x.mid === b.dataset.nav); if (m && m.pos) gNav(m); }));
+    pn.querySelectorAll('[data-kick]').forEach((b) => (b.onclick = async () => { const m = st.members.find((x) => x.mid === b.dataset.kick); sheet(`<h2>Retirer ${esc(m ? m.name : '')} ?</h2><p class="muted">Il ou elle ne verra plus le groupe.</p><button class="bigbtn" id="gk" style="background:#ff9c7a;color:#2a0d00">Retirer</button>`, (p2) => (p2.querySelector('#gk').onclick = async () => { await gApi('kick', { ...A, who: b.dataset.kick }).catch(() => {}); closeSheet(); gRefresh(); })); }));
+    gSgBind(st, A, () => gPanel());
+    pn.querySelector('#gleave').onclick = () => sheet(`<h2>Quitter « ${esc(st.group.name)} » ?</h2><p class="muted">Tu pourras revenir avec un nouveau lien d’invitation.</p><button class="bigbtn" id="glv" style="background:#ff9c7a;color:#2a0d00">Quitter le groupe</button>`, (p2) => (p2.querySelector('#glv').onclick = async () => { gShareStop(); await gApi('leave', A).catch(() => {}); store.set('grp', null); store.set('grp.cache', null); closeSheet(); viewGroupe(); }));
+    const rk = pn.querySelector('#grekey'); if (rk) rk.onclick = async () => { const r = await gApi('rekey', A).catch(() => ({})); if (r.ok) { st.group.key = r.key; toast('Nouveau lien créé : l’ancien ne marche plus'); gShareInvite(st); } };
+  });
+}
+function gLostSheet() {
   const A = gAuthB();
-  v.querySelectorAll('[data-st]').forEach((b) => (b.onclick = async () => { buzz(10); v.querySelectorAll('[data-st]').forEach((x) => x.setAttribute('aria-pressed', x === b)); meM.st = b.dataset.st; meM.st_at = Date.now(); await gApi('status', { ...A, st: b.dataset.st }).catch(() => toast('Pas de réseau')); }));
-  [$('#grdv'), $('#grdv2')].forEach((b) => b && (b.onclick = gRdvForm));
-  v.querySelectorAll('[data-ans]').forEach((b) => (b.onclick = async () => { buzz(10); v.querySelectorAll(`[data-rid="${b.dataset.rid}"]`).forEach((x) => x.setAttribute('aria-pressed', x === b)); await gApi('ans', { ...A, rid: b.dataset.rid, ans: b.dataset.ans }).catch(() => {}); gRefresh(true); }));
-  v.querySelectorAll('[data-goto]').forEach((b) => (b.onclick = () => { const [lat, lng] = b.dataset.goto.split(',').map(Number); gNav({ name: b.dataset.name, pos: { lat, lng } }); }));
-  v.querySelectorAll('[data-nav]').forEach((b) => (b.onclick = () => { const m = st.members.find((x) => x.mid === b.dataset.nav); if (m && m.pos) gNav(m); }));
-  const on = $('#gshon'); if (on) on.onclick = () => sheet(`<h2>Partager ma position</h2><p class="muted">Le groupe te voit sur son radar et peut te rejoindre avec la flèche. Ça s’arrête tout seul.</p><div class="gchips">${[[30, '30 min'], [60, '1 heure'], [120, '2 heures']].map(([n, l]) => `<button data-sh="${n}">${l}</button>`).join('')}${st.rdv.length ? '<button data-sh="rdv">Jusqu’au rendez-vous</button>' : ''}</div>`, (pn) => pn.querySelectorAll('[data-sh]').forEach((b) => (b.onclick = () => { const r0 = st.rdv.find((r) => r.at > Date.now()); gShareStart(b.dataset.sh === 'rdv' ? 0 : +b.dataset.sh, b.dataset.sh === 'rdv' && r0 ? r0.at + 15 * 60000 : 0); closeSheet(); toast('Position partagée avec le groupe'); setTimeout(() => gRefresh(true), 2500); gDraw(); })));
-  const off = $('#gshoff'); if (off) off.onclick = () => { gShareStop(); gDraw(); toast('Partage arrêté'); };
-  $('#glostb').onclick = () => sheet(`<h2>J’ai perdu le groupe</h2><p class="muted">Tout le groupe reçoit une alerte avec ta position. Reste où tu es si tu peux, près d’un repère visible.</p><input class="nomin" id="glnote" maxlength="140" placeholder="Où es-tu ? Ex. : près de la porte 79, à côté de Zamzam"><button class="bigbtn" id="glok" style="margin-top:12px;background:linear-gradient(160deg,#ffb36b,#ff7a5a);color:#2a0d00">Prévenir le groupe</button>`, (pn) => {
+  sheet(`<h2>J’ai perdu le groupe</h2><p class="muted">Tout le groupe reçoit une alerte avec ta position. Reste où tu es si tu peux, près d’un repère visible.</p><input class="nomin" id="glnote" maxlength="140" placeholder="Où es-tu ? Ex. : près de la porte 79, à côté de Zamzam"><button class="bigbtn" id="glok" style="margin-top:12px;background:linear-gradient(160deg,#ffb36b,#ff7a5a);color:#2a0d00">Prévenir le groupe</button>`, (pn) => {
     pn.querySelector('#glok').onclick = async () => {
       const b = pn.querySelector('#glok'); b.disabled = true; b.textContent = 'Envoi…'; const p = await getPos().catch(() => null); const note = pn.querySelector('#glnote').value.trim();
       let ok = false; for (let k = 0; k < 3 && !ok; k++) { const r = await gApi('lost', { ...A, lat: p?.lat, lng: p?.lng, text: note }).catch(() => ({ ok: false })); ok = r.ok; if (!ok) await new Promise((res) => setTimeout(res, 4000)); }
@@ -3466,12 +3607,25 @@ function gDraw() {
       pn.insertAdjacentHTML('beforeend', `<p class="muted" style="margin-top:10px">Le réseau ne passe pas. Envoie-le autrement :</p><div class="rrow2"><a class="act" href="https://wa.me/?text=${msg}">WhatsApp</a><a class="act" href="sms:?&body=${msg}">SMS</a></div>`);
     };
   });
-  const fd = $('#gfound'); if (fd) fd.onclick = async () => { await gApi('found', A).catch(() => {}); toast('Le groupe sait que tu l’as retrouvé'); gRefresh(); };
-  $('#gsayb').onclick = async () => { const i = $('#gsay'); const t = i.value.trim(); if (!t) return; i.value = ''; const r = await gApi('say', { ...A, text: t }).catch(() => ({ ok: false })); if (!r.ok) { i.value = t; toast('Pas envoyé : vérifie ton réseau'); } else { buzz(10); gRefresh(true); } };
-  $('#ginv').onclick = () => gShareInvite(st);
-  $('#gleave').onclick = () => sheet(`<h2>Quitter « ${esc(st.group.name)} » ?</h2><p class="muted">Tu pourras revenir avec un nouveau lien d’invitation.</p><button class="bigbtn" id="glv" style="background:#ff9c7a;color:#2a0d00">Quitter le groupe</button>`, (pn) => (pn.querySelector('#glv').onclick = async () => { gShareStop(); await gApi('leave', A).catch(() => {}); store.set('grp', null); store.set('grp.cache', null); closeSheet(); viewGroupe(); }));
-  const rk = $('#grekey'); if (rk) rk.onclick = async () => { const r = await gApi('rekey', A).catch(() => ({})); if (r.ok) { st.group.key = r.key; toast('Nouveau lien créé : l’ancien ne marche plus'); gShareInvite(st); } };
-  v.querySelectorAll('[data-kick]').forEach((b) => (b.onclick = async () => { await gApi('kick', { ...A, who: b.dataset.kick }).catch(() => {}); gRefresh(); }));
+}
+function gBind() {
+  const gx = $('#gx'); if (!gx || gx.dataset.b) return; gx.dataset.b = 1;
+  gx.addEventListener('click', async (e) => {
+    const t = e.target.closest('button'); if (!t || !gx.contains(t)) return; const st = G.st; if (!st) return;
+    if (t.dataset.q) { gSay(t.dataset.q); return; }
+    if (t.dataset.pm) { const [lat, lng] = t.dataset.pm.split(',').map(Number); gNav({ name: t.dataset.n, pos: { lat, lng } }); return; }
+    if (t.dataset.nav) { const m = st.members.find((x) => x.mid === t.dataset.nav); if (m && m.pos) gNav(m); return; }
+    const a = t.dataset.act || t.id;
+    if (a === 'pos') gSendPos(); else if (a === 'rdv') gRdvForm(); else if (a === 'rdvs') gRdvSheet(); else if (a === 'inv') gShareInvite(st);
+    else if (a === 'plus') gPlusSheet(); else if (a === 'to') gToSheet(); else if (a === 'gxid') gPanel(); else if (a === 'gxmap') gMapSheet(); else if (a === 'glostb') gLostSheet();
+    else if (a === 'inst') { if (INSTALL_EVT) { INSTALL_EVT.prompt(); const c = await INSTALL_EVT.userChoice; INSTALL_EVT = null; if (c.outcome === 'accepted') store.set('grp.inst', 1); gDraw(); } }
+    else if (a === 'notif') gNotifOn();
+    else if (a === 'setupx') { store.set('grp.setupx', Date.now() + 3 * 86400e3); gDraw(); }
+    else if (a === 'found') { await gApi('found', gAuthB()).catch(() => {}); toast('Le groupe sait que tu l’as retrouvé'); gRefresh(); }
+    else if (a === 'gxdown') { const b = $('#gmsgs'); b.scrollTo({ top: b.scrollHeight, behavior: 'smooth' }); t.hidden = true; }
+  });
+  const b = $('#gmsgs'); b.addEventListener('scroll', () => { if (gAtBottom(b)) $('#gxdown').hidden = true; }, { passive: true });
+  const vv = window.visualViewport; if (vv) { const fit = () => { const g = $('#gx'); if (!g) { vv.removeEventListener('resize', fit); vv.removeEventListener('scroll', fit); return; } const bot = gAtBottom(b); g.style.height = vv.height + 'px'; g.style.top = vv.offsetTop + 'px'; if (bot) b.scrollTop = b.scrollHeight; }; vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); fit(); }
 }
 async function viewGroupe(q) {
   clearInterval(G.timer);
@@ -3491,11 +3645,18 @@ async function viewGroupe(q) {
     return;
   }
   if (j && !j.startsWith(gMe().gid)) toast('Tu es déjà dans un groupe : quitte-le pour en rejoindre un autre');
-  G.st = store.get('grp.cache', null);
-  $('#view').innerHTML = `<section class="ghero in"><div class="pat"></div><div class="gtop"><a class="icon-btn" href="#/" aria-label="Retour">${I.back}</a><span class="kicker">Mon groupe</span></div><h1 id="gtitle">${esc(gMe().name || 'Mon groupe')}</h1><div id="ghead" class="ghead"></div></section><div id="gbody" class="gbody"><div class="empty">Chargement…</div></div>`;
-  if (!G.myPos) getPos().then((p) => { if (p) { G.myPos = p; gDraw(); } }).catch(() => {});
+  G.st = store.get('grp.cache', null); document.body.classList.add('reading');
+  $('#view').innerHTML = `<div class="gx" id="gx"><header class="gxh"><a class="gxb" href="#/" aria-label="Retour">${I.back}</a>
+      <button class="gxid" id="gxid" aria-label="Le groupe, membres et invitation"><span class="gxst" id="gxst"></span><span class="gxt"><b id="gtitle">${esc(gMe().name || 'Mon groupe')}</b><small id="gxsub">…</small></span></button>
+      <button class="gxic" id="gxmap" aria-label="Où est le groupe">${IC.compass}</button>
+      <button class="gxsos" id="glostb" aria-label="J’ai perdu le groupe"><span>!</span>Perdu</button></header>
+    <div class="gxpin" id="gxpin"></div><div class="gxfeed" id="gmsgs"><div class="empty">Chargement…</div></div>
+    <button class="gxdown" id="gxdown" hidden>↓ Nouveaux messages</button>
+    <footer class="gxdock" id="gxdock"></footer></div>`;
+  G.pend = []; gBind();
+  if (!G.myPos) getPos().then((p) => { if (p) { G.myPos = p; gFeed(G.st, true); } }).catch(() => {});
   gResume(); if (G.st) gDraw(); gRefresh();
-  G.timer = setInterval(() => { if (route.name === 'groupe' && document.visibilityState === 'visible') gRefresh(true); else if (route.name !== 'groupe') clearInterval(G.timer); }, 15000);
+  G.timer = setInterval(() => { if (route.name === 'groupe' && document.visibilityState === 'visible') gRefresh(true); else if (route.name !== 'groupe') clearInterval(G.timer); }, 8000);
 }
 async function homeGroupe() {
   const el = $('#hgrp'); if (!el || !gMe()) return; let st = store.get('grp.cache', null);
@@ -3505,7 +3666,7 @@ async function homeGroupe() {
   const r = st.rdv.find((x) => x.at > Date.now() - 10 * 60000 && x.at - Date.now() < 4 * 3600e3);
   if (lost) { const m = st.members.find((x) => x.mid === lost.mid) || {}; el.innerHTML = `<a class="hgrp lost" href="#/groupe"><span class="glicon">!</span><span style="flex:1"><b>${esc(m.name || 'Un membre')} a perdu le groupe</b><small>${ago(lost.at)} · touche pour le rejoindre</small></span></a>`; }
   else if (r) { const mins = Math.round((r.at - Date.now()) / 60000); el.innerHTML = `<a class="hgrp" href="#/groupe"><span class="gstack">${st.members.slice(0, 3).map((m) => gAv(m, 30)).join('')}</span><span style="flex:1;min-width:0"><span class="kicker">${esc(st.group.name)} · rendez-vous</span><b>${esc(r.place)}</b><small>${hm(new Date(r.at))} · ${mins > 0 ? (mins >= 60 ? `dans ${Math.floor(mins / 60)} h ${String(mins % 60).padStart(2, '0')}` : `dans ${mins} min`) : 'maintenant'}</small></span><span class="chev">›</span></a>`; }
-  else el.innerHTML = '';
+  else { const seen = store.get('grp.seen', 0); const un = st.events.filter((e) => e.kind === 'say' && e.mid !== st.me && e.at > seen); if (un.length) { const last = un[0]; const m = st.members.find((x) => x.mid === last.mid) || {}; el.innerHTML = `<a class="hgrp" href="#/groupe"><span class="gstack">${st.members.slice(0, 3).map((mm) => gAv(mm, 30)).join('')}</span><span style="flex:1;min-width:0"><span class="kicker">${esc(st.group.name)} · ${un.length} message${un.length > 1 ? 's' : ''}</span><b>${esc(m.name || '')} : ${esc(last.text || '📍 position')}</b><small>${ago(last.at)}</small></span><span class="gunread">${un.length}</span></a>`; } else el.innerHTML = ''; }
 }
 
 /* ---------- Écouter le Coran (voiture, écran verrouillé, voix) ---------- */
