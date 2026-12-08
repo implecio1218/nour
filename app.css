@@ -1520,3 +1520,4 @@ body[data-r="ecoute"] #nourfab{display:none}
 .qwrap{white-space:normal!important;font-size:clamp(19px,3vh,23px)!important}
 .qidle .qmeta small{display:block}
 .qidle .qmeta{text-align:left}
+body[data-r="voiture"] #tabs{display:none!important}body[data-r="voiture"] #view{padding-bottom:20px}

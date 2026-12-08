@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '86';
+const APP_V = '87';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -1366,6 +1366,7 @@ const SEC_ICON = {
 const SEC_COL = { coran: '#5ab0ff', sunna: '#c98cff', besoins: '#3dd6c0', matsoir: '#e8c26a', nuit: '#8fa8ff', jour: '#5ab0ff', priere: '#2bb673', epreuve: '#ff9c7a', protec: '#3dd6c0', malade: '#b7c3d9', repas: '#f2b46b', social: '#ff8fb1', voyage: '#7fd1ff', hajj: '#e8c26a', nature: '#6fd3a8', dhikr: '#c98cff' };
 
 function showSeg(acc) {
+  return ''; // remplacé par les pastilles ع · Ph · Fr sur chaque carte
   return `<div class="seg" role="group" aria-label="Affichage" style="grid-template-columns:repeat(3,minmax(0,1fr));--acc:${acc}">
     <button data-k="ar" aria-pressed="${S.ar}">${I.chk}Arabe</button><button data-k="ph" aria-pressed="${S.ph}">${I.chk}Phonétique</button><button data-k="fr" aria-pressed="${S.fr}">${I.chk}Français</button></div>`;
 }
@@ -1389,13 +1390,13 @@ function duaCard(it, opts = {}) {
     <div class="dfoot">
       ${canPlay ? `<button class="dplay" data-act="play" aria-label="Écouter">${I.play}</button>` : `<span class="noau">${it.noEvAu ? 'Pas d’enregistrement de la version du soir' : 'Pas d’enregistrement'}</span>`}
       <span class="dref">${esc(it.ref)}${it.trn ? ' · traduction : Nour' : ''}</span>
-      ${it.mr ? `<button class="dinfo" data-act="merit" aria-label="Récompense mentionnée par le Prophète ﷺ">i</button>` : ''}
+      ${it.mr || it.mt ? `<button class="dinfo" data-act="merit" aria-label="Récompense mentionnée par le Prophète ﷺ">i</button>` : ''}
       <button class="dfav ${fav ? 'on' : ''}" data-act="fav" aria-label="${fav ? 'Retirer des favoris' : 'Ajouter aux favoris'}">${fav ? STAR : STARO}</button>
     </div></article>`;
 }
 async function meritSheet(it) {
   const D2 = await deeds();
-  const srcs = it.mr.flatMap((id) => D2.byId.get(id).s.filter((x) => !x.r.startsWith('Coran')));
+  const srcs = [...(it.mt || []), ...(it.mr || []).flatMap((id) => D2.byId.get(id).s.filter((x) => !x.r.startsWith('Coran')))].filter((x, i, A) => A.findIndex((y) => y.r === x.r) === i);
   sheet(`<span class="kicker" style="color:var(--gold)">Récompense</span><h2 style="margin-top:4px">Ce qu'a dit le Prophète ﷺ</h2>
     ${srcs.map((x) => `<div class="hsrc"><p>${esc(x.fr)}</p><span>${esc(x.r)}</span></div>`).join('')}`);
 }
