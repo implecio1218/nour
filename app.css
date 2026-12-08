@@ -2089,3 +2089,7 @@ body[data-r="ecoute"] #nourfab,body[data-r="voiture"] #nourfab,body[data-r="rout
 .wcomp svg{animation:wneedle 5s ease-in-out infinite}
 @keyframes wneedle{0%,100%{transform:rotate(0)}25%{transform:rotate(-22deg)}55%{transform:rotate(16deg)}75%{transform:rotate(-6deg)}}
 @media (prefers-reduced-motion:reduce){.wcomp svg{animation:none}}
+#ipsteps{width:100%}#ipsteps.flash .ipsteps div{animation:ipflash .9s ease 2}
+@keyframes ipflash{50%{background:rgba(232,194,106,.3);transform:scale(1.02)}}
+body.iparrow::after{content:"↑";position:fixed;top:6px;right:14px;z-index:99;font:900 44px/1 system-ui;color:#e8c26a;text-shadow:0 0 16px rgba(232,194,106,.8);animation:iparr .8s ease-in-out infinite}
+@keyframes iparr{50%{transform:translateY(-10px)}}
