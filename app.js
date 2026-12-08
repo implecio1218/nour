@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '112';
+const APP_V = '113';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -463,7 +463,7 @@ async function go() {
   const p = h.slice(2).split('?')[0].split('/');
   document.body.dataset.r = p[0] === 'douas' && p[1] === 'perso' ? 'perso' : p[0] === 'coran' && p[1] === 'cherche' ? 'qsearch' : p[0] === 'coran' && p[1] ? 'read' : (p[0] || 'home');
   const q = new URLSearchParams(h.split('?')[1] || '');
-  document.body.classList.remove('reading'); if (route.name === 'continu') keepAwake(false);
+  document.body.classList.remove('reading', 'sunmode'); if (route.name === 'continu') keepAwake(false);
   D.stop(); if (P.queue) { P.el.pause(); P.queue = null; }
   if (CAR.on && !h.startsWith('#/voiture')) { carStop(); keepAwake(false); }
   if (!h.startsWith('#/reperes')) navStop();
@@ -4411,10 +4411,10 @@ async function viewRite(m) {
   const tawOff = (s) => (/Côté 4/.test(s.t) ? 270 : /Côtés/.test(s.t) ? 30 : 0);
   const set = (j) => { i = j; store.set(key, i); store.set('omra.at', Date.now()); store.set('omra.m', m); };
   const leave = (j) => { set(j); autoStop(); AUTO.rite = false; location.replace(`#/omra/run?m=${m}`); };
-  const fmCard = (fm, big) => fm ? `<div class="rfm ${big ? 'big' : ''}"><div class="ofm-top"><span class="kicker">Dis</span>${fm.ar ? dvSeg() : ''}${fm.au || fm.aup ? `<button class="oplay" id="rplay" aria-label="Écouter">${I.play}</button>` : ''}</div>
+  const fmCard = (fm, big) => fm ? `<div class="rfm ofm ${big ? 'big' : ''}"><div class="ofm-top"><span class="kicker">Dis</span>${fm.ar ? dvSeg() : ''}${fm.au || fm.aup ? `<button class="oplay" id="rplay" aria-label="Écouter">${I.play}</button>` : ''}</div>
     ${fm.ar ? `<div class="ar" lang="ar">${esc(fm.ar)}</div>` : ''}<div class="oph">${esc(fm.ph)}</div><div class="ofr">${esc(fm.fr)}</div><span class="dref">${esc(fm.src || '')}</span></div>` : '';
   const duaHtml = () => { if (!L.length) return `<div class="empty">Choisis tes douas dans « Douas en continu ».</div>`; const x = L[S.contI];
-    return `<div class="rdua"><div class="rduak"><span class="kicker">${esc(x.src)}</span><span class="rdun">${S.contI + 1} / ${L.length}</span></div>${x.p ? `<h2>${esc(x.p.t || 'Ma doua')}</h2><p class="contfr big">${nl2(x.p.x)}</p>` : duaCard(x.it, { kicker: '' })}<p class="rtap">Touche à droite : doua suivante · à gauche : précédente</p></div>`; };
+    return `<div class="rdua"><div class="rduak"><span class="kicker">${esc(x.src)}</span><span class="rdun"><button class="rdl" id="rdl" aria-label="Choisir une doua"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>${S.contI + 1} / ${L.length}</button></span></div>${x.p ? `<h2>${esc(x.p.t || 'Ma doua')}</h2><p class="contfr big">${nl2(x.p.x)}</p>` : duaCard(x.it, { kicker: '' })}<p class="rtap">Touche à droite : doua suivante · à gauche : précédente</p></div>`; };
   const ring = (n, col) => { const R = 34, C = 2 * Math.PI * R, g = 6, seg = C / 7; return `<svg viewBox="0 0 84 84" class="rring" aria-hidden="true">${Array.from({ length: 7 }, (_, k) => `<circle cx="42" cy="42" r="${R}" fill="none" stroke="${k + 1 < n ? col : k + 1 === n ? '#fff' : 'rgba(255,255,255,.14)'}" stroke-width="${k + 1 === n ? 7 : 6}" stroke-linecap="round" stroke-dasharray="${(seg - g).toFixed(2)} ${(C - seg + g).toFixed(2)}" stroke-dashoffset="${(-k * seg + C / 4).toFixed(2)}"/>`).join('')}</svg>`; };
   const draw = () => {
     const st = seq[i]; if (!isC(st)) { leave(i); return; }
@@ -4424,18 +4424,19 @@ async function viewRite(m) {
       const part = tawOff(st);
       if (part === 0 && n === 1 && !flash) { phase = 'start'; label = 'Commence sur la ligne verte'; center = fmCard(st.fm, true); btn = ['C’est parti', 'Tour 1 · douas libres']; hint = 'Main droite levée vers la Pierre noire, sans t’arrêter.'; }
       else if (part === 0) { set(seq.findIndex((x) => isC(x) && x.dots[0] === 't' && x.dots[1] === n && tawOff(x) === 30)); draw(); return; }
-      else if (part === 30) { phase = 'walk'; label = 'Douas libres jusqu’au coin yéménite'; center = duaHtml(); btn = ['J’arrive au coin yéménite', 'Rabbanâ âtinâ']; }
-      else { phase = 'yem'; label = 'Du coin yéménite à la Pierre noire'; center = fmCard(st.fm, true); btn = n < 7 ? ['Pierre noire', `Allâhou akbar · tour ${n + 1}`] : ['Pierre noire', 'Fin du 7e tour']; }
+      else if (part === 30) { phase = 'walk'; label = 'Douas libres jusqu’au coin yéménite'; hint = 'Le coin yéménite : le dernier coin avant la Pierre noire, côté tour de l’horloge.'; center = duaHtml(); btn = ['J’arrive au coin yéménite', 'Rabbanâ âtinâ']; }
+      else { phase = 'yem'; label = 'Du coin yéménite à la Pierre noire'; hint = 'Touche le coin si c’est facile, sans l’embrasser. Sinon, continue sans geste.'; center = fmCard(st.fm, true); btn = n < 7 ? ['Pierre noire', `Allâhou akbar · tour ${n + 1}`] : ['Pierre noire', 'Fin du 7e tour']; }
     } else {
       const stop = !st.lib;
       const to = /→\s*Marwa/.test(st.t) ? 'Marwa' : 'Ṣafâ'; const here = /Marwa/.test(st.t) ? 'Marwa' : 'Ṣafâ';
       if (stop) { phase = 'stop'; label = `Sur ${here} · face à la Kaaba, mains levées`; center = fmCard(st.fm, true); btn = reps < 3 ? [`Fait · ${reps + 1} sur 3`, reps ? 'Encore : le dhikr puis tes douas' : 'Touche après le dhikr et tes douas'] : [`Je repars vers ${here === 'Ṣafâ' ? 'Marwa' : 'Ṣafâ'}`, 'C’est fait, qu’Allah accepte']; }
-      else { phase = 'walk'; label = `Douas libres jusqu’à ${to}`; hint = S.acc ? '' : 'Entre les lumières vertes : hommes, accélérez si c’est sans risque.'; center = duaHtml(); const nx = seq[i + 1]; btn = isC(nx) ? [`J’arrive à ${to}`, 'Le dhikr s’affiche en grand'] : [`J’arrive à ${to}`, 'Fin du sa’i']; }
+      else { phase = 'walk'; label = `Douas libres jusqu’à ${to}`; hint = S.acc ? 'Lumières vertes : avec le fauteuil, garde ton pas.' : 'Entre les lumières vertes : hommes, accélérez si c’est sans risque.'; center = (st.fm ? `<details class="rgl"><summary><span class="rgli"></span><span><b>Si tu veux, en marchant</b><small>${esc(st.fm.ph.split(',')[0])}…</small></span><em>›</em></summary><div class="rglb"><div class="ar" lang="ar">${esc(st.fm.ar || '')}</div><div class="oph">${esc(st.fm.ph)}</div><div class="ofr">${esc(st.fm.fr)}</div><span class="dref">${esc(st.fm.src || '')}</span></div></details>` : '') + duaHtml(); const nx = seq[i + 1]; btn = isC(nx) ? [`J’arrive à ${to}`, 'Le dhikr s’affiche en grand'] : [`J’arrive à ${to}`, 'Fin du sa’i']; }
     }
-    $('#view').innerHTML = `<div class="rite" style="--c:${col}">
+    document.body.classList.toggle('sunmode', !!S.sun);
+    $('#view').innerHTML = `<div class="rite ${S.sun ? 'sun' : ''}" style="--c:${col}">
       <div class="rstick"><div class="rtop"><a class="icon-btn" href="#/omra" aria-label="Fermer">${I.close}</a><b class="rtt">${kind === 't' ? 'Tawaf' : 'Sa’i'}</b>
-        ${kind === 't' ? `<button class="icon-btn rauto" id="rauto" aria-pressed="${!!(AUTO.on && AUTO.rite)}" aria-label="Compter les tours tout seul">${IC.compass}</button>` : ''}<button class="icon-btn" id="rhelp" aria-label="Aide" style="font:800 19px system-ui;color:var(--teal)">?</button></div>
-      <div class="rtwh"><div class="rringw">${ring(n, col)}<div class="rnum"><b>${n}</b><small>sur 7</small></div></div><div class="rlab"><span class="kicker">${kind === 't' ? 'Tour' : 'Trajet'} ${n}</span><b>${label}</b>${hint ? `<small>${hint}</small>` : ''}${phase === 'stop' && reps < 3 ? `<button class="rskip" id="rskip">Repartir maintenant ›</button>` : ''}</div></div></div>
+        ${kind === 't' ? `<button class="icon-btn rauto" id="rauto" aria-pressed="${!!(AUTO.on && AUTO.rite)}" aria-label="Compter les tours tout seul">${IC.compass}</button>` : ''}<button class="icon-btn rsun" id="rsun" aria-pressed="${!!S.sun}" aria-label="Mode soleil : contraste fort"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg></button><button class="icon-btn" id="rhelp" aria-label="Aide" style="font:800 19px system-ui;color:var(--teal)">?</button></div>
+      <div class="rtwh"><div class="rmap">${omraMap(st)}<span class="rbadge"><b>${n}</b><small>/7</small></span></div><div class="rlab"><span class="rsegs">${Array.from({ length: 7 }, (_, k) => `<i class="${k + 1 < n ? 'd' : k + 1 === n ? 'n' : ''}"></i>`).join('')}</span><b>${label}</b>${hint ? `<small>${hint}</small>` : ''}${phase === 'stop' && reps < 3 ? `<button class="rskip" id="rskip">Repartir maintenant ›</button>` : ''}</div></div></div>
       <div class="rcenter" id="rc">${flash || center}</div>
       <div class="odock rdock"><button class="oback" id="rback" aria-label="Revenir en arrière">${I.back}</button><button class="onext ${phase === 'stop' && reps >= 3 ? 'pulse' : ''}${phase === 'stop' && reps < 3 ? ' rcount' : ''}" id="rnext" style="--c:${col}"><span class="onx"><b>${btn[0]}</b><small>${btn[1]}</small></span><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></button></div></div>`;
     bindCards($('#view')); applyDv();
@@ -4445,6 +4446,13 @@ async function viewRite(m) {
       <button class="act" id="rimp">${I.chk}<span style="flex:1">Imprévus et questions</span></button><a class="act" href="#/continu?b=${encodeURIComponent('#/rite?m=' + m)}">${I.play}<span style="flex:1">Choisir mes douas</span></a>`, (pn) => { pn.querySelector('#rimp').onclick = () => omraFaq(D3); });
     const rk = $('#rskip'); if (rk) rk.onclick = () => { reps = 3; next(); };
     $('#rnext').onclick = () => next();
+    $('#rsun').onclick = () => { S.sun = !S.sun; save(); buzz(10); toast(S.sun ? 'Mode soleil : contraste fort' : 'Mode sombre'); draw(); };
+    const dl = $('#rdl'); if (dl) dl.onclick = (e) => { e.stopPropagation(); const tl = (y) => (y.p ? y.p.t || y.p.x : y.it.t || y.it.fr || '').replace(/\s+/g, ' ').slice(0, 80);
+      sheet(`<h2 style="margin:0 0 10px">Choisir une doua</h2><label class="search">${I.search}<input id="rdq" type="search" placeholder="Chercher : parents, pardon, santé…" autocomplete="off"></label>
+        <div class="clist" style="margin-top:8px">${L.map((y, k) => `<button class="cli ${k === S.contI ? 'cur' : ''}" data-k="${k}"><span class="cln">${k + 1}</span><span class="clt">${esc(tl(y))}<small style="display:block;color:var(--mute);font-size:11.5px">${esc(y.src)}</small></span></button>`).join('')}</div>`, (pn) => {
+        pn.querySelectorAll('[data-k]').forEach((x) => (x.onclick = () => { stopAudio(); S.contI = +x.dataset.k; save(); closeSheet(); buzz(10); draw(); window.scrollTo(0, 0); }));
+        pn.querySelector('#rdq').oninput = (ev) => { const v = norm2(ev.target.value); pn.querySelectorAll('.cli').forEach((x) => (x.hidden = v && !norm2(x.textContent).includes(v))); };
+        setTimeout(() => pn.querySelector('.cli.cur')?.scrollIntoView({ block: 'center' }), 60); }); };
     $('#rback').onclick = () => { stopAudio(); flash = null; reps = 0; let j = i - 1; if (kind === 't' && tawOff(seq[j] || {}) === 0 && seq[j].dots && seq[j].dots[1] > 1) j--; if (!isC(seq[j])) { leave(Math.max(0, j)); return; } set(j); buzz(8); draw(); };
     // douas : toucher à droite / à gauche
     const dz = $('#rc .rdua'); if (dz && L.length) {
