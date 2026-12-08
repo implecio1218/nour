@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '135';
+const APP_V = '136';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -2659,12 +2659,13 @@ function installPop(force) {
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
   const steps = ios
     ? `<div class="ipsteps"><div><i>1</i><span>Touche <b>Partager</b> <span class="ipk">⎙</span> en bas de Safari</span></div><div><i>2</i><span>Choisis <b>« Sur l’écran d’accueil »</b></span></div></div>`
+    : /SamsungBrowser/.test(navigator.userAgent) ? `<div class="ipsteps"><div><i>1</i><span>Touche <b>☰</b> en bas à droite</span></div><div><i>2</i><span>Choisis <b>« Ajouter la page à »</b>, puis <b>« Écran d’accueil »</b></span></div></div>`
     : `<div class="ipsteps"><div><i>1</i><span>Touche <b>⋮</b> en haut à droite de Chrome</span></div><div><i>2</i><span>Choisis <b>« Installer l’application »</b> ou « Ajouter à l’écran d’accueil »</span></div></div>`;
   sheet(`<div class="ipop"><div class="ipico"><i class="iphalo"></i>${NOUR_ICON(52)}</div>
     <h2>Installe Nour</h2><p class="muted">Une vraie appli sur ton écran d’accueil, en un toucher.</p>
     <div class="ipben"><div><span>📴</span><b>Marche sans internet</b></div><div><span>🔔</span><b>Rappels et messages du groupe</b></div><div><span>⚡</span><b>S’ouvre en plein écran, plus vite</b></div></div>
-    <div id="ipsteps" ${INSTALL_EVT ? '' : 'hidden'}>${steps}</div><button class="bigbtn ipgo" id="ipgo">Installer Nour</button><button class="ghost" id="iplater" style="display:block;margin:4px auto 0">Plus tard</button></div>`, (pn) => {
-    const go = pn.querySelector('#ipgo'); if (go) go.onclick = async () => { INSTALL_EVT = INSTALL_EVT || window.__bip; if (!INSTALL_EVT) { const st = pn.querySelector('#ipsteps'); st.hidden = false; st.classList.add('flash'); buzz([20, 40, 20]); go.textContent = 'Suis ces 2 étapes'; if (!ios) document.body.classList.add('iparrow'); setTimeout(() => document.body.classList.remove('iparrow'), 6000); return; } INSTALL_EVT.prompt(); const c = await INSTALL_EVT.userChoice; INSTALL_EVT = null; closeSheet(); if (c.outcome !== 'accepted') store.set('instpop', Date.now() + 2 * 864e5); homeInstall(); };
+    <div id="ipsteps" hidden>${steps}</div><button class="bigbtn ipgo" id="ipgo">Installer Nour</button><button class="ghost" id="iplater" style="display:block;margin:4px auto 0">Plus tard</button></div>`, (pn) => {
+    const go = pn.querySelector('#ipgo'); if (go) go.onclick = async () => { INSTALL_EVT = INSTALL_EVT || window.__bip; if (!INSTALL_EVT) { const st = pn.querySelector('#ipsteps'); st.hidden = false; st.classList.add('flash'); buzz([20, 40, 20]); go.textContent = 'Suis ces 2 étapes'; if (!ios && !/SamsungBrowser/.test(navigator.userAgent)) document.body.classList.add('iparrow'); setTimeout(() => document.body.classList.remove('iparrow'), 6000); return; } INSTALL_EVT.prompt(); const c = await INSTALL_EVT.userChoice; INSTALL_EVT = null; closeSheet(); if (c.outcome !== 'accepted') store.set('instpop', Date.now() + 2 * 864e5); homeInstall(); };
     pn.querySelector('#iplater').onclick = () => { store.set('instpop', Date.now() + 2 * 864e5); closeSheet(); };
     pn.querySelector('.ipop').addEventListener('click', (e) => { if (!e.target.closest('button')) go.click(); });
   });
