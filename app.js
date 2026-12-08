@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '142';
+const APP_V = '143';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -4958,7 +4958,7 @@ async function roqya() { if (!ROQ) ROQ = await (await fetch('data/roqya.json')).
 const srcBlock = (x) => `<div class="hsrc"><p>${esc(x.fr)}</p><span>${esc(x.r)}</span></div>`;
 async function roqItemHtml(step) {
   if (step.q) { const parts = []; for (const [s, a1, a2] of step.q) { const v = await surah(s); for (let a = a1; a <= a2; a++) parts.push([...v[a - 1], a]); }
-    return `<div class="dcard"><div class="ar" lang="ar">${esc(parts.map((r) => r[0] + ' ' + arNum(r[r.length - 1])).join(' '))}</div><div class="ph">${nbh(parts.map((r) => r[1]).join(' · '))}</div><div class="fr">${esc(parts.map((r) => r[2]).join(' '))}</div>
+    return `<div class="dcard">${step.t && step.showT ? `<h3 class="dtitle">${esc(step.t)}</h3>` : ''}<div class="ar" lang="ar">${esc(parts.map((r) => r[0] + ' ' + arNum(r[r.length - 1])).join(' '))}</div><div class="ph">${nbh(parts.map((r) => r[1]).join(' · '))}</div><div class="fr">${esc(parts.map((r) => r[2]).join(' '))}</div>
       <div class="dfoot"><button class="dplay" data-q='${JSON.stringify(step.q)}' aria-label="Écouter">${I.play}</button><span class="dref">Coran ${step.q.map(([s, a1, a2]) => `${s}:${a1}${a2 !== a1 ? '-' + a2 : ''}`).join(', ')} · Alafasy</span></div></div>`; }
   if (step.hisn) { const H = await hisn(); return duaCard(H.byId.get(step.hisn), { kicker: '' }); }
   if (step.L) { const x = step.L; return `<div class="dcard">${x.t && step.showT ? `<h3 class="dtitle">${esc(x.t)}</h3>` : ''}${x.note ? `<p class="dnote">${esc(x.note)}</p>` : ''}<div class="ar" lang="ar">${esc(x.ar)}</div><div class="ph">${nbh(x.ph)}</div><div class="fr">${esc(x.fr)}</div><div class="dfoot">${x.au ? `<button class="dplay" data-au="${x.au}" aria-label="Écouter">${I.play}</button>` : '<span class="noau">Pas d’enregistrement : lis avec la phonétique</span>'}<span class="dref">${esc(x.ref)}</span></div></div>`; }
@@ -4994,6 +4994,9 @@ async function viewRoqya(p) {
   const page = (title, sub, body) => { view.innerHTML = `<div class="top"><div style="display:flex;align-items:center;gap:10px"><a class="icon-btn" href="#/roqya" aria-label="Retour">${I.back}</a><div style="flex:1"><h1>${esc(title)}</h1><small class="muted">${esc(sub)}</small></div></div>${showSeg('var(--teal)')}</div><div class="list">${body}</div>`; bindRoq(view); bindSeg(view); };
   if (p[1] === 'ayn') { const items = await Promise.all(R.ayn.items.map((x) => roqItemHtml({ ...x, showT: true }))); return page('Mauvais œil', "« L'œil est une réalité »", `${R.ayn.srcs.map(srcBlock).join('')}<h3 class="rh">Prévenir</h3>${items.join('')}<h3 class="rh">Traiter</h3><a class="persocard" href="#/roqya/seance?c=ayn" style="margin:0"><span style="flex:1"><b>Séance guidée contre le mauvais œil</b><small>Al-Fâtiha, les protectrices, la roqya de Jibrîl…</small></span></a>`); }
   if (p[1] === 'sihr') { const items = await Promise.all(R.sihr.items.map((x) => roqItemHtml({ ...x, showT: true }))); return page('Sihr', 'Protection et remède', `${R.sihr.srcs.map(srcBlock).join('')}<p class="dnote">Le rempart quotidien : les adhkar du matin et du soir, Al-Baqara dans la maison, et la séance de roqya. Les versets ci-dessous ne sont pas cités dans un hadith pour la roqya : ce sont des versets du Coran que des savants, dont Ibn Bâz, recommandent de réciter contre la sorcellerie. Le Coran entier est guérison (17:82).</p>${items.join('')}`); }
+  if (p[1] === 'versets') { let html = `<div class="rvnote"><b>À savoir</b><p>Le Prophète ﷺ n’a pas désigné ces versets précisément pour la roqya. La grande majorité des savants permet de les réciter, car tout le Coran est guérison. La séance guidée, elle, suit la Sunna mot pour mot.</p></div>`;
+    for (const [g, items] of R.versets.groups) { html += `<h3 class="rh">${esc(g)}</h3>`; for (const [t, q] of items) html += await roqItemHtml({ t, q, showT: true }); }
+    return page('Autres versets', 'Souvent récités, permis par les savants', html); }
   if (p[1] === 'eviter') return page('À éviter', 'Ce qui contredit la roqya légiférée', `${R.eviter.map(srcBlock).join('')}<p class="dnote">Pas d'amulettes, de fils, de talismans, de formules incompréhensibles, ni de voyants ou de « guérisseurs » qui demandent ton nom ou celui de ta mère. La roqya n'est faite qu'avec le Coran, les noms d'Allah et les invocations connues.</p>`);
   view.innerHTML = `<section class="qhero2"><span class="kicker" style="color:#9fe7dc">Coran et Sunna authentique, rien d'autre</span><h1>Roqya légiférée</h1>
       <p style="margin:8px 0 0;color:#cfe9e4;font-size:14.5px">Choisis ta situation : je te guide étape par étape, avec la preuve de chaque geste.</p></section>
@@ -5006,6 +5009,7 @@ async function viewRoqya(p) {
         <a class="sec" href="#/adhkar" style="--c:#2bb673"><span class="sico">${SEC_ICON.matsoir}</span><b>Bouclier du jour</b><small>Adhkar matin et soir</small></a>
         <a class="sec" href="#/roqya/eviter" style="--c:#ff8c78"><span class="sico">${SEC_ICON.malade}</span><b>À éviter</b><small>Amulettes, voyants…</small></a>
       </div>
+      <a class="persocard" href="#/roqya/versets"><span class="sico" style="--c:var(--teal)">${SEC_ICON.coran}</span><span style="flex:1"><b>Autres versets souvent récités</b><small>Al-Baqara, Al-Hachr, Al-Jinn… permis par les savants</small></span><span class="chev">›</span></a>
       <p class="dnote" style="margin-top:4px">La roqya ne remplace pas le médecin : se soigner fait aussi partie de la Sunna. « Il n'y a pas de maladie qu'Allah ait créée sans qu'Il ait aussi créé son remède » (Al-Bukhârî n° 5678).</p>
     </div>`;
 }

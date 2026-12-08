@@ -2128,3 +2128,4 @@ body.iparrow::after{content:"↑";position:fixed;top:6px;right:14px;z-index:99;f
 .sht{flex:1}.sht b{display:block;font:800 17px Jakarta,system-ui}.sht small{display:block;font-size:13px;opacity:.75}.sha{font:800 22px system-ui}
 .shnour{width:calc(100% - 32px);margin:4px 16px 14px}
 .ndq{margin:2px 0 2px;font-size:14px;line-height:1.45;color:var(--ink2)}
+.rvnote{padding:14px;border-radius:18px;background:rgba(61,214,192,.08);box-shadow:inset 0 0 0 1px rgba(61,214,192,.3);margin-bottom:6px}.rvnote b{color:var(--teal);font-size:14px}.rvnote p{margin:4px 0 0;font-size:14px;line-height:1.5;color:var(--ink2)}
