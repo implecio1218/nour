@@ -1521,3 +1521,17 @@ body[data-r="ecoute"] #nourfab{display:none}
 .qidle .qmeta small{display:block}
 .qidle .qmeta{text-align:left}
 body[data-r="voiture"] #tabs{display:none!important}body[data-r="voiture"] #view{padding-bottom:20px}
+
+.hqa{display:flex;align-items:center;gap:12px;margin:14px 16px 0;padding:12px 12px 12px 12px;border-radius:22px;position:relative;overflow:hidden;background:linear-gradient(120deg,#0f2a2f 0%,#134a4a 55%,#1f6e63 100%);border:1px solid rgba(127,240,221,.22);box-shadow:0 5px 0 rgba(0,0,0,.4),0 16px 26px -16px rgba(61,214,192,.5)}
+.hqa::after{content:"";position:absolute;right:-40px;top:-60px;width:150px;height:150px;border-radius:50%;background:radial-gradient(circle,rgba(127,240,221,.35),transparent 65%);pointer-events:none}
+.hqam{flex:1;min-width:0;display:flex;align-items:center;gap:12px;text-decoration:none;color:#fff;position:relative;z-index:1}
+.hqcov{flex:none;width:52px;height:52px;border-radius:15px;display:grid;place-items:center;position:relative;background:linear-gradient(150deg,#8ff5e4,#2fbfaa 55%,#178a7a);box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
+.hqcov span{font:700 15px/1.1 'Amiri','Noto Naskh Arabic',serif;color:#03211c;text-align:center;padding:0 3px;overflow:hidden;max-height:36px}
+.hqcov .qeq{position:absolute;bottom:5px;display:none;gap:2px}.hqa.on .hqcov .qeq{display:flex}.hqa.on .hqcov span{margin-top:-10px}
+.hqt{min-width:0}.hqt .kicker{color:#9ff2e2}.hqt b{display:block;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hqt small{display:block;color:#cfe9e4;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hqb{position:relative;z-index:1;flex:none;width:48px;height:48px;border:0;border-radius:50%;font:800 17px system-ui;color:#03211c;background:linear-gradient(160deg,#c9fff4,#3dd6c0);box-shadow:0 4px 0 #17796b}
+.hqb:active{translate:0 3px;box-shadow:0 1px 0 #17796b}
+.hero .pat,.hero .hstars,.hero .hmoon,.hero .hsun,.hero .hcloud{pointer-events:none}
+.hgear{touch-action:manipulation;transition:transform .15s}.hgear:not(.htr):active{transform:scale(.9);background:rgba(255,255,255,.2)}
+.hgear::before{content:"";position:absolute;inset:-6px}
+.hqa.on .hqcov .qeq{opacity:.9;bottom:6px}.hqcov .qeq b{background:#03211c}.hqa.on .hqcov .qeq b{animation:qeq 1s ease-in-out infinite}.hqa.on .hqcov .qeq b:nth-child(2){animation-delay:.2s}.hqa.on .hqcov .qeq b:nth-child(3){animation-delay:.4s}

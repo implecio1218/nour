@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '88';
+const APP_V = '89';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -663,6 +663,7 @@ ${!inKSA() && (S.goal === 'prepa' || S.goal === 'omra') ? `<a class="gomra" href
 ${inKSA() ? `<div class="trip"><span class="kicker" style="color:#7ff0dd">En voyage</span><div class="tripr"><a href="#/traduire"><span class="trhg"><b>ع</b></span><b>Traduire</b></a><a href="#/reperes"><span class="trpi">${plIcon('rdv', 20)}</span><b>Me repérer</b></a><a href="#/omra"><span class="trpi">${TABS[2][2].replace(/width="25" height="25"/, 'width="20" height="20"')}</span><b>Ma omra</b></a></div></div>` : ''}
     <div id="hgrp"></div>
     <div id="hfajr"></div>
+    <div id="hqa"></div>
     <div id="hday" class="hday"><div class="dayc skel"></div></div>
     <div id="hprayer" style="padding:14px 16px 0"></div>
     <div id="hinstall"></div>
@@ -678,7 +679,7 @@ ${inKSA() ? `<div class="trip"><span class="kicker" style="color:#7ff0dd">En voy
     </div>
     <a class="xall" href="#/explorer"><span>${NOUR_ICON(20)}</span><b>Tout ce que fait Nour</b><small>Chaque fonction en une ligne, avec recherche</small><span class="chev">›</span></a>
     <div id="homex" class="homex"></div>`;
-  homeExtras(); homePrayer(); homeDay(); homeRem(); try { homeGroupe(); } catch {} try { homeFajr(); fajrSync().then(() => route.name === 'home' && homeFajr()); } catch {}
+  homeExtras(); homePrayer(); homeDay(); homeRem(); try { homeGroupe(); } catch {} try { homeEcoute(); } catch {} try { homeFajr(); fajrSync().then(() => route.name === 'home' && homeFajr()); } catch {}
   $('#askbar').onclick = () => openNour();
   homeInstall();
 }
@@ -2665,8 +2666,12 @@ function homeRem() {
 }
 async function viewReglages() {
   const ss = await surahs(); const totalV = ss.reduce((a, x) => a + x.v, 0);
-  const have = await audioCount(); const tafN = await tafCount();
-  let est = ''; try { const e = await navigator.storage.estimate(); est = `${(e.usage / 1e9).toFixed(2).replace('.', ',')} Go utilisés sur ${(e.quota / 1e9).toFixed(0)} Go disponibles`; } catch {}
+  const rgCnt = async () => { let est = ''; try { const e = await navigator.storage.estimate(); est = `${(e.usage / 1e9).toFixed(2).replace('.', ',')} Go utilisés sur ${(e.quota / 1e9).toFixed(0)} Go disponibles`; } catch {} return { have: await audioCount(), tafN: await tafCount(), est }; };
+  const cc = store.get('rg.cnt', null); let have, tafN, est;
+  if (cc && !viewReglages.bg) {
+    ({ have, tafN, est } = cc); viewReglages.bg = true;
+    rgCnt().then((n) => { store.set('rg.cnt', n); if ((n.have !== have || n.tafN !== tafN || n.est !== est) && route.name === 'reglages') { const y = window.scrollY; viewReglages().then(() => window.scrollTo(0, y)); } }).catch(() => {}).finally(() => { setTimeout(() => { viewReglages.bg = false; }, 0); });
+  } else { ({ have, tafN, est } = await rgCnt()); store.set('rg.cnt', { have, tafN, est }); }
   const masked = S.key ? `${S.key.slice(0, 10)}…${S.key.slice(-4)}` : '';
   $('#view').innerHTML = `<div class="top"><div style="display:flex;align-items:center;gap:10px"><a class="icon-btn" href="#/" aria-label="Retour">${I.back}</a><div style="flex:1"><h1>Réglages</h1><small class="muted">Tout reste sur ton téléphone</small></div></div></div>
     <section class="rset" id="goalset"><h3>🧭 Mon accueil</h3><p class="muted">L’accueil met en avant ce qui t’est utile maintenant. Tout reste accessible.</p>
@@ -3169,6 +3174,19 @@ async function viewFajr() {
     </div>`;
   bindAlarm($('#view'));
   const b = $('#fpray'); if (b) b.onclick = () => { if (fajrLog()) { b.classList.add('done'); toast('Qu’Allah accepte ton Fajr'); setTimeout(viewFajr, 700); } };
+}
+async function homeEcoute() {
+  const el = $('#hqa'); if (!el) return;
+  const SS = await surahs(); const p = store.get('qa.pos', null);
+  const rec = QA.rec || (p && p.rec); const s = QA.rec ? QA.queue[QA.qi] : p && p.queue[p.qi]; const S1 = s ? SS[s - 1] : null;
+  const playing = !!(QA.el && !QA.el.paused);
+  el.innerHTML = `<div class="hqa${playing ? ' on' : ''}"><a href="#/ecoute" class="hqam"><span class="hqcov"><span lang="ar">${S1 ? S1.ar : 'القرآن'}</span><i class="qeq"><b></b><b></b><b></b><b></b></i></span><span class="hqt"><span class="kicker">${playing ? 'En écoute' : S1 ? 'Reprendre l’écoute' : 'Écouter le Coran'}</span><b>${S1 ? esc(S1.tr) : 'Plus de 200 récitateurs'}</b><small>${S1 && rec ? esc(rec.name) : 'En voiture, hors ligne, à la voix'}</small></span></a><button class="hqb" id="hqb" aria-label="${playing ? 'Pause' : 'Lecture'}">${playing ? '❚❚' : '▶'}</button></div>`;
+  $('#hqb').onclick = async () => {
+    if (QA.el && QA.el.src && QA.rec) { QA.el.paused ? QA.el.play() : QA.el.pause(); }
+    else if (p) { await qaResume(); }
+    else { location.hash = '#/ecoute'; return; }
+    setTimeout(() => route.name === 'home' && homeEcoute(), 350);
+  };
 }
 function homeFajr() {
   const F = fajrTimes(); const el = $('#hfajr'); if (!el) return; if (!F) { el.innerHTML = ''; return; }
