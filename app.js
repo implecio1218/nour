@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '92';
+const APP_V = '93';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -1517,11 +1517,12 @@ async function viewCar(mode, started) {
         <div class="crep"><span>Répétitions</span><div><button data-f="1" aria-pressed="${full}">Toutes</button><button data-f="0" aria-pressed="${!full}">10 max</button></div></div>
         <p class="cnote">Nour récite chaque dhikr autant de fois qu’il faut le dire, puis passe seul au suivant.</p>
         <button class="cgo" id="cargo"><span class="cgoi">${I.play}</span><span><b>Démarrer</b><small>Adhkar du ${matin ? 'matin' : 'soir'}</small></span></button>
-        <a class="cqa" href="#/ecoute"><span class="cqai">🎧</span><span style="flex:1;min-width:0"><b>Écouter le Coran</b><small>Récitateurs, reprise, à la voix</small></span><span class="chev">›</span></a>
+        <div class="cqa2" id="cqa"></div>
       </div>`;
     view.querySelectorAll('[data-m]').forEach((b) => (b.onclick = () => location.replace(`#/voiture?m=${b.dataset.m}`)));
     view.querySelectorAll('[data-f]').forEach((b) => (b.onclick = () => { S.carFull = b.dataset.f === '1'; save(); viewCar(mode); }));
     $('#cargo').onclick = () => viewCar(mode, true);
+    carEcoute();
     return;
   }
   stopAudio(); keepAwake(true);
@@ -3171,6 +3172,19 @@ async function viewFajr() {
     </div>`;
   bindAlarm($('#view'));
   const b = $('#fpray'); if (b) b.onclick = () => { if (fajrLog()) { b.classList.add('done'); toast('Qu’Allah accepte ton Fajr'); setTimeout(viewFajr, 700); } };
+}
+async function carEcoute() {
+  const el = $('#cqa'); if (!el) return;
+  const SS = await surahs(); const p = store.get('qa.pos', null);
+  const rec = QA.rec || (p && p.rec); const s = QA.rec ? QA.queue[QA.qi] : p && p.queue[p.qi]; const S1 = s ? SS[s - 1] : null;
+  const playing = !!(QA.el && !QA.el.paused);
+  el.classList.toggle('on', playing);
+  el.innerHTML = `<a href="#/ecoute" class="cqm"><span class="cqd"><span class="qvin"><span class="qlab"><span lang="ar">${S1 ? S1.ar : 'القرآن'}</span></span></span></span><span class="cqt"><small>${playing ? 'En écoute' : S1 ? 'Reprendre le Coran' : 'Écouter le Coran'}</small><b>${S1 ? esc(S1.tr) : '200 récitateurs'}</b><i>${S1 && rec ? esc(rec.name) : 'Reprise auto · à la voix'}</i></span></a><button class="cqp" id="cqp" aria-label="${playing ? 'Pause' : 'Lecture'}">${playing ? '❚❚' : '▶'}</button>`;
+  $('#cqp').onclick = async () => {
+    if (QA.el && QA.el.src && QA.rec) { QA.el.paused ? QA.el.play() : QA.el.pause(); }
+    else if (p) await qaResume(); else { location.hash = '#/ecoute'; return; }
+    setTimeout(() => route.name === 'voiture' && carEcoute(), 350);
+  };
 }
 async function homeEcoute() {
   const el = $('#hqa'); if (!el) return;
