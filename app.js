@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '108';
+const APP_V = '109';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -4329,7 +4329,8 @@ async function viewOmraRun(m) {
       <div class="obody${st.lib ? ' haslibf' : ''}">
         <h1 class="otitle">${esc(st.t)}</h1>
         ${st.l && st.l.length && !st.dots ? `<ul class="olines">${st.l.filter((x) => !x.startsWith('♿') || S.acc).map((x) => `<li>${esc(x.replace(/^♿\s*/, ''))}</li>`).join('')}</ul>` : ''}
-        ${fm ? `<div class="ofm" style="--c:${col}"><div class="ofm-top"><span class="kicker">${st.l && /^Aucune formule/.test(st.l[0]) ? 'Si tu veux' : 'Dis'}</span>${fm.ar ? dvSeg() : ''}${fm.au || fm.aup ? `<button class="oplay" id="oplay" aria-label="Écouter">${I.play}</button>` : ''}</div>
+        ${fm && fm.seg ? `<div class="ofm oprm" style="--c:${col}" id="oprm"><div class="ofm-top"><span class="kicker" id="oprk">Dis</span>${dvSeg()}${fm.au || fm.aup ? `<button class="oplay" id="oplay" aria-label="Écouter">${I.play}</button>` : ''}</div><div id="oprb"></div><div class="oprft"><span class="oprd" id="oprd"></span><button class="oprall" id="oprall">Tout le texte</button></div><span class="dref">${esc(fm.src || '')}</span></div>` : ''}
+        ${fm && !fm.seg ? `<div class="ofm" style="--c:${col}"><div class="ofm-top"><span class="kicker">${st.l && /^Aucune formule/.test(st.l[0]) ? 'Si tu veux' : 'Dis'}</span>${fm.ar ? dvSeg() : ''}${fm.au || fm.aup ? `<button class="oplay" id="oplay" aria-label="Écouter">${I.play}</button>` : ''}</div>
           ${fm.ar ? `<div class="ar" lang="ar" style="font-size:26px">${esc(fm.ar)}</div>` : ''}
           <div class="oph">${esc(fm.ph)}</div><div class="ofr">${esc(fm.fr)}</div>
           ${fm.n ? `<p class="dnote" style="margin-top:4px">${esc(fm.n)}</p>` : ''}<span class="dref">${esc(fm.src || '')}</span></div>` : ''}
@@ -4353,6 +4354,29 @@ async function viewOmraRun(m) {
         toast(seq[i].dots[0] === 't' ? 'Tiens le téléphone devant toi, à plat : chaque tour fait vibrer' : 'Tiens le téléphone devant toi, à plat : chaque arrivée fait vibrer'); });
     };
     const pl = $('#oplay'); if (pl) pl.onclick = () => D.play(fm.aup || `audio/g/${fm.au}.mp3`, pl);
+    const pm = $('#oprm'); if (pm) {
+      const PR = (window.__PR && window.__PR.i === i) ? window.__PR : (window.__PR = { i, r: 0, k: 0, done: false, all: false });
+      const dest = /Marwa/.test(st.t) ? 'Ṣafâ' : 'Marwa';
+      const rend = () => {
+        const b = $('#oprb'), kk = $('#oprk'), dd = $('#oprd'); if (!b) return;
+        if (PR.all) { kk.textContent = 'Dis'; b.innerHTML = `<div class="ar" lang="ar" style="font-size:24px">${esc(fm.ar)}</div><div class="oph">${esc(fm.ph)}</div><div class="ofr">${esc(fm.fr)}</div>`; dd.textContent = ''; $('#oprall').textContent = 'Phrase par phrase'; return; }
+        $('#oprall').textContent = 'Tout le texte';
+        if (PR.done) { kk.textContent = 'Terminé'; b.innerHTML = `<div class="oprdua done"><b>C’est fait, qu’Allah accepte</b><small>Tu peux repartir vers ${dest}.</small></div>`; dd.innerHTML = ''; $('#onext')?.classList.add('pulse'); return; }
+        kk.textContent = `${PR.r ? PR.r + 1 + 'e' : '1re'} fois sur 3` + (PR.k < 3 ? ` · ${PR.k + 1}/3` : '');
+        b.innerHTML = PR.k < 3 ? `<div class="ar" lang="ar" style="font-size:30px;line-height:1.9">${esc(fm.seg[PR.k].ar)}</div><div class="oph big">${esc(fm.seg[PR.k].ph)}</div><div class="ofr">${esc(fm.seg[PR.k].fr)}</div>`
+          : `<div class="oprdua"><b>Maintenant, tes douas</b><small>Mains levées, avec tes mots. Touche la carte quand tu as fini.</small></div>`;
+        dd.innerHTML = Array.from({ length: 3 }, (_, r) => `<i class="${r < PR.r ? 'd' : r === PR.r ? 'n' : ''}"></i>`).join('') + '<em>Touche la carte pour la suite</em>';
+      };
+      pm.onclick = (e) => {
+        if (e.target.closest('button,.dvseg')) return;
+        if (PR.all || PR.done) return;
+        PR.k++; if (PR.k > 3) { PR.k = 0; PR.r++; buzz([40, 40, 40]); } else buzz(10);
+        if (PR.r > 2) { PR.done = true; buzz([80, 60, 160]); }
+        rend(); pm.scrollIntoView({ block: 'nearest' });
+      };
+      $('#oprall').onclick = () => { PR.all = !PR.all; rend(); };
+      rend();
+    }
   };
   draw();
 }

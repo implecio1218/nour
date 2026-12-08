@@ -1708,3 +1708,20 @@ body.has-player #vbar{bottom:calc(104px + var(--safe-b))}
 .ohead.otaw .obtns{gap:6px;margin-top:-2px}.ohead.otaw .kbbtn{padding:6px 11px;font-size:12.5px;margin:0}
 .ohead.otaw + .obody{padding-top:6px}
 .obody .ofm + .olines{opacity:.85}
+
+/* prompteur Safa / Marwa */
+.oprm{cursor:pointer;user-select:none;-webkit-user-select:none}
+.oprm .oph.big{font-size:19px;line-height:1.5}
+.oprft{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:6px}
+.oprd{display:flex;align-items:center;gap:5px}.oprd i{width:18px;height:5px;border-radius:3px;background:rgba(255,255,255,.18)}.oprd i.d{background:var(--c)}.oprd i.n{background:#fff;box-shadow:0 0 8px rgba(255,255,255,.6)}
+.oprd em{font-style:normal;font:700 11.5px system-ui;color:var(--mute);margin-left:6px}
+.oprall{flex:none;border:0;border-radius:10px;padding:6px 10px;background:rgba(255,255,255,.06);color:var(--mute);font:800 11.5px system-ui}
+.oprdua{display:grid;gap:6px;padding:26px 8px;text-align:center}.oprdua b{font:600 24px/1.2 Fraunces,Jakarta,serif;color:var(--c)}.oprdua small{color:var(--ink2);font-size:15px;line-height:1.45}
+.oprdua.done b{color:#7ff0a8}
+.onext.pulse{animation:onp 1.4s ease-in-out infinite}@keyframes onp{50%{box-shadow:0 0 0 6px rgba(255,255,255,.12),0 0 26px var(--c)}}
+/* bouton Mes douas : compact, à droite */
+.olibf{left:auto;right:14px;transform:none;width:auto;max-width:calc(100% - 28px);padding:7px 12px 7px 7px;gap:9px}
+.olibf .olico{width:38px;height:38px;border-radius:12px}
+.olibf b{font-size:14px}.olibf .olgo{display:none}
+.olibf:active{transform:scale(.97)}
+.obody.haslibf{padding-bottom:calc(200px + var(--safe-b))}
