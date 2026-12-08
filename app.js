@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '97';
+const APP_V = '98';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -3764,7 +3764,7 @@ async function qaRecSheet(s, pickOnly) {
   const recs = await qaReciters(); const F = (S.qaFavR || []).map((id) => recs.find((r) => r.id === id)).filter(Boolean);
   const row = (r) => `<button class="qrrow" data-rid="${r.id}">${qAv(r, 40)}<span style="flex:1;min-width:0"><b>${esc(r.name)}</b>${r.kind ? `<small>${r.kind}</small>` : ''}</span><span class="qstar" data-star="${r.id}">${(S.qaFavR || []).includes(r.id) ? '★' : '☆'}</span></button>`;
   sheet(`<h2>Récitateurs</h2><input class="nomin" id="qrq" placeholder="Chercher : Sudais, Muaiqly, Husary…" autocomplete="off">
-    ${F.length ? `<h3 class="xh">Mes favoris</h3>${F.map(row).join('')}` : `<h3 class="xh">Les plus écoutés</h3>${qaTop(recs).slice(0, 6).map(row).join('')}<p class="gfine">Touche ☆ pour garder un récitateur en haut de cette liste.</p>`}<h3 class="xh">Tous · ${recs.length}</h3><div id="qrall">${recs.map(row).join('')}</div>`, (pn) => {
+    <div id="qrtop">${F.length ? `<h3 class="xh">Mes favoris</h3>${F.map(row).join('')}` : `<h3 class="xh">Les plus écoutés</h3>${qaTop(recs).slice(0, 6).map(row).join('')}<p class="gfine">Touche ☆ pour garder un récitateur en haut de cette liste.</p>`}</div><h3 class="xh" id="qrh">Tous · ${recs.length}</h3><div id="qrall">${recs.map(row).join('')}</div>`, (pn) => {
     const bind = () => pn.querySelectorAll('[data-rid]').forEach((b) => (b.onclick = async (e) => {
       const st = e.target.closest('[data-star]'); const r = recs.find((x) => x.id === b.dataset.rid);
       if (st) { e.stopPropagation(); const f = S.qaFavR || []; S.qaFavR = f.includes(r.id) ? f.filter((x) => x !== r.id) : [r.id, ...f]; save(); st.textContent = S.qaFavR.includes(r.id) ? '★' : '☆'; buzz(8); return; }
@@ -3772,7 +3772,13 @@ async function qaRecSheet(s, pickOnly) {
       if (pickOnly && !QA.rec) { qaUi(); qaRefreshLists(); return; }
       const ok = await qaPlay(r, QA.queue.length ? QA.queue : [s || 1], QA.queue.length ? QA.qi : 0, 0, QA.list); if (ok) qaRefreshLists();
     }));
-    bind(); pn.querySelector('#qrq').oninput = (e) => { const n = qn(e.target.value); pn.querySelector('#qrall').innerHTML = recs.filter((r) => !n || qn(r.name).includes(n) || qskel(r.name).includes(qskel(n))).map(row).join(''); bind(); };
+    bind(); pn.querySelector('#qrq').oninput = (e) => {
+      const n = qn(e.target.value).trim(); const toks = n.split(/\s+/).filter((t) => t.length && !/^(al|el|at|as|ad|ar|an|ash|abd)$/.test(t));
+      const hit = (r) => { const nm = qn(r.name), sk = qskel(r.name); return toks.every((t) => nm.includes(t) || (t.length > 2 && sk.includes(qskel(t)))); };
+      const L2 = !n ? recs : recs.filter(hit).sort((a, b) => (qn(b.name).startsWith(toks[0] || '') - qn(a.name).startsWith(toks[0] || '')));
+      pn.querySelector('#qrtop').hidden = !!n; const h = pn.querySelector('#qrh'); h.textContent = n ? (L2.length ? `${L2.length} résultat${L2.length > 1 ? 's' : ''}` : 'Aucun récitateur trouvé') : `Tous · ${recs.length}`;
+      pn.querySelector('#qrall').innerHTML = L2.map(row).join(''); bind(); pn.scrollTop = 0;
+    };
   });
 }
 function qaDefRec(recs) {
@@ -4319,8 +4325,50 @@ async function contList() {
   }
   return out;
 }
+/* Télécommande tawaf / sa'i depuis les douas en continu : avancer sans quitter ses douas */
+async function contOmra(back) {
+  const mm = /#\/omra\/run\?(?:.*&)?m=([ot])/.exec(back || ''); if (!mm) return null;
+  const m = mm[1]; const D3 = await omraData(); const seq = D3[m]; const key = `omra.pos.${m}`;
+  const i = Math.min(store.get(key, 0), seq.length - 1); const st = seq[i];
+  if (!st || !st.dots || st.dots[2] !== 'c') return null;
+  // étapes « repères » jusqu'à la prochaine étape de douas libres
+  const s0 = st.lib ? i + 1 : i; let j = -1; const cps = [];
+  for (let k = s0; k < seq.length; k++) { const x = seq[k]; if (x.lib && k > i) { j = k; break; } if (!x.dots) break; cps.push(k); if (x.dots[2] === 'd') break; }
+  return { m, seq, key, i, st, cps, j, kind: st.dots[0] };
+}
+function contOmraBar(o) {
+  if (!o || !o.cps.length) return '';
+  const nx = o.seq[o.cps[0]]; const n = o.st.dots[1]; const lbl = o.kind === 't' ? `Tour ${n} / 7` : `Trajet ${n} / 7`;
+  return `<div class="ctaw"><div class="ctawl"><span class="kicker">${o.kind === 't' ? 'Tawaf' : 'Sa’i'}</span><b>${lbl}</b><span class="ctawd">${Array.from({ length: 7 }, (_, k) => `<i class="${k + 1 < n ? 'd' : k + 1 === n ? 'n' : ''}"></i>`).join('')}</span></div>
+    <button class="ctawb" id="ctawb"><small>J’y suis</small><b>${esc(nx.t.replace(/^Côté 4\s*:\s*/, 'Coin yéménite · '))}</b><span class="ctawgo">›</span></button></div>`;
+}
+function contOmraRun(o, onDone) {
+  let k = 0;
+  const show = () => {
+    const x = o.seq[o.cps[k]]; const fm = x.fm; const last = k >= o.cps.length - 1; const nx = last ? null : o.seq[o.cps[k + 1]];
+    const tour = x.dots ? x.dots[1] : ''; const done = x.dots && x.dots[2] === 'd';
+    const btn = nx ? `<small>Ensuite</small><b>${esc(nx.t)}${nx.dots && nx.dots[1] !== tour ? ` · ${o.kind === 't' ? 'tour' : 'trajet'} ${nx.dots[1]}` : ''}</b>` : done || o.j < 0 ? '<b>Terminer et continuer la omra</b>' : '<small>C’est fait</small><b>Reprendre mes douas</b>';
+    sheet(`<div class="cofs"><span class="kicker" style="color:var(--gold)">${o.kind === 't' ? 'Tawaf' : 'Sa’i'}${tour ? ` · ${o.kind === 't' ? 'tour' : 'trajet'} ${tour} sur 7` : ''}</span><h2>${esc(x.t)}</h2>
+      ${fm ? `<div class="ofm" style="--c:var(--gold)"><div class="ofm-top"><span class="kicker">Dis</span>${fm.au || fm.aup ? `<button class="oplay" id="coplay" aria-label="Écouter">${I.play}</button>` : ''}</div>
+        ${S.ar && fm.ar ? `<div class="ar" lang="ar" style="font-size:26px">${esc(fm.ar)}</div>` : ''}<div class="oph">${esc(fm.ph)}</div><div class="ofr">${esc(fm.fr)}</div>${fm.n ? `<p class="dnote" style="margin-top:4px">${esc(fm.n)}</p>` : ''}<span class="dref">${esc(fm.src || '')}</span></div>`
+        : x.l && x.l.length ? `<ul class="olines">${x.l.filter((y) => !y.startsWith('♿') || S.acc).map((y) => `<li>${esc(y.replace(/^♿\s*/, ''))}</li>`).join('')}</ul>` : ''}
+      <button class="onext cofn" id="cofn" style="--c:var(--gold)"><span class="onx">${btn}</span><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></button></div>`, (pn) => {
+      const pl = pn.querySelector('#coplay'); if (pl) pl.onclick = () => D.play(fm.aup || `audio/g/${fm.au}.mp3`, pl);
+      pn.querySelector('#cofn').onclick = () => {
+        stopAudio(); buzz(nx && nx.dots && nx.dots[1] !== tour ? [80, 60, 80] : 15);
+        if (nx) { k++; store.set(o.key, o.cps[k]); show(); return; }
+        const to = done || o.j < 0 ? o.cps[k] + (done ? 0 : 1) : o.j;
+        store.set(o.key, Math.min(to, o.seq.length - 1)); store.set('omra.at', Date.now()); store.set('omra.m', o.m); closeSheet();
+        if (done || o.j < 0) { location.hash = `#/omra/run?m=${o.m}`; return; }
+        toast(`${o.kind === 't' ? 'Tour' : 'Trajet'} ${o.seq[o.j].dots[1]} · tes douas reprennent ici`); onDone();
+      };
+    });
+    store.set(o.key, o.cps[k]); store.set('omra.at', Date.now());
+  };
+  show();
+}
 async function viewContinu(back) {
-  const L = await contList(); keepAwake(true);
+  const L = await contList(); keepAwake(true); let OM = await contOmra(back);
   const view = $('#view'); document.body.classList.add('reading');
   if (S.contI == null || S.contI >= L.length) S.contI = 0;
   const draw = () => {
@@ -4331,11 +4379,12 @@ async function viewContinu(back) {
     view.innerHTML = `<div class="otop"><a class="icon-btn" href="${back}" aria-label="Retour">${I.back}</a><button class="ctitle" id="clist" aria-label="Voir la liste des douas"><b>Douas en continu</b><small>${esc(x.src)}</small></button><button class="icon-btn" id="csrc" aria-label="Choisir les sources">${I.gear}</button></div>
       <div class="contbar"><i style="width:${(100 * (S.contI + 1)) / n}%"></i></div>
       <div class="cnav"><span>Doua <b>${S.contI + 1}</b> sur ${n}</span>${S.contI ? `<button id="ctop"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>Revenir au début</button>` : ''}<button id="clist2"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Choisir</button></div>
-      <div class="contwrap" id="cw">${card}</div>
+      <div class="contwrap ${OM && OM.cps.length ? 'hastaw' : ''}" id="cw">${card}</div>${contOmraBar(OM)}
       <div class="odock"><button class="oback" id="cprev" aria-label="Doua précédente">${I.back}</button><button class="onext" id="cnext" style="--c:var(--gold)">${S.contI + 1 < n ? 'Suivante' : 'Recommencer'}<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></button></div>`;
     bindCards(view); applyShow();
     const go2 = (d) => { stopAudio(); S.contI = (S.contI + d + n) % n; save(); if (S.contI === 0 && d > 0) toast('Tour complet, on recommence'); draw(); view.scrollTo?.(0, 0); window.scrollTo(0, 0); try { navigator.vibrate && navigator.vibrate(8); } catch {} };
     $('#cnext').onclick = () => go2(1); $('#cprev').onclick = () => go2(-1);
+    const tb = $('#ctawb'); if (tb) tb.onclick = () => contOmraRun(OM, async () => { OM = await contOmra(back); draw(); });
     const jump = (k) => { stopAudio(); S.contI = k; save(); closeSheet(); draw(); window.scrollTo(0, 0); };
     const ct = $('#ctop'); if (ct) ct.onclick = () => { jump(0); toast('Retour au début'); try { navigator.vibrate && navigator.vibrate(12); } catch {} };
     $('#clist2').onclick = () => $('#clist').click();

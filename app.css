@@ -1621,3 +1621,17 @@ body[data-r="voiture"] #tabs{display:none!important}body[data-r="voiture"] #view
 .hpl.hpc.soon{background:linear-gradient(135deg,rgba(255,227,163,.96),rgba(232,194,106,.92))}
 .hpl.hpc.soon .hpk,.hpl.hpc.soon .hpn b,.hpl.hpc.soon .hpn i,.hpl.hpc.soon .hring b{color:#2b1d05}.hpl.hpc.soon .hrp{stroke:#2b1d05;filter:none}.hpl.hpc.soon .hrt{fill:rgba(255,255,255,.35);stroke:rgba(0,0,0,.12)}.hpl.hpc.soon .hptl i{background:rgba(0,0,0,.18)}.hpl.hpc.soon .hptl i.n{background:#2b1d05;box-shadow:none}.hpl.hpc.soon em{color:#4a3510}
 .hero.sky-day .hpl.hpc:not(.soon){background:linear-gradient(135deg,rgba(20,30,70,.38),rgba(20,30,70,.18))}
+
+/* télécommande tawaf dans les douas en continu */
+.contwrap.hastaw{padding-bottom:calc(196px + var(--safe-b))}
+.ctaw{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(98px + var(--safe-b));width:min(612px,calc(100% - 28px));z-index:14;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 14px;border-radius:22px;background:linear-gradient(120deg,rgba(16,48,47,.96),rgba(20,32,44,.96));border:1px solid rgba(127,240,221,.3);box-shadow:0 14px 30px -12px rgba(0,0,0,.8),0 0 0 1px rgba(0,0,0,.2);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.ctawl{display:grid;gap:1px;flex:none}.ctawl .kicker{color:#8ff0de;font-size:9.5px;letter-spacing:.12em}.ctawl b{font-size:15px;white-space:nowrap}
+.ctawd{display:flex;gap:3px;margin-top:3px}.ctawd i{width:9px;height:3px;border-radius:2px;background:rgba(255,255,255,.2)}.ctawd i.d{background:var(--gold)}.ctawd i.n{background:#7ff0dd;box-shadow:0 0 6px #7ff0dd}
+.ctawb{flex:1;min-width:0;position:relative;display:grid;text-align:left;padding:9px 34px 9px 14px;border:0;border-radius:16px;color:#03211c;background:linear-gradient(160deg,#c9fff4,#3dd6c0);box-shadow:0 4px 0 #17796b;touch-action:manipulation}
+.ctawb small{font:800 9.5px system-ui;letter-spacing:.1em;text-transform:uppercase;opacity:.75}.ctawb b{font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ctawgo{position:absolute;right:12px;top:50%;translate:0 -52%;font:800 24px/1 system-ui}
+.ctawb:active{translate:0 3px;box-shadow:0 1px 0 #17796b}
+.cofs h2{margin:4px 0 12px;font:600 26px/1.1 Fraunces,Jakarta,serif}
+.cofs .ofm{margin:0 0 14px}
+.cofn{width:100%;margin-top:4px}
+#sheet .panel #qrq{position:sticky;top:-10px;z-index:2;box-shadow:0 8px 14px -6px #10182b}
