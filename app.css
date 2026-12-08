@@ -6,7 +6,7 @@
 @font-face{font-family:Jakarta;src:url(fonts/plus-jakarta-sans-latin-ext-800-normal.woff2) format("woff2");font-weight:800;font-display:swap;unicode-range:U+0100-02AF,U+0304,U+0308,U+0329,U+1E00-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
 @font-face{font-family:Quran;src:url(fonts/amiri-quran-arabic-400-normal.woff2) format("woff2");font-display:block}
 
-:root{
+:root{color-scheme:dark;
   --bg:#0a0f1c;--card:#121a2e;--card2:#1b2640;--line:#1c2640;--track:#24304d;
   --ink:#f5f1e6;--ink2:#c9d2e6;--mute:#9aa3b8;--dim:#6f7891;
   --gold:#e8c26a;--gold2:#f2d68c;--green:#2bb673;--blue:#5ab0ff;--purple:#c98cff;--teal:#3dd6c0;
@@ -2104,3 +2104,5 @@ body.iparrow::after{content:"↑";position:fixed;top:6px;right:14px;z-index:99;f
 }
 @media (max-height:600px){.wscene{height:26vh}.k3s{transform:rotateX(-16deg) scale(.66);margin-top:0}.wsc h1{font-size:27px}.wchips{display:none}.w1 .kicker{display:none}}
 .ipop{cursor:pointer}
+
+@media (prefers-color-scheme:dark){:root{color-scheme:dark}}
