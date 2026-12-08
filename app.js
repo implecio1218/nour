@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '106';
+const APP_V = '107';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -757,7 +757,7 @@ async function viewRead(n, a) {
       </div>
     </header>
     ${n !== 1 && n !== 9 ? '<div class="basmala" lang="ar" aria-label="Bismillâhi r-rahmâni r-rahîm">بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ</div>' : ''}
-    <div class="verses" id="vs"><div class="empty">Chargement…</div></div>`;
+    <div class="verses${S.vnum ? '' : ' vflow'}" id="vs"><div class="empty">Chargement…</div></div>`;
   $('#rh .seg').querySelectorAll('button').forEach((b) => (b.onclick = () => toggleShow(b.dataset.k)));
   $('#ropt').onclick = () => surahSheet(n);
   const v = await surah(n);
@@ -765,7 +765,7 @@ async function viewRead(n, a) {
   const bms = new Set(S.bms.filter((b) => b.s === n).map((b) => b.a));
   $('#vs').innerHTML = v.map((r, i) => {
     const k = i + 1;
-    return `<article class="v" id="v${k}" data-a="${k}">
+    return `<article class="v${bms.has(k) ? ' bmk' : ''}" id="v${k}" data-a="${k}">
       <div class="vh"><span class="vn">VERSET ${k}${bms.has(k) ? `<span class="bm" aria-label="Marque-page">${I.bm}</span>` : ''}</span>
         <span style="display:flex;gap:6px;align-items:center"><button class="vtaf" aria-label="Explication du verset ${k}">${I.book}<span>Explication</span></button><button class="vmore" aria-label="Actions du verset ${k}">${I.more}</button></span></div>
       <div class="ar" lang="ar">${esc(r[0])} <span aria-hidden="true">${arNum(k)}</span></div>
@@ -780,7 +780,7 @@ async function viewRead(n, a) {
     const k = +art.dataset.a;
     if (e.target.closest('.vmore')) { verseSheet(n, k, v[k - 1]); return; }
     if (e.target.closest('.vtaf')) { tafsirSheet(n, k); return; }
-    if (P.s === n && P.a === k) P.toggle(); else P.load(n, k);
+    verseBar(n, k, v[k - 1]);
   };
   // compact header on scroll
   const rh = $('#rh');
@@ -860,6 +860,35 @@ function verseSheet(n, k, r) {
   });
 }
 
+/* Toucher un verset : barre d'actions discrète (lecture continue sans encombrement) */
+function verseBar(n, k, r) {
+  const old = document.querySelector('.v.sel'); const same = old && +old.dataset.a === k;
+  document.querySelectorAll('.v.sel').forEach((x) => x.classList.remove('sel')); $('#vbar')?.remove();
+  if (same) return;
+  const art = document.getElementById('v' + k); if (!art) return; art.classList.add('sel'); buzz(6);
+  const isBm = S.bms.some((b) => b.s === n && b.a === k); const playing = P.s === n && P.a === k && P.playing;
+  const bar = document.createElement('div'); bar.id = 'vbar'; bar.setAttribute('role', 'toolbar'); bar.setAttribute('aria-label', `Verset ${k}`);
+  bar.innerHTML = `<span class="vbn">${k}</span>
+    <button data-b="play">${playing ? '❚❚' : I.play}<small>${playing ? 'Pause' : 'Écouter'}</small></button>
+    <button data-b="taf">${I.book}<small>Explication</small></button>
+    <button data-b="bm" aria-pressed="${isBm}">${I.bm}<small>${isBm ? 'Retirer' : 'Signet'}</small></button>
+    <button data-b="more">${I.more}<small>Plus</small></button>`;
+  document.body.appendChild(bar);
+  const close = () => { art.classList.remove('sel'); bar.remove(); window.removeEventListener('scroll', onSc); };
+  let y0 = scrollY; const onSc = () => { if (Math.abs(scrollY - y0) > 220) close(); }; window.addEventListener('scroll', onSc, { passive: true });
+  bar.onclick = (e) => {
+    const b = e.target.closest('[data-b]'); if (!b) return; const a = b.dataset.b;
+    if (a === 'play') { if (P.s === n && P.a === k) P.toggle(); else P.load(n, k); close(); }
+    if (a === 'taf') { close(); tafsirSheet(n, k); }
+    if (a === 'more') { close(); verseSheet(n, k, r); }
+    if (a === 'bm') {
+      const had = S.bms.some((x) => x.s === n && x.a === k);
+      if (had) S.bms = S.bms.filter((x) => !(x.s === n && x.a === k)); else S.bms.push({ s: n, a: k, t: Date.now() });
+      save(); art.classList.toggle('bmk', !had); const vn = art.querySelector('.vn'); if (vn) vn.innerHTML = `VERSET ${k}${!had ? `<span class="bm">${I.bm}</span>` : ''}`;
+      toast(had ? 'Marque-page retiré' : 'Marque-page ajouté'); close();
+    }
+  };
+}
 async function surahSheet(n) {
   const s = SURAHS[n - 1];
   sheet(`<h2>${esc(s.tr)}</h2><p class="muted" style="margin:0 0 6px;font-size:14px">${esc(s.fr)}</p>
@@ -870,6 +899,7 @@ async function surahSheet(n) {
     <button class="act" data-k="rec">${I.play}<span style="flex:1">Récitateur : ${esc(RECITERS[recK()].n)}</span></button>
     <button class="act" data-k="dl" id="sdl">${I.dl}<span style="flex:1">Audio hors ligne…</span></button>
     <div id="dlp" hidden><div class="prog"><i></i></div><small class="muted" id="dlt"></small></div>
+    <button class="act" data-k="vnum" aria-pressed="${!!S.vnum}">${I.chk}<span style="flex:1">Numéros et boutons sur chaque verset</span><small class="muted">${S.vnum ? 'Affichés' : 'Masqués'}</small></button>
     <div class="act" style="cursor:default">${I.text}<span style="flex:1">Taille du texte</span></div>
     <div class="range"><span style="font-size:13px">A</span><input id="sz" type="range" min="0.85" max="1.5" step="0.05" value="${S.size}" aria-label="Taille du texte"><span style="font-size:20px;font-weight:800">A</span></div>
     <button class="act" data-k="all">${I.dl}<span style="flex:1">Télécharger tout le Coran (≈ 1,3 Go)</span></button>
@@ -881,6 +911,7 @@ async function surahSheet(n) {
     p.onclick = async (e) => {
       const b = e.target.closest('button.act'); if (!b || b.disabled) return;
       if (b.dataset.k === 'play') { P.repeat = false; P.load(n, 1); closeSheet(); }
+      if (b.dataset.k === 'vnum') { S.vnum = !S.vnum; save(); closeSheet(); $('#vs')?.classList.toggle('vflow', !S.vnum); toast(S.vnum ? 'Numéros et boutons affichés' : 'Lecture continue'); return; }
       if (b.dataset.k === 'rec') { recSheet(() => surahSheet(n)); }
       if (b.dataset.k === 'dl') { b.disabled = true; await downloadSurahs([n], p); }
       if (b.dataset.k === 'all') { b.disabled = true; await downloadSurahs(SURAHS.map((x) => x.n), p); }
