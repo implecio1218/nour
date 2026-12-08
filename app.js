@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '124';
+const APP_V = '125';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -3353,7 +3353,8 @@ const ago = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 
 const gAv = (m, sz = 40) => `<span class="gav" style="--c:${G_COL[m.color || 0]};--s:${sz}px" title="${esc(m.name)}">${esc(ini(m.name))}${m.st && m.st !== 'dispo' ? `<i>${G_ST[m.st] ? G_ST[m.st][1] : ''}</i>` : ''}</span>`;
 function gInviteUrl(g) { return `${location.origin}${location.pathname}#/groupe?j=${g.gid}.${g.key}`; }
 async function gShareInvite(st) {
-  const g = { ...gMe(), key: st.group.key }; const url = gInviteUrl(g);
+  const g = { ...gMe(), key: st.group.key }; let url = gInviteUrl(g);
+  try { const r = await gApi('invcode', gAuthB()); if (r.ok && r.code) url = `https://nouromra.com/g/${r.code}`; } catch {}
   const text = `Rejoins notre groupe « ${st.group.name} » sur Nour : rendez-vous, se retrouver dans la foule, savoir qui fait quoi.`;
   try { if (navigator.share) { await navigator.share({ title: 'Nour · ' + st.group.name, text, url }); return; } } catch { return; }
   try { await navigator.clipboard.writeText(text + ' ' + url); toast('Lien copié : colle-le dans WhatsApp'); } catch { sheet(`<h2>Lien d’invitation</h2><p class="muted">Copie-le et envoie-le :</p><input class="nomin" value="${esc(url)}" readonly onclick="this.select()">`); }
@@ -3693,7 +3694,7 @@ function gBind() {
 }
 async function viewGroupe(q) {
   clearInterval(G.timer);
-  const j = q && q.get && q.get('j');
+  const j = q && q.get && q.get('j'); if (q && q.get && q.get('lien') === 'perime') toast('Ce lien n’est plus valable : demande-en un nouveau');
   if (!gMe()) {
     $('#view').innerHTML = `<section class="ghero"><div class="pat"></div><div class="gorbit"><span class="gok">${IC.compass.replace(/width="24" height="24"/, 'width="40" height="40"')}</span>${[0, 1, 2, 3, 4, 5].map((i) => `<span class="gorb" style="--i:${i};--c:${G_COL[i * 2]}">${'HBYAMS'[i]}</span>`).join('')}</div>
         <span class="kicker">Nouveau</span><h1>Mon groupe</h1><p>Ta famille, ton groupe de omra, tes proches. Privé, sur invitation, sans compte.</p></section>
@@ -3704,7 +3705,7 @@ async function viewGroupe(q) {
       <div style="padding:4px 16px 120px;display:grid;gap:10px"><button class="bigbtn" id="gnew">Créer un groupe</button><button class="act" id="gpaste" style="justify-content:center">J’ai reçu un lien d’invitation</button>
       ${!remPrefs().on ? '<p class="muted" style="font-size:12.5px;text-align:center">Active les rappels dans les réglages pour recevoir les alertes du groupe.</p>' : ''}</div>`;
     $('#gnew').onclick = gCreate;
-    $('#gpaste').onclick = () => sheet(`<h2>Coller le lien reçu</h2><input class="nomin" id="glink" placeholder="https://…#/groupe?j=…"><button class="bigbtn" id="glinkok" style="margin-top:10px">Continuer</button>`, (pn) => (pn.querySelector('#glinkok').onclick = () => { const m = pn.querySelector('#glink').value.match(/j=([0-9a-f]+)\.([0-9a-f]+)/); if (!m) { toast('Ce lien n’est pas une invitation Nour'); return; } gJoin(m[1], m[2]); }));
+    $('#gpaste').onclick = () => sheet(`<h2>Coller le lien reçu</h2><input class="nomin" id="glink" placeholder="https://…#/groupe?j=…"><button class="bigbtn" id="glinkok" style="margin-top:10px">Continuer</button>`, (pn) => (pn.querySelector('#glinkok').onclick = () => { const v = pn.querySelector('#glink').value.trim(); const c = v.match(/\/g\/([A-Za-z0-9]{5})\b/); if (c) { location.href = `https://nouromra.com/g/${c[1]}`; return; } const m = v.match(/j=([0-9a-f]+)\.([0-9a-f]+)/); if (!m) { toast('Ce lien n’est pas une invitation Nour'); return; } gJoin(m[1], m[2]); }));
     if (j) { const [gid, key] = j.split('.'); if (gid && key) gJoin(gid, key); }
     return;
   }
