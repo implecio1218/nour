@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '91';
+const APP_V = '92';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -595,7 +595,7 @@ async function viewExplorer() {
   draw(''); $('#xq').oninput = (e) => draw(e.target.value);
 }
 const TIPS = {
-  home: 'Astuce : la barre « Demande à Nour » ouvre n’importe quelle fonction. Tout est aussi listé dans « Tout ce que fait Nour », en bas.',
+  home: 'Astuce : la barre « Demande à Nour » ouvre n’importe quelle fonction. La liste complète est dans Réglages.',
   coran: 'Astuce : touche un verset pour l’écouter, le marquer ou lire son explication.',
   douas: 'Astuce : « Douas en continu » enchaîne les douas pendant le tawaf et le sa’i, sans rien toucher.',
   omra: 'Astuce : « Commencer ma omra » suffit. Ensuite, le gros bouton en bas te guide jusqu’à la fin.',
@@ -675,7 +675,6 @@ ${inKSA() ? `<div class="trip"><span class="kicker" style="color:#7ff0dd">En voy
       <a class="t3" href="#/roqya" style="--c:#3dd6c0"><span class="t3i">${SEC_ICON.protec}</span><b>Roqya</b><small>Légiférée</small></a>
       <a class="t3" href="#/apprendre" style="--c:#c98cff"><span class="t3i">${I.book}</span><b>Apprendre</b><small>Noms, hadiths</small></a>
     </div>
-    <a class="xall" href="#/explorer"><span>${NOUR_ICON(20)}</span><b>Tout ce que fait Nour</b><small>Chaque fonction en une ligne, avec recherche</small><span class="chev">›</span></a>
     <div id="homex" class="homex"></div>`;
   homeExtras(); homePrayer(); homeDay(); homeRem(); try { homeGroupe(); } catch {} try { homeEcoute(); } catch {} try { homeFajr(); fajrSync().then(() => route.name === 'home' && homeFajr()); } catch {}
   $('#askbar').onclick = () => openNour();
@@ -2674,7 +2673,7 @@ async function viewReglages() {
   $('#view').innerHTML = `<div class="top"><div style="display:flex;align-items:center;gap:10px"><a class="icon-btn" href="#/" aria-label="Retour">${I.back}</a><div style="flex:1"><h1>Réglages</h1><small class="muted">Tout reste sur ton téléphone</small></div></div></div>
     <section class="rset" id="goalset"><h3>🧭 Mon accueil</h3><p class="muted">L’accueil met en avant ce qui t’est utile maintenant. Tout reste accessible.</p>
       <div class="seg" style="grid-template-columns:repeat(3,1fr)">${WGOALS.map(([id, t]) => `<button data-sg="${id}" aria-selected="${(S.goal || 'jour') === id}">${t.replace('Je prépare ma omra', 'Je prépare').replace('Je suis en omra', 'En omra').replace('Ma pratique de chaque jour', 'Au quotidien')}</button>`).join('')}</div>
-      <a class="ghost" href="#/bienvenue" style="display:block;text-align:center;margin-top:10px">Revoir la présentation</a></section>
+      <a class="ghost" href="#/bienvenue" style="display:block;text-align:center;margin-top:10px">Revoir la présentation</a><a class="ghost" href="#/explorer" style="display:block;text-align:center;margin-top:8px">Tout ce que fait Nour</a></section>
     <section class="rset" id="accset"><h3>♿ Accompagnement</h3><p class="muted">Si tu accompagnes une personne en fauteuil roulant, le guide de la omra, la checklist et le traducteur ajoutent les conseils pratiques (ascenseurs, couloirs, prière assise).</p><label class="trauto" style="margin-top:6px"><input type="checkbox" id="accin" ${S.acc ? 'checked' : ''}> J’accompagne une personne en fauteuil roulant</label></section>
     ${remSection()}
     <details class="radv" ${S.radvOpen ? 'open' : ''}><summary><b>Options avancées</b><small>Voix naturelle du traducteur, assistant Nour en ligne</small></summary>
