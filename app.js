@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '136';
+const APP_V = '137';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -3541,8 +3541,7 @@ const gIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent);
 function gSetup() {
   if (store.get('grp.setupx', 0) > Date.now()) return '';
   if (!isStandalone() && !store.get('grp.inst')) {
-    const how = INSTALL_EVT ? 'Un toucher : Nour arrive sur ton écran d’accueil' : gIOS() ? 'Touche Partager ⎙, puis « Sur l’écran d’accueil »' : 'Menu ⋮ de Chrome, puis « Installer l’application »';
-    return `<div class="gxset"><span class="gxsi">${G_DL}</span><span class="gxlt"><b>Installe Nour</b><small>${how}</small></span>${INSTALL_EVT ? '<button class="gxsb" data-act="inst">Installer</button>' : ''}<button class="gxsx" data-act="setupx" aria-label="Plus tard">✕</button></div>`;
+    return `<div class="gxinst" data-act="inst"><i class="gxishine"></i><div class="gxiph"><div class="gxigrid"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="gxislot"></i></div><div class="gxidrop">${NOUR_ICON(14)}</div></div><div class="gxit"><b>Mets Nour sur ton écran d’accueil</b><span>Messages, appel et alertes du groupe arrivent même appli fermée.</span><button class="gxibtn" data-act="inst">Installer</button></div><button class="gxix" data-act="setupx" aria-label="Plus tard">✕</button></div>`;
   }
   if (pushOK() && !(remPrefs().on && Notification.permission === 'granted')) {
     const den = Notification.permission === 'denied';
@@ -3701,14 +3700,14 @@ function gLostSheet() {
 function gBind() {
   const gx = $('#gx'); if (!gx || gx.dataset.b) return; gx.dataset.b = 1;
   gx.addEventListener('click', async (e) => {
-    const t = e.target.closest('button'); if (!t || !gx.contains(t)) return; const st = G.st; if (!st) return;
+    const t = e.target.closest('button,[data-act]'); if (!t || !gx.contains(t)) return; const st = G.st; if (!st) return;
     if (t.dataset.q) { gSay(t.dataset.q); return; }
     if (t.dataset.pm) { const [lat, lng] = t.dataset.pm.split(',').map(Number); gNav({ name: t.dataset.n, pos: { lat, lng } }); return; }
     if (t.dataset.nav) { const m = st.members.find((x) => x.mid === t.dataset.nav); if (m && m.pos) gNav(m); return; }
     const a = t.dataset.act || t.id;
     if (a === 'pos') gSendPos(); else if (a === 'rdv') gRdvForm(); else if (a === 'rdvs') gRdvSheet(); else if (a === 'inv') gShareInvite(st);
     else if (a === 'plus') gPlusSheet(); else if (a === 'to') gToSheet(); else if (a === 'gxid') gPanel(); else if (a === 'gxmap') gMapSheet(); else if (a === 'glostb') gLostSheet();
-    else if (a === 'inst') { if (INSTALL_EVT) { INSTALL_EVT.prompt(); const c = await INSTALL_EVT.userChoice; INSTALL_EVT = null; if (c.outcome === 'accepted') store.set('grp.inst', 1); gDraw(); } }
+    else if (a === 'inst') { INSTALL_EVT = INSTALL_EVT || window.__bip; if (!INSTALL_EVT) { installPop(true); return; } if (INSTALL_EVT) { INSTALL_EVT.prompt(); const c = await INSTALL_EVT.userChoice; INSTALL_EVT = null; if (c.outcome === 'accepted') store.set('grp.inst', 1); gDraw(); } }
     else if (a === 'notif') gNotifOn();
     else if (a === 'call') gCallStart(); else if (a === 'callv') gCallSheet();
     else if (a === 'here') { t.disabled = true; const r = await gApi('here', { ...gAuthB(), cid: t.dataset.cid }).catch(() => ({ ok: false })); if (r.ok) { buzz([30, 40, 30]); toast('Présent ✓'); gRefresh(true); } else { t.disabled = false; toast('Pas envoyé : vérifie ton réseau'); } }
