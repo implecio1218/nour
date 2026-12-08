@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '127';
+const APP_V = '128';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -444,7 +444,7 @@ function renderTabs() {
 }
 async function go() {
   const h = location.hash || '#/';
-  if (!S.welcomed && !h.startsWith('#/bienvenue') && !h.startsWith('#restore=') && !h.startsWith('#import=') && !h.startsWith('#move=')) { location.replace('#/bienvenue'); return; }
+  if (!S.welcomed && !h.startsWith('#/bienvenue') && !h.startsWith('#restore=') && !h.startsWith('#import=') && !h.startsWith('#move=') && !/^#\/groupe\?(j|lien)=/.test(h)) { location.replace('#/bienvenue'); return; }
   if (window.__nourUpdate && (h === '#/' || h === '#')) { location.reload(); return; }
   if (h.startsWith('#move=')) {
     try { const b = JSON.parse(await zip(unb64u(h.slice(6)), true)); if (b.app !== 'nour') throw 0;
