@@ -2154,3 +2154,4 @@ body.iparrow::after{content:"↑";position:fixed;top:6px;right:14px;z-index:99;f
 .msw.pm .mswk{transform:translateX(calc(100% + 4px));background:linear-gradient(120deg,#5b5fd6,#3b3a9e 60%,#2a2670);box-shadow:0 6px 18px -4px rgba(110,110,255,.5),inset 0 1px 0 rgba(255,255,255,.25)}
 .msw.pm .mswk::after{content:'';position:absolute;inset:0;border-radius:inherit;background:radial-gradient(1.5px 1.5px at 22% 30%,#fff,transparent),radial-gradient(1px 1px at 70% 25%,#fff,transparent),radial-gradient(1.2px 1.2px at 85% 70%,#fff,transparent),radial-gradient(1px 1px at 40% 75%,#fff,transparent);opacity:.8}
 .msw.am .mswk::after{content:'';position:absolute;inset:0;border-radius:inherit;background:radial-gradient(60% 120% at 15% 0%,rgba(255,255,255,.45),transparent 60%)}
+button.daynext{width:100%;border:0;font:inherit;color:#14120c;text-align:left;cursor:pointer}

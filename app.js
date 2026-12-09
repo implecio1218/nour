@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '150';
+const APP_V = '151';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -1909,13 +1909,15 @@ async function homeDay() {
   const { G, pct } = await dayGoals(); const na = nextAction(G); const nDone = G.filter((g) => g.done).length;
   const hist = store.get('jours', {}); const wk = []; for (let k = 6; k >= 0; k--) { const d = new Date(); d.setDate(d.getDate() - k); wk.push([DAYS[d.getDay()][0], hist[dkey(d)] || 0, k === 0]); }
   const stk = dayStreak();
+  let qh = ''; try { if (qaHabitNow() && !(QA.el && !QA.el.paused && QA.rec)) { const p = store.get('qa.pos', null); const SS = await surahs(); if (p && p.rec) { const sn = p.queue[p.qi]; qh = `${SS[sn - 1].tr} · ${p.rec.name}`; } else qh = 'Là où tu t’étais arrêté'; } } catch {}
   box.innerHTML = `<div class="dayc">
     <div class="daytop"><button class="dring" id="dring" style="--p:${pct}" aria-expanded="${!!S.dayOpen}" aria-label="Voir le détail de ma journée"><b>${nDone}<small>/${G.length}</small></b><i class="dexp">${S.dayOpen ? '▴' : '▾'}</i></button>
       <span style="flex:1;min-width:0"><span class="kicker" style="color:var(--green)">Ma journée</span><b class="daytitle">${nDone >= G.length ? 'Journée accomplie, qu’Allah l’accepte' : nDone ? 'Continue, tu avances bien' : 'Commence ta journée'}</b>
       <span class="dayweek">${wk.map(([l, v, t]) => `<i class="${t ? 'today' : ''}" style="--v:${v / 100}" title="${v}%">${l}</i>`).join('')}${stk > 1 ? `<span class="daystk">${SPROUT} ${stk} jours</span>` : ''}</span></span>
       <button class="icon-btn" id="dayset" aria-label="Choisir mes objectifs">${I.gear}</button></div>
-    ${na ? `<a class="daynext" href="${na.g.href}"><span class="dnico">${na.g.ico}</span><span style="flex:1;min-width:0"><span class="kicker">Maintenant${na.why ? ' · ' + esc(na.why) : ''}</span><b>${esc(na.g.t)}</b><small>${esc(na.g.sub)}</small></span><span class="dngo">${I.play}</span></a>` : `<div class="daydone">Tout est fait aujourd’hui. « L’acte le plus aimé d’Allah est le plus régulier, même s’il est petit. » <span>Al-Bukhârî n° 6464</span></div>`}
+    ${qh ? `<button class="daynext dnqa" id="dnqa"><span class="dnico">${IC.quran}</span><span style="flex:1;min-width:0"><span class="kicker">Ton moment Coran</span><b>Reprendre le Coran</b><small>${esc(qh)}</small></span><span class="dngo">${I.play}</span></button>` : na ? `<a class="daynext" href="${na.g.href}"><span class="dnico">${na.g.ico}</span><span style="flex:1;min-width:0"><span class="kicker">Maintenant${na.why ? ' · ' + esc(na.why) : ''}</span><b>${esc(na.g.t)}</b><small>${esc(na.g.sub)}</small></span><span class="dngo">${I.play}</span></a>` : `<div class="daydone">Tout est fait aujourd’hui. « L’acte le plus aimé d’Allah est le plus régulier, même s’il est petit. » <span>Al-Bukhârî n° 6464</span></div>`}
     <div class="daychips ${S.dayOpen ? '' : 'shut'}" id="daychips">${G.map((g) => `<a class="dchip ${g.done ? 'ok' : ''}" href="${g.href}" style="--p:${g.prog}"><span class="dci">${g.done ? CHECK : g.ico}</span><b>${esc(g.t)}</b><small>${esc(g.sub)}</small></a>`).join('')}</div></div>`;
+  { const qb = $('#dnqa'); if (qb) qb.onclick = qaHabitGo; }
   $('#dring').onclick = () => { S.dayOpen = !S.dayOpen; save(); const c = $('#daychips'); c.classList.toggle('shut', !S.dayOpen); $('#dring').setAttribute('aria-expanded', S.dayOpen); $('#dring .dexp').textContent = S.dayOpen ? '▴' : '▾'; };
   $('#dayset').onclick = () => {
     const on = Object.assign({}, S.goals || {});
@@ -3958,7 +3960,7 @@ function qaEl() {
   const a = new Audio(); a.preload = 'auto'; QA.el = a;
   a.addEventListener('ended', () => { if (QA.stopAtEnd) { QA.stopAtEnd = false; qaSave(); qaUi(); toastSpeak('Fin de la sourate : je m’arrête.'); return; } if (QA.loop) { a.currentTime = 0; a.play(); return; } qaNext(true); });
   a.addEventListener('timeupdate', () => { if (Date.now() - QA.saveT > 4000) { QA.saveT = Date.now(); qaSave(); } qaUiTick(); if (QA.timerEnd && Date.now() > QA.timerEnd) { QA.timerEnd = 0; a.pause(); qaSave(); qaUi(); } });
-  a.addEventListener('play', () => { qaUi(); if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing'; });
+  a.addEventListener('play', () => { qaHabit(); qaUi(); if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing'; });
   a.addEventListener('pause', () => { qaSave(); qaUi(); if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused'; });
   a.addEventListener('error', () => { if (!QA.rec) return; toast(navigator.onLine ? 'Cette récitation ne répond pas : essaie un autre récitateur' : 'Pas de réseau : télécharge tes sourates avant de partir'); qaUi(); });
   if ('mediaSession' in navigator) {
@@ -3974,6 +3976,14 @@ async function qaMeta() {
   const SS = await surahs(); const s = SS[QA.queue[QA.qi] - 1];
   if ('mediaSession' in navigator && s) navigator.mediaSession.metadata = new MediaMetadata({ title: `${s.tr} · ${s.fr}`, artist: QA.rec.name, album: 'Nour · Coran', artwork: [{ src: 'icon-192.png', sizes: '192x192', type: 'image/png' }, { src: 'icon-512.png', sizes: '512x512', type: 'image/png' }] });
 }
+function qaHabit() { try { const h = store.get('qa.hab', []); const n = Date.now(); if (h.length && n - h[h.length - 1] < 2 * 3600e3) return; h.push(n); store.set('qa.hab', h.filter((t) => n - t < 30 * 86400e3).slice(-60)); } catch {} }
+function qaHabitNow() {
+  const h = store.get('qa.hab', []); const n = Date.now(); if (!h.length || n - h[h.length - 1] < 90 * 60000) return false;
+  const d = new Date(); const now = d.getHours() * 60 + d.getMinutes(); const days = new Set();
+  for (const t of h) { if (n - t > 21 * 86400e3) continue; const x = new Date(t); const m = x.getHours() * 60 + x.getMinutes(); if (Math.abs(m - now) <= 40) days.add(dkey(x)); }
+  return days.size >= 2;
+}
+async function qaHabitGo() { buzz(15); try { if (QA.el && QA.el.src && QA.rec) QA.el.play().catch(() => {}); else if (!(store.get('qa.pos', null) && (await qaResume()))) { location.hash = '#/play'; return; } } catch {} location.hash = '#/play'; }
 async function qaPlay(rec, queue, qi = 0, t = 0, list = null) {
   const a = qaEl(); stopAudio && stopAudio(); if (typeof carStop === 'function') carStop();
   const q = queue.filter((s) => qaHas(rec, s)); if (!q.length) { toastSpeak(`${rec.name} n’a pas enregistré cette sourate. Choisis un autre récitateur.`); return false; }
