@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '149';
+const APP_V = '150';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -144,7 +144,7 @@ const P = {
   toggle() { if (!this.s) return; this.el.paused ? this.el.play() : this.el.pause(); },
   next() {
     if (this.queue) { if (this.queue.length) { const [s, a] = this.queue.shift(); this.load(s, a, true, true); } else { this.queue = null; this.el.pause(); } return; }
-    if (this.a < this.n) this.load(this.s, this.a + 1); else { this.el.pause(); toast('Fin de la sourate'); }
+    if (this.a < this.n) this.load(this.s, this.a + 1); else if (this.s < 114) { const ns = this.s + 1; this.load(ns, 1).then(() => toast('Sourate suivante : ' + this.name)); if (route.name === 'read' && route.s === ns - 1) location.hash = '#/coran/' + ns; } else { this.el.pause(); toast('Fin du Coran. Qu’Allah l’accepte.'); }
   },
   prev() { if (this.a > 1) this.load(this.s, this.a - 1); },
   stop() { this.el.pause(); this.s = 0; renderPlayer(); markCurrent(); },
@@ -3983,7 +3983,7 @@ async function qaPlay(rec, queue, qi = 0, t = 0, list = null) {
   if (t) a.addEventListener('loadedmetadata', go, { once: true }); else go();
   qaMeta(); qaSave(); qaUi(); return true;
 }
-function qaNext(auto) { if (!QA.rec) return; if (QA.qi < QA.queue.length - 1) { QA.qi++; QA.el.src = qaUrl(QA.rec, QA.queue[QA.qi]); QA.el.play().catch(() => {}); qaMeta(); qaSave(); qaUi(); } else if (auto) { qaSave(); qaUi(); toastSpeak('Fin de la liste.'); } else if (QA.queue.length === 1 && QA.queue[0] < 114 && !QA.list) { qaPlay(QA.rec, [QA.queue[0] + 1]); } }
+function qaNext(auto) { if (!QA.rec) return; if (QA.qi < QA.queue.length - 1) { QA.qi++; QA.el.src = qaUrl(QA.rec, QA.queue[QA.qi]); QA.el.play().catch(() => {}); qaMeta(); qaSave(); qaUi(); } else if (auto && QA.queue.length === 1 && QA.queue[0] < 114 && !QA.list) { const nx = QA.queue[0] + 1; qaPlay(QA.rec, [nx]); surahs().then((ss) => toast('Sourate suivante : ' + ss[nx - 1].tr)).catch(() => {}); } else if (auto) { qaSave(); qaUi(); toastSpeak(QA.queue[QA.queue.length - 1] === 114 ? 'Fin du Coran. Qu’Allah l’accepte.' : 'Fin de la liste.'); } else if (QA.queue.length === 1 && QA.queue[0] < 114 && !QA.list) { qaPlay(QA.rec, [QA.queue[0] + 1]); } }
 function qaPrev() { if (!QA.rec) return; if (QA.el.currentTime > 8 || QA.qi === 0) { if (QA.qi === 0 && QA.el.currentTime <= 8 && QA.queue.length === 1 && QA.queue[0] > 1 && !QA.list) { qaPlay(QA.rec, [QA.queue[0] - 1]); return; } QA.el.currentTime = 0; return; } QA.qi--; QA.el.src = qaUrl(QA.rec, QA.queue[QA.qi]); QA.el.play().catch(() => {}); qaMeta(); qaSave(); qaUi(); }
 function qaSeek(sec) { if (!QA.el || !QA.rec) return; QA.el.currentTime = Math.max(0, Math.min((QA.el.duration || 1e9) - 1, QA.el.currentTime + sec)); }
 async function qaResume() { const p = store.get('qa.pos', null); if (!p) return false; return qaPlay(p.rec, p.queue, p.qi, p.t, p.list); }
