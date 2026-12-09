@@ -2143,3 +2143,14 @@ body.iparrow::after{content:"↑";position:fixed;top:6px;right:14px;z-index:99;f
 .gxtab.on{background:linear-gradient(135deg,#f3d58c,#c99a3e);color:#2a1d00;box-shadow:0 4px 14px rgba(232,194,106,.25)}
 .gxtab i{font-style:normal;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:var(--gold);color:#2a1d00;font-size:11.5px;display:grid;place-items:center}.gxtab i.red{background:#ff6b6b;color:#fff}
 .gxaddg{justify-content:center;flex-direction:column;gap:2px;margin-top:12px}.gxaddg small{color:var(--mute);font-weight:600;font-size:12px}
+.seg.msw{position:relative;isolation:isolate;padding:5px;border-radius:20px;background:rgba(6,9,20,.45);box-shadow:inset 0 0 0 1px rgba(255,255,255,.07),inset 0 2px 8px rgba(0,0,0,.35)}
+.msw button{position:relative;z-index:1;min-height:46px;border-radius:15px;font-size:15px;font-weight:700;color:rgba(255,255,255,.55);background:none!important;box-shadow:none!important;gap:8px;transition:color .3s}
+.msw button[aria-selected=true]{color:#1c1405;font-weight:800}
+.msw.pm button[aria-selected=true]{color:#fff}
+.mswi{display:grid;place-items:center;transition:transform .45s cubic-bezier(.3,1.4,.5,1)}.mswi svg{width:19px;height:19px}
+.msw button[aria-selected=true] .mswi{transform:rotate(-12deg) scale(1.12)}
+.mswk{position:absolute;z-index:0;top:5px;bottom:5px;left:5px;width:calc(50% - 7px);border-radius:15px;transition:transform .45s cubic-bezier(.3,1.2,.4,1),background .45s,box-shadow .45s}
+.msw.am .mswk{background:linear-gradient(120deg,#ffe2a0,#f2c25e 55%,#e79a4b);box-shadow:0 6px 18px -4px rgba(242,180,80,.55),inset 0 1px 0 rgba(255,255,255,.55)}
+.msw.pm .mswk{transform:translateX(calc(100% + 4px));background:linear-gradient(120deg,#5b5fd6,#3b3a9e 60%,#2a2670);box-shadow:0 6px 18px -4px rgba(110,110,255,.5),inset 0 1px 0 rgba(255,255,255,.25)}
+.msw.pm .mswk::after{content:'';position:absolute;inset:0;border-radius:inherit;background:radial-gradient(1.5px 1.5px at 22% 30%,#fff,transparent),radial-gradient(1px 1px at 70% 25%,#fff,transparent),radial-gradient(1.2px 1.2px at 85% 70%,#fff,transparent),radial-gradient(1px 1px at 40% 75%,#fff,transparent);opacity:.8}
+.msw.am .mswk::after{content:'';position:absolute;inset:0;border-radius:inherit;background:radial-gradient(60% 120% at 15% 0%,rgba(255,255,255,.45),transparent 60%)}

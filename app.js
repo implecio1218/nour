@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '148';
+const APP_V = '149';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -1490,8 +1490,8 @@ async function viewAdhkar(mode) {
           <div class="t"><b>Adhkar du ${matin ? 'matin' : 'soir'}</b><small>${matin ? "De l'aube au lever du soleil, et jusqu'au midi" : "De l'après-midi ('asr) à la nuit"}</small></div>
           <a class="carbtn" href="#/voiture?m=${mode}" aria-label="Mode voiture">${CAR_IC}</a><button class="acount" id="alist" aria-label="Liste et remise à zéro">${st.i + 1} / ${ids.length} <span aria-hidden="true">▾</span></button></div>
         <div class="segbar" aria-hidden="true">${ids.map((x, k) => `<i class="${(st.c[x] || 0) >= H.byId.get(x).n ? 'ok' : k === st.i ? 'cur' : ''}"></i>`).join('')}</div>
-        <div class="seg" role="tablist" style="grid-template-columns:repeat(2,minmax(0,1fr));--acc:${matin ? '#f2d68c' : '#a9b8ff'}">
-          <button role="tab" data-m="matin" aria-selected="${matin}">Matin</button><button role="tab" data-m="soir" aria-selected="${!matin}">Soir</button></div>
+        <div class="seg msw ${matin ? 'am' : 'pm'}" role="tablist" style="grid-template-columns:repeat(2,minmax(0,1fr))"><i class="mswk" aria-hidden="true"></i>
+          <button role="tab" data-m="matin" aria-selected="${matin}"><span class="mswi">${IC.sun}</span>Matin</button><button role="tab" data-m="soir" aria-selected="${!matin}"><span class="mswi">${IC.moon}</span>Soir</button></div>
       </header>
       <div class="abody">${duaCard(adItem(it, !matin), { kicker: `Dhikr ${st.i + 1}`, col: matin ? '#f2d68c' : '#a9b8ff', soir: !matin })}</div>
       <div class="adock">
@@ -1499,7 +1499,7 @@ async function viewAdhkar(mode) {
         <button class="tap ${c >= it.n ? 'full' : ''}" id="tap" style="--p:${Math.min(1, c / it.n)};--acc:${matin ? '#f2d68c' : '#a9b8ff'}" aria-label="Compter : ${c} sur ${it.n}"><i class="tring"></i><i class="tsh"></i>${c >= it.n ? `<svg class="tchk" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>` : `<b>${c}</b>`}<span>${c >= it.n ? 'Al-hamdou li-Llâh · touche pour continuer' : `sur ${it.n} · touche pour compter`}</span></button>
         <button class="anav" id="next" aria-label="Dhikr suivant" style="transform:scaleX(-1)">${I.back}</button>
       </div>`;
-    document.querySelectorAll('.ahead [data-m]').forEach((b) => (b.onclick = () => location.replace('#/adhkar?m=' + b.dataset.m)));
+    document.querySelectorAll('.ahead [data-m]').forEach((b) => (b.onclick = () => { const sw = b.closest('.msw'); if (b.getAttribute('aria-selected') === 'true') return; buzz(8); if (sw) { sw.classList.toggle('am', b.dataset.m === 'matin'); sw.classList.toggle('pm', b.dataset.m !== 'matin'); sw.querySelectorAll('[data-m]').forEach((x) => x.setAttribute('aria-selected', x === b)); } setTimeout(() => location.replace('#/adhkar?m=' + b.dataset.m), sw ? 320 : 0); }));
     bindCards($('.abody'));
     $('#prev').onclick = () => { if (st.i) { st.i--; stopAudio(); saveSt(); draw(); } };
     $('#next').onclick = () => { st.i++; stopAudio(); saveSt(); draw(); };
