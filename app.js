@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '153';
+const APP_V = '154';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -2414,11 +2414,12 @@ async function nourArabic(q) {
 document.addEventListener('click', (e) => {
   const b = e.target.closest('.nsay'); if (!b) return;
   const box = b.closest('.nans,.nai'); if (!box) return;
-  if (b.classList.contains('on')) { try { speechSynthesis.cancel(); } catch {} b.classList.remove('on'); return; }
+  if (b.classList.contains('on')) { try { speechSynthesis.cancel(); } catch {} nvStop(); b.classList.remove('on'); return; }
   let parts = [...box.querySelectorAll('.nlead, .nfact b, .nfact small, .nnote p:not(.nph), .fr, .hfr, .nqv p, .nguide b, .nwhy, .naitx p, .naitx li, .ndeed b, .ndq')].map((x) => x.innerText.replace(/[؀-ۿ]+/g, '').replace(/\[\d+\]/g, '').trim()).filter(Boolean);
   if (parts.join(' ').length < 40) parts = [box.innerText.replace(/🔊 Écouter|Écouter la réponse/g, '').replace(/[؀-ۿ]+/g, '').replace(/\[\d+\]/g, '').trim()];
   const txt = parts.join('. ').replace(/ﷺ/g, ', paix et bénédictions sur lui,').slice(0, 3800); if (!txt) return;
   b.classList.add('on');
+  if (nvOn()) { b.classList.add('wait'); const pl = () => b.classList.remove('wait'); setTimeout(pl, 9000); nvSpeak(txt).then(() => b.classList.remove('on', 'wait')).catch(() => { b.classList.remove('on', 'wait'); }); if (NV.el) NV.el.addEventListener('playing', pl, { once: true }); return; }
   try { speechSynthesis.cancel(); const chunks = txt.match(/[^.!?]{1,220}[.!?]?/g) || [txt]; chunks.forEach((c, i) => { const u = new SpeechSynthesisUtterance(c); const v = trVoice('fr'); if (v) u.voice = v; u.lang = 'fr-FR'; u.rate = 1; if (i === chunks.length - 1) u.onend = () => b.classList.remove('on'); speechSynthesis.speak(u); }); } catch { b.classList.remove('on'); }
 });
 async function askNour() {
@@ -2793,7 +2794,7 @@ async function viewReglages() {
       <div class="seg" style="grid-template-columns:repeat(3,1fr)">${WGOALS.map(([id, t]) => `<button data-sg="${id}" aria-selected="${(S.goal || 'jour') === id}">${t.replace('Je prépare ma omra', 'Je prépare').replace('Je suis en omra', 'En omra').replace('Ma pratique de chaque jour', 'Au quotidien')}</button>`).join('')}</div>
       <a class="ghost" href="#/bienvenue" style="display:block;text-align:center;margin-top:10px">Revoir la présentation</a><a class="ghost" href="#/explorer" style="display:block;text-align:center;margin-top:8px">Tout ce que fait Nour</a></section>
     <section class="rset" id="accset"><h3>♿ Accompagnement</h3><p class="muted">Si tu accompagnes une personne en fauteuil roulant, le guide de la omra, la checklist et le traducteur ajoutent les conseils pratiques (ascenseurs, couloirs, prière assise).</p><label class="trauto" style="margin-top:6px"><input type="checkbox" id="accin" ${S.acc ? 'checked' : ''}> J’accompagne une personne en fauteuil roulant</label></section>
-    <section class="rset" id="voixset"><h3>🗣️ Voix de Nour</h3><p class="muted">La voix qui lit les réponses de Nour et les textes. Elle vient de ton téléphone : touche ▶ pour écouter, puis choisis.</p><div class="vlist" id="vlist"></div><p class="muted" style="font-size:12.5px">Pour plus de choix : Paramètres Android → Accessibilité → Synthèse vocale → moteur Google, voix « réseau ».</p></section>
+    <section class="rset" id="voixset"><h3>🗣️ Voix de Nour</h3><div id="nvbox"></div><p class="muted" style="margin-top:12px">${S.nvk ? 'Voix du téléphone, utilisée sans réseau :' : 'La voix qui lit les réponses de Nour et les textes. Elle vient de ton téléphone : touche ▶ pour écouter, puis choisis.'}</p><div class="vlist" id="vlist"></div><p class="muted" style="font-size:12.5px">Pour plus de choix : Paramètres Android → Accessibilité → Synthèse vocale → moteur Google, voix « réseau ».</p></section>
     ${remSection()}
     <details class="radv" ${S.radvOpen ? 'open' : ''}><summary><b>Options avancées</b><small>Voix naturelle du traducteur, assistant Nour en ligne</small></summary>
     <section class="rset" id="azset"><h3>🎙️ Voix naturelle du traducteur</h3>
@@ -2853,7 +2854,7 @@ async function viewReglages() {
   const kt = $('#ktest'); if (kt) kt.onclick = async () => { kt.disabled = true; msg('Test en cours…'); try { const r = await callClaude('Réponds par un seul mot.', 'Dis : salam', 10); msg(`Clé valide, Nour est en ligne (${r}).`, true); } catch (e) { msg(e.message, false); } kt.disabled = false; };
   const kd = $('#kdel'); if (kd) kd.onclick = () => { if (kd.dataset.ok) { delete S.key; save(); viewReglages(); toast('Clé supprimée'); } else { kd.dataset.ok = 1; kd.textContent = 'Touche encore pour confirmer'; } };
   const shn = $('#shnour'); if (shn) shn.onclick = shareNour;
-  voiceList();
+  voiceList(); nvBox();
   remBind();
   { const m = (t, ok) => { const e = $('#azmsg'); if (e) { e.textContent = t; e.style.color = ok ? 'var(--green)' : ok === false ? '#ff9c7a' : ''; } };
     const test = async () => { m('Essai en cours…'); try { await azSpeak('As-salâmou ‘alaykoum. Je suis la voix du traducteur.', 'fr'); m('Ça marche, qu’Allah facilite.', true); return true; } catch (e) { m(e.message, false); return false; } };
@@ -2881,7 +2882,7 @@ function rsetAccordion() {
   const view = $('#view'); const hash = location.hash;
   const st = (t, txt) => {
     if (/accueil/i.test(t)) return ({ prepa: 'Je prépare ma omra', omra: 'En omra', jour: 'Au quotidien' })[S.goal || 'jour'];
-    if (/Voix de Nour/.test(t)) { const v = trVoice('fr'); return v ? v.name.replace(/\s*\(.*\)/, '').slice(0, 40) : 'Voix du téléphone'; }
+    if (/Voix de Nour/.test(t)) { if (S.nvk && !S.nvOff) return 'Voix naturelle · ' + nvName(S.nvVoice || 'Kore'); const v = trVoice('fr'); return v ? v.name.replace(/\s*\(.*\)/, '').slice(0, 40) : 'Voix du téléphone'; }
     if (/Accompagnement/.test(t)) return S.acc ? 'Activé · conseils fauteuil roulant' : 'Désactivé';
     if (/Rappels/.test(t)) return remPrefs().on ? 'Activés' : 'Désactivés';
     if (/Audio du Coran/.test(t)) { const m = /(\d[\d\s]*) ?\/ ?([\d\s]+) versets/.exec(txt); return m ? `${m[1].trim()} versets sur ${m[2].trim()} hors ligne` : 'Écouter sans réseau'; }
@@ -2906,14 +2907,14 @@ function rsetAccordion() {
     d.appendChild(body); sec.replaceWith(d);
     d.addEventListener('toggle', () => { d.open ? RSX_OPEN.add(key) : RSX_OPEN.delete(key); });
   });
-  const adv = view.querySelector(':scope > details.radv'); if (adv) { adv.classList.add('rsx', 'rsxadv'); const sm = adv.querySelector(':scope > summary'); if (sm) sm.innerHTML = `<span class="rsxi"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></span><span class="rsxt"><b>Options avancées</b><small>Voix naturelle, assistant Nour en ligne</small></span><span class="rsxc" aria-hidden="true">›</span>`; const bd = [...adv.children].filter((x) => x.tagName !== 'SUMMARY'); if (bd.length && !adv.querySelector(':scope > .rsxb')) { const w = document.createElement('div'); w.className = 'rsxb'; bd.forEach((x) => w.appendChild(x)); adv.appendChild(w); } }
+  const adv = view.querySelector(':scope > details.radv'); if (adv) { adv.classList.add('rsx', 'rsxadv'); const sm = adv.querySelector(':scope > summary'); if (sm) sm.innerHTML = `<span class="rsxi"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></span><span class="rsxt"><b>Options avancées</b><small>Assistant Nour en ligne, ancienne voix Azure</small></span><span class="rsxc" aria-hidden="true">›</span>`; const bd = [...adv.children].filter((x) => x.tagName !== 'SUMMARY'); if (bd.length && !adv.querySelector(':scope > .rsxb')) { const w = document.createElement('div'); w.className = 'rsxb'; bd.forEach((x) => w.appendChild(x)); adv.appendChild(w); } }
 }
 
 /* ---------- sauvegarde complète ---------- */
 const BAK_SKIP = new Set(['nour.pushsig', 'nour.hemapT', 'nour.bakT', 'nour.remno']);
 function bakCollect() {
   const data = {};
-  for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!k || !k.startsWith('nour.') || BAK_SKIP.has(k)) continue; let v = localStorage.getItem(k); if (k === 'nour.settings') { try { const o = JSON.parse(v); delete o.key; delete o.azKey; v = JSON.stringify(o); } catch {} } data[k] = v; }
+  for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!k || !k.startsWith('nour.') || BAK_SKIP.has(k)) continue; let v = localStorage.getItem(k); if (k === 'nour.settings') { try { const o = JSON.parse(v); delete o.key; delete o.azKey; delete o.nvk; v = JSON.stringify(o); } catch {} } data[k] = v; }
   return { app: 'nour', v: 1, at: Date.now(), data };
 }
 const b64u = (buf) => { let s = ''; const u = new Uint8Array(buf); for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
@@ -4054,6 +4055,27 @@ async function sayAz(text) {
   const au = new Audio(url); AZ_AUDIO = au; await au.play();
   return new Promise((res) => { au.onended = au.onerror = res; setTimeout(res, 12000); });
 }
+function nvBox() {
+  const el = $('#nvbox'); if (!el) return; const cur = S.nvVoice || 'Kore';
+  if (!S.nvk) { el.innerHTML = `<div class="nvact"><b>Voix naturelle</b><span>Une vraie voix humaine pour les réponses de Nour, les adhkar et les invocations.</span><button class="bigbtn" id="nvon">Activer sur ce téléphone</button></div>`; $('#nvon').onclick = nvActivate; return; }
+  el.innerHTML = `<label class="nvsw"><span><b>Voix naturelle</b><small>${S.nvOff ? 'Désactivée : voix du téléphone' : 'Active · sans réseau, voix du téléphone'}</small></span><input type="checkbox" id="nvsw" ${S.nvOff ? '' : 'checked'}></label>
+  <div class="nvgrid ${S.nvOff ? 'off' : ''}">${NV_V.map(([v, d, nm]) => `<div class="nvv ${v === cur ? 'on' : ''}"><button class="vplay" data-nvp="${v}" aria-label="Écouter ${nm}">▶</button><button class="vpick" data-nvk="${v}"><b>${nm}</b><small>${d}</small></button>${v === cur ? '<span class="vok">✓</span>' : ''}</div>`).join('')}</div>`;
+  { const pm = el.nextElementSibling; if (pm && pm.classList.contains('muted')) pm.textContent = 'Voix du téléphone, utilisée sans réseau :'; }
+  { const sm = document.querySelector('#voixset > summary small'); if (sm) sm.textContent = S.nvOff ? 'Voix du téléphone' : 'Voix naturelle · ' + nvName(cur); }
+  $('#nvsw').onchange = (e) => { S.nvOff = !e.target.checked; save(); nvBox(); };
+  const test = (v, b) => { b.classList.add('loading'); nvSpeak('As-salâmou ‘alaykoum. Je suis Nour, je t’accompagne pour ta omra, in shâ’ Allah.', v).catch((e) => { console.warn('nv', e && e.name, e && e.message); toast('Voix indisponible pour le moment'); }).finally(() => b.classList.remove('loading')); setTimeout(() => b.classList.remove('loading'), 6000); };
+  el.querySelectorAll('[data-nvp]').forEach((b) => (b.onclick = () => test(b.dataset.nvp, b)));
+  el.querySelectorAll('[data-nvk]').forEach((b) => (b.onclick = () => { S.nvVoice = b.dataset.nvk; save(); buzz(10); nvBox(); test(S.nvVoice, el.querySelector(`[data-nvp="${S.nvVoice}"]`)); }));
+}
+async function nvActivate() {
+  const b = $('#nvon'); if (b) { b.disabled = true; b.textContent = 'Activation…'; }
+  const k = Array.from(crypto.getRandomValues(new Uint8Array(24)), (x) => x.toString(16).padStart(2, '0')).join('');
+  try { const r = await (await fetch(PUSH_URL + '/voice/claim', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ k }) })).json();
+    if (r.ok) { S.nvk = k; S.nvOff = false; save(); buzz(20); toast('Voix naturelle activée'); nvBox(); nvSpeak('Voilà, je parle maintenant avec ma vraie voix. Choisis celle qui te plaît.').catch(() => {}); return; }
+    toast(r.err === 'taken' ? 'La voix naturelle est déjà activée sur un autre téléphone' : 'Activation impossible pour le moment');
+  } catch { toast('Pas de réseau : réessaie dans un instant'); }
+  if (b) { b.disabled = false; b.textContent = 'Activer sur ce téléphone'; }
+}
 function voiceList() {
   const el = $('#vlist'); if (!el) return; const vs = trVoices('fr'); const cur = trVoice('fr');
   if (!vs.length) { el.innerHTML = '<p class="muted">Aucune voix française trouvée sur ce téléphone.</p>'; return; }
@@ -4065,7 +4087,32 @@ function voiceList() {
 }
 try { speechSynthesis.addEventListener('voiceschanged', () => voiceList()); } catch {}
 function sayLocal(text) { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'fr-FR'; const vs = trVoices('fr'); const g = vs.find((v) => /google/i.test(v.name) && /fr-FR|fr_FR/i.test(v.lang)); const v = (S.trVoice || {}).fr ? trVoice('fr') : g || trVoice('fr'); if (v) u.voice = v; u.rate = 0.98; u.pitch = 1; speechSynthesis.speak(u); return new Promise((r) => { u.onend = r; u.onerror = r; setTimeout(r, 9000); }); } catch { return Promise.resolve(); } }
-function say(text) { if (S.azKey && navigator.onLine) return sayAz(text).catch(() => sayLocal(text)); return sayLocal(text); }
+// ---------- voix naturelle de Nour (serveur) ----------
+const NV_V = [['Kore', 'Femme · posée', 'Amina'], ['Charon', 'Homme · grave', 'Youssef'], ['Achird', 'Homme · chaleureux', 'Karim'], ['Aoede', 'Femme · douce', 'Leïla'], ['Sulafat', 'Femme · chaleureuse', 'Nadia'], ['Algieba', 'Homme · doux', 'Ilyes'], ['Orus', 'Homme · ferme', 'Bilal'], ['Leda', 'Femme · jeune', 'Inès']];
+const nvName = (v) => (NV_V.find((x) => x[0] === v) || [v, '', v])[2];
+const NV = { el: null, run: 0, mem: new Map() };
+const nvOn = () => !!(S.nvk && !S.nvOff && navigator.onLine);
+function nvChunks(t) {
+  const ss = String(t).replace(/\s+/g, ' ').trim().match(/[^.!?…]+[.!?…]*\s*/g) || [String(t)]; const out = []; let cur = '';
+  for (const x of ss) { const lim = out.length ? 420 : 170; if ((cur + x).length > lim && cur) { out.push(cur.trim()); cur = ''; } cur += x; while (cur.length > 600) { out.push(cur.slice(0, 600)); cur = cur.slice(600); } }
+  if (cur.trim()) out.push(cur.trim()); return out;
+}
+async function nvFetch(text, voice) {
+  const key = voice + '|' + text; if (NV.mem.has(key)) return NV.mem.get(key);
+  const p = fetch(PUSH_URL + '/voice', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ k: S.nvk, text, voice }) }).then(async (r) => { if (!r.ok || /json|html/.test(r.headers.get('content-type') || '')) { let e = ''; try { e = (await r.json()).err; } catch {} if (e === 'auth') { delete S.nvk; save(); } throw new Error('nv ' + (e || r.status)); } return URL.createObjectURL(await r.blob()); });
+  NV.mem.set(key, p); p.catch(() => NV.mem.delete(key)); if (NV.mem.size > 60) NV.mem.delete(NV.mem.keys().next().value); return p;
+}
+function nvStop() { NV.run++; try { NV.el && NV.el.pause(); } catch {} }
+async function nvSpeak(text, voice) {
+  nvStop(); try { speechSynthesis.cancel(); } catch {} const run = ++NV.run; const v = voice || S.nvVoice || 'Kore'; const parts = nvChunks(text); if (!parts.length) return;
+  if (!NV.el) NV.el = new Audio(); const a = NV.el; let next = nvFetch(parts[0], v);
+  for (let i = 0; i < parts.length; i++) {
+    const url = await next; if (run !== NV.run) return; if (i + 1 < parts.length) next = nvFetch(parts[i + 1], v);
+    a.src = url; try { await a.play(); } catch (e) { if (run !== NV.run || (e && e.name === 'AbortError')) return; throw e; } await new Promise((res) => { a.onended = a.onpause = res; a.onerror = res; });
+    if (run !== NV.run) return;
+  }
+}
+function say(text) { if (nvOn()) return nvSpeak(text).catch(() => sayLocal(text)); if (S.azKey && navigator.onLine) return sayAz(text).catch(() => sayLocal(text)); return sayLocal(text); }
 function toastSpeak(t) { toast(t); return say(t); }
 // ---------- téléchargement hors ligne ----------
 const QA_CACHE = 'nour-qa';
