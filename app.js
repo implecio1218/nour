@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '157';
+const APP_V = '158';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -4143,25 +4143,45 @@ window.__qaParse = async (q) => { const SS = await surahs(); const recs = await 
 // ---------- lecteur ----------
 function qaEl() {
   if (QA.el) return QA.el;
-  const a = new Audio(); a.preload = 'auto'; QA.el = a;
-  a.addEventListener('ended', () => { if (QA.stopAtEnd) { QA.stopAtEnd = false; qaSave(); qaUi(); toastSpeak('Fin de la sourate : je m’arrête.'); return; } if (QA.loop) { a.currentTime = 0; a.play(); return; } qaNext(true); });
-  a.addEventListener('waiting', () => { if (a.paused) return; qaLoad(true); clearTimeout(QA.wT); QA.wT = setTimeout(() => { if (!a.paused && a.readyState < 3) qaLost(); }, 12000); });
-  a.addEventListener('stalled', () => { if (!a.paused && a.readyState < 3) { clearTimeout(QA.wT); QA.wT = setTimeout(() => { if (!a.paused && a.readyState < 3) qaLost(); }, 12000); } });
-  a.addEventListener('playing', () => { QA.playing = true; QA.lost = false; QA.fixing = false; clearTimeout(QA.wT); clearTimeout(QA.rT); qaLoad(false); qaPos(); qaPrefetch(); });
-  a.addEventListener('pause', () => { QA.playing = false; });
-  a.addEventListener('ended', () => { QA.playing = false; });
-  a.addEventListener('loadedmetadata', () => qaPos());
-  a.addEventListener('seeked', () => qaPos());
-  a.addEventListener('timeupdate', () => { if (Date.now() - (QA.posT || 0) > 5000) { QA.posT = Date.now(); qaPos(); } if (Date.now() - QA.saveT > 4000) { QA.saveT = Date.now(); qaSave(); } qaUiTick(); if (QA.timerEnd && Date.now() > QA.timerEnd) { QA.timerEnd = 0; a.pause(); qaSave(); qaUi(); } });
-  a.addEventListener('play', () => { if (QA.pausedAt && Date.now() - QA.pausedAt > 60000 && !QA.fixing) { try { a.currentTime = Math.max(0, a.currentTime - 3); } catch {} } QA.pausedAt = 0; qaHabit(); qaUi(); if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing'; });
-  a.addEventListener('pause', () => { if (!QA.fixing) { QA.pausedAt = Date.now(); QA.lost = false; } qaLoad(false); qaPos(); qaSave(); qaUi(); if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused'; });
-  a.addEventListener('error', () => { if (!QA.rec) return; if (QA.playing || QA.lost) return qaLost(); toast(navigator.onLine ? 'Cette récitation ne répond pas : essaie un autre récitateur' : 'Pas de réseau : télécharge tes sourates avant de partir'); qaUi(); });
-  if ('mediaSession' in navigator) {
-    const ms = navigator.mediaSession; const H = (k, f) => { try { ms.setActionHandler(k, f); } catch {} };
-    H('play', () => a.play()); H('pause', () => { QA.lost = false; clearTimeout(QA.rT); a.pause(); }); H('nexttrack', () => qaNext()); H('previoustrack', () => qaPrev());
-    H('seekbackward', (d) => qaSeek(-(d.seekOffset || 15))); H('seekforward', (d) => qaSeek(d.seekOffset || 15));
-    H('seekto', (d) => { a.currentTime = d.seekTime; }); H('stop', () => { a.pause(); });
-  }
+  const a = qaWire(new Audio()); QA.el = a; qaMS(); return a;
+}
+function qaMS() {
+  if (!('mediaSession' in navigator)) return; const ms = navigator.mediaSession; const H = (k, f) => { try { ms.setActionHandler(k, f); } catch {} };
+  H('play', () => QA.el && QA.el.play()); H('pause', () => { QA.lost = false; clearTimeout(QA.rT); QA.el && QA.el.pause(); }); H('nexttrack', () => qaNext()); H('previoustrack', () => qaPrev());
+  H('seekbackward', (d) => qaSeek(-(d.seekOffset || 15))); H('seekforward', (d) => qaSeek(d.seekOffset || 15));
+  H('seekto', (d) => { if (QA.el) QA.el.currentTime = d.seekTime; }); H('stop', () => { QA.el && QA.el.pause(); });
+}
+// Fin de sourate écran éteint : la suivante est préchargée dans un second lecteur, puis prend le relais sans coupure.
+function qaNxDrop() { if (QA.nx) { try { QA.nx.el.removeAttribute('src'); QA.nx.el.load(); } catch {} QA.nx = null; } }
+function qaNxPrep() {
+  const a = QA.el; if (!a || QA.nx || QA.loop || QA.stopAtEnd || !QA.rec || !isFinite(a.duration) || a.duration - a.currentTime > 45) return;
+  if (QA.timerEnd && QA.timerEnd - Date.now() < (a.duration - a.currentTime) * 1000) return;
+  let queue = QA.queue, qi = QA.qi + 1; if (qi >= queue.length) { if (QA.queue.length === 1 && QA.queue[0] < 114 && !QA.list) { queue = [QA.queue[0] + 1]; qi = 0; } else return; }
+  if (!qaHas(QA.rec, queue[qi])) return;
+  const b = qaWire(new Audio()); b.src = qaUrl(QA.rec, queue[qi]); b.load(); QA.nx = { el: b, queue, qi, single: queue !== QA.queue };
+}
+function qaNxGo() {
+  const nx = QA.nx, old = QA.el; if (!nx || nx.el.readyState < 2) { qaNxDrop(); return false; }
+  QA.nx = null; QA.el = nx.el; QA.queue = nx.queue; QA.qi = nx.qi;
+  nx.el.play().catch(() => { QA.wakeResume = true; });
+  try { old.removeAttribute('src'); old.load(); } catch {}
+  qaMeta(); qaSave(); qaUi(); if (nx.single) surahs().then((ss) => toast('Sourate suivante : ' + ss[QA.queue[0] - 1].tr)).catch(() => {}); return true;
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && QA.wakeResume && QA.el && QA.el.paused) { QA.wakeResume = false; QA.el.play().catch(() => {}); } });
+function qaWire(a) {
+  a.preload = 'auto'; const me = () => QA.el === a;
+  a.addEventListener('ended', () => { if (!me()) return; if (QA.stopAtEnd) { QA.stopAtEnd = false; qaSave(); qaUi(); toastSpeak('Fin de la sourate : je m’arrête.'); return; } if (QA.loop) { a.currentTime = 0; a.play(); return; } if (qaNxGo()) return; qaNext(true); if (QA.el && QA.el.paused && document.visibilityState !== 'visible') QA.wakeResume = true; });
+  a.addEventListener('waiting', () => { if (!me()) return; if (a.paused) return; qaLoad(true); clearTimeout(QA.wT); QA.wT = setTimeout(() => { if (!a.paused && a.readyState < 3) qaLost(); }, 12000); });
+  a.addEventListener('stalled', () => { if (!me()) return; if (!a.paused && a.readyState < 3) { clearTimeout(QA.wT); QA.wT = setTimeout(() => { if (!a.paused && a.readyState < 3) qaLost(); }, 12000); } });
+  a.addEventListener('playing', () => { if (!me()) return; QA.playing = true; QA.lost = false; QA.fixing = false; clearTimeout(QA.wT); clearTimeout(QA.rT); qaLoad(false); qaPos(); qaPrefetch(); });
+  a.addEventListener('pause', () => { if (!me()) return; QA.playing = false; });
+  a.addEventListener('ended', () => { if (me()) QA.playing = false; });
+  a.addEventListener('loadedmetadata', () => me() && qaPos());
+  a.addEventListener('seeked', () => me() && qaPos());
+  a.addEventListener('timeupdate', () => { if (!me()) return; if (Date.now() - (QA.posT || 0) > 5000) { QA.posT = Date.now(); qaPos(); } if (Date.now() - QA.saveT > 4000) { QA.saveT = Date.now(); qaSave(); } qaUiTick(); if (QA.timerEnd && Date.now() > QA.timerEnd) { QA.timerEnd = 0; a.pause(); qaSave(); qaUi(); } qaNxPrep(); });
+  a.addEventListener('play', () => { if (!me()) return; if (QA.pausedAt && Date.now() - QA.pausedAt > 60000 && !QA.fixing) { try { a.currentTime = Math.max(0, a.currentTime - 3); } catch {} } QA.pausedAt = 0; qaHabit(); qaUi(); if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing'; });
+  a.addEventListener('pause', () => { if (!me()) return; if (!QA.fixing) { QA.pausedAt = Date.now(); QA.lost = false; } qaLoad(false); qaPos(); qaSave(); qaUi(); if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused'; });
+  a.addEventListener('error', () => { if (!me()) return; if (!QA.rec) return; if (QA.playing || QA.lost) return qaLost(); toast(navigator.onLine ? 'Cette récitation ne répond pas : essaie un autre récitateur' : 'Pas de réseau : télécharge tes sourates avant de partir'); qaUi(); });
   return a;
 }
 function qaSave() { if (!QA.rec || !QA.queue.length) return; store.set('qa.pos', { rec: QA.rec, queue: QA.queue, qi: QA.qi, t: QA.el ? Math.floor(QA.el.currentTime) : 0, list: QA.list, at: Date.now() }); const h = store.get('qa.hist', []).filter((x) => !(x.r === QA.rec.id && x.s === QA.queue[QA.qi])); h.unshift({ r: QA.rec.id, rn: QA.rec.name, s: QA.queue[QA.qi], at: Date.now() }); store.set('qa.hist', h.slice(0, 10)); }
@@ -4178,7 +4198,7 @@ function qaHabitNow() {
 }
 async function qaHabitGo() { buzz(15); try { if (QA.el && QA.el.src && QA.rec) QA.el.play().catch(() => {}); else if (!(store.get('qa.pos', null) && (await qaResume()))) { location.hash = '#/play'; return; } } catch {} location.hash = '#/play'; }
 async function qaPlay(rec, queue, qi = 0, t = 0, list = null) {
-  const a = qaEl(); stopAudio && stopAudio(); if (typeof carStop === 'function') carStop();
+  qaNxDrop(); const a = qaEl(); stopAudio && stopAudio(); if (typeof carStop === 'function') carStop();
   const q = queue.filter((s) => qaHas(rec, s)); if (!q.length) { toastSpeak(`${rec.name} n’a pas enregistré cette sourate. Choisis un autre récitateur.`); return false; }
   QA.rec = rec; QA.queue = q; QA.qi = Math.min(qi, q.length - 1); QA.list = list;
   a.src = qaUrl(rec, QA.queue[QA.qi]);
@@ -4186,8 +4206,8 @@ async function qaPlay(rec, queue, qi = 0, t = 0, list = null) {
   if (t) a.addEventListener('loadedmetadata', go, { once: true }); else go();
   qaMeta(); qaSave(); qaUi(); return true;
 }
-function qaNext(auto) { if (!QA.rec) return; if (QA.qi < QA.queue.length - 1) { QA.qi++; QA.el.src = qaUrl(QA.rec, QA.queue[QA.qi]); QA.el.play().catch(() => {}); qaMeta(); qaSave(); qaUi(); } else if (auto && QA.queue.length === 1 && QA.queue[0] < 114 && !QA.list) { const nx = QA.queue[0] + 1; qaPlay(QA.rec, [nx]); surahs().then((ss) => toast('Sourate suivante : ' + ss[nx - 1].tr)).catch(() => {}); } else if (auto) { qaSave(); qaUi(); toastSpeak(QA.queue[QA.queue.length - 1] === 114 ? 'Fin du Coran. Qu’Allah l’accepte.' : 'Fin de la liste.'); } else if (QA.queue.length === 1 && QA.queue[0] < 114 && !QA.list) { qaPlay(QA.rec, [QA.queue[0] + 1]); } }
-function qaPrev() { if (!QA.rec) return; if (QA.el.currentTime > 8 || QA.qi === 0) { if (QA.qi === 0 && QA.el.currentTime <= 8 && QA.queue.length === 1 && QA.queue[0] > 1 && !QA.list) { qaPlay(QA.rec, [QA.queue[0] - 1]); return; } QA.el.currentTime = 0; return; } QA.qi--; QA.el.src = qaUrl(QA.rec, QA.queue[QA.qi]); QA.el.play().catch(() => {}); qaMeta(); qaSave(); qaUi(); }
+function qaNext(auto) { if (!QA.rec) return; qaNxDrop(); if (QA.qi < QA.queue.length - 1) { QA.qi++; QA.el.src = qaUrl(QA.rec, QA.queue[QA.qi]); QA.el.play().catch(() => {}); qaMeta(); qaSave(); qaUi(); } else if (auto && QA.queue.length === 1 && QA.queue[0] < 114 && !QA.list) { const nx = QA.queue[0] + 1; qaPlay(QA.rec, [nx]); surahs().then((ss) => toast('Sourate suivante : ' + ss[nx - 1].tr)).catch(() => {}); } else if (auto) { qaSave(); qaUi(); toastSpeak(QA.queue[QA.queue.length - 1] === 114 ? 'Fin du Coran. Qu’Allah l’accepte.' : 'Fin de la liste.'); } else if (QA.queue.length === 1 && QA.queue[0] < 114 && !QA.list) { qaPlay(QA.rec, [QA.queue[0] + 1]); } }
+function qaPrev() { if (!QA.rec) return; qaNxDrop(); if (QA.el.currentTime > 8 || QA.qi === 0) { if (QA.qi === 0 && QA.el.currentTime <= 8 && QA.queue.length === 1 && QA.queue[0] > 1 && !QA.list) { qaPlay(QA.rec, [QA.queue[0] - 1]); return; } QA.el.currentTime = 0; return; } QA.qi--; QA.el.src = qaUrl(QA.rec, QA.queue[QA.qi]); QA.el.play().catch(() => {}); qaMeta(); qaSave(); qaUi(); }
 function qaScrub(bar) {
   if (!bar) return; let drag = false; const rat = (e) => { const r = bar.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); };
   const show = (p) => { bar.style.setProperty('--p', p.toFixed(4)); const a = QA.el; const t1 = $('#qt1'); if (t1 && a && a.duration) t1.textContent = fmtT(p * a.duration); };
