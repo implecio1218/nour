@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '151';
+const APP_V = '152';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -3995,6 +3995,16 @@ async function qaPlay(rec, queue, qi = 0, t = 0, list = null) {
 }
 function qaNext(auto) { if (!QA.rec) return; if (QA.qi < QA.queue.length - 1) { QA.qi++; QA.el.src = qaUrl(QA.rec, QA.queue[QA.qi]); QA.el.play().catch(() => {}); qaMeta(); qaSave(); qaUi(); } else if (auto && QA.queue.length === 1 && QA.queue[0] < 114 && !QA.list) { const nx = QA.queue[0] + 1; qaPlay(QA.rec, [nx]); surahs().then((ss) => toast('Sourate suivante : ' + ss[nx - 1].tr)).catch(() => {}); } else if (auto) { qaSave(); qaUi(); toastSpeak(QA.queue[QA.queue.length - 1] === 114 ? 'Fin du Coran. Qu’Allah l’accepte.' : 'Fin de la liste.'); } else if (QA.queue.length === 1 && QA.queue[0] < 114 && !QA.list) { qaPlay(QA.rec, [QA.queue[0] + 1]); } }
 function qaPrev() { if (!QA.rec) return; if (QA.el.currentTime > 8 || QA.qi === 0) { if (QA.qi === 0 && QA.el.currentTime <= 8 && QA.queue.length === 1 && QA.queue[0] > 1 && !QA.list) { qaPlay(QA.rec, [QA.queue[0] - 1]); return; } QA.el.currentTime = 0; return; } QA.qi--; QA.el.src = qaUrl(QA.rec, QA.queue[QA.qi]); QA.el.play().catch(() => {}); qaMeta(); qaSave(); qaUi(); }
+function qaScrub(bar) {
+  if (!bar) return; let drag = false; const rat = (e) => { const r = bar.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); };
+  const show = (p) => { bar.style.setProperty('--p', p.toFixed(4)); const a = QA.el; const t1 = $('#qt1'); if (t1 && a && a.duration) t1.textContent = fmtT(p * a.duration); };
+  bar.addEventListener('pointerdown', (e) => { if (!QA.el || !QA.rec || !QA.el.duration) return; drag = true; bar.classList.add('drag'); try { bar.setPointerCapture(e.pointerId); } catch {} show(rat(e)); e.preventDefault(); });
+  bar.addEventListener('pointermove', (e) => { if (drag) show(rat(e)); });
+  const end = (e) => { if (!drag) return; drag = false; bar.classList.remove('drag'); const a = QA.el; if (a && a.duration) { a.currentTime = Math.min(a.duration - 1, rat(e) * a.duration); qaSave(); buzz(8); } };
+  bar.addEventListener('pointerup', end); bar.addEventListener('pointercancel', () => { drag = false; bar.classList.remove('drag'); });
+  bar.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') qaSeek(15); if (e.key === 'ArrowLeft') qaSeek(-15); });
+  QA.scrub = () => drag;
+}
 function qaSeek(sec) { if (!QA.el || !QA.rec) return; QA.el.currentTime = Math.max(0, Math.min((QA.el.duration || 1e9) - 1, QA.el.currentTime + sec)); }
 async function qaResume() { const p = store.get('qa.pos', null); if (!p) return false; return qaPlay(p.rec, p.queue, p.qi, p.t, p.list); }
 const fmtT = (s) => { s = Math.max(0, Math.floor(s || 0)); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
@@ -4030,9 +4040,10 @@ async function qaDownload(rec, list, onProg) {
     if (!(await c.match(u))) { let r = null; try { r = await fetch(u, { mode: 'cors' }); if (!r.ok) r = null; } catch { r = null; } if (!r) try { r = await fetch(u, { mode: 'no-cors' }); } catch { r = null; } if (!r) { onProg && onProg(done, list.length, true); return false; } await c.put(u, r.clone()); try { bytes += +(r.headers.get('content-length') || 0); } catch {} }
     done++; onProg && onProg(done, list.length);
   }
-  const L = store.get('qa.dl', []); for (const s of list) if (!L.some((x) => x.r === rec.id && x.s === s)) L.push({ r: rec.id, rn: rec.name, s }); store.set('qa.dl', L); return true;
+  const L = store.get('qa.dl', []); for (const s of list) if (!L.some((x) => x.r === rec.id && x.s === s)) L.push({ r: rec.id, rn: rec.name, s }); store.set('qa.dl', L); qaSwSync(); return true;
 }
-async function qaDeleteDl(item) { try { const rec = await qaRecById(item.r) || { server: '' }; const c = await caches.open(QA_CACHE); if (rec.server) await c.delete(qaUrl(rec, item.s)); } catch {} store.set('qa.dl', store.get('qa.dl', []).filter((x) => !(x.r === item.r && x.s === item.s))); }
+function qaSwSync() { try { navigator.serviceWorker && navigator.serviceWorker.controller && navigator.serviceWorker.controller.postMessage('qa-cache'); } catch {} }
+async function qaDeleteDl(item) { try { const rec = await qaRecById(item.r) || { server: '' }; const c = await caches.open(QA_CACHE); if (rec.server) await c.delete(qaUrl(rec, item.s)); } catch {} store.set('qa.dl', store.get('qa.dl', []).filter((x) => !(x.r === item.r && x.s === item.s))); qaSwSync(); }
 // ---------- exécution d'une commande ----------
 const QA_SHORT = [93, 94, 95, 97, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114];
 async function qaRun(cmd) {
@@ -4115,7 +4126,7 @@ function qaListen(followUp) {
 // ---------- écran ----------
 function qaUiTick() {
   const a = QA.el; if (!a || route.name !== 'ecoute') return;
-  const p = $('#qprog'); if (p && a.duration) { p.style.setProperty('--p', (a.currentTime / a.duration).toFixed(4)); }
+  const p = $('#qprog'); if (QA.scrub && QA.scrub()) return; if (p && a.duration) { p.style.setProperty('--p', (a.currentTime / a.duration).toFixed(4)); }
   const t1 = $('#qt1'), t2 = $('#qt2'); if (t1) t1.textContent = fmtT(a.currentTime); if (t2 && a.duration) t2.textContent = '-' + fmtT(a.duration - a.currentTime);
   const tm = $('#qtimer'); if (tm && QA.timerEnd) tm.textContent = Math.max(1, Math.round((QA.timerEnd - Date.now()) / 60000)) + ' min';
 }
@@ -4129,7 +4140,7 @@ async function qaUi() {
       ${disc(S1.ar)}
       <div class="qmeta"><span class="kicker">${QA.list ? { khatma: 'Ma khatma', all: 'Tout le Coran', favs: 'Mes favoris', pl: 'Ma playlist', juz: 'Juz’', short: 'Sourates courtes', shuffle: 'Aléatoire' }[QA.list] || 'Liste' : 'Sourate ' + s}${QA.queue.length > 1 ? ` · ${QA.qi + 1}/${QA.queue.length}` : ''}</span>
         <h2>${esc(S1.tr)}</h2><small>${esc(S1.fr)}</small><button class="qrec" id="qrecb">${esc(rec.name)} <span>▾</span></button></div>
-      <div class="qprog" id="qprog"><i></i></div><div class="qtimes"><span id="qt1">${p ? fmtT(p.t) : '0:00'}</span><span id="qt2"></span></div>
+      <div class="qprog" id="qprog" role="slider" aria-label="Position dans la sourate" tabindex="0"><i></i><b class="qknob"></b></div><div class="qtimes"><span id="qt1">${p ? fmtT(p.t) : '0:00'}</span><span id="qt2"></span></div>
       <div class="qctl"><button id="qb15" aria-label="Reculer de 15 secondes">↺<small>15</small></button><button id="qprev" aria-label="Précédente">⏮</button>
         <button class="qplay" id="qplay" aria-label="${playing ? 'Pause' : 'Lecture'}">${playing ? '❚❚' : '▶'}</button>
         <button id="qnext" aria-label="Suivante">⏭</button><button id="qf15" aria-label="Avancer de 15 secondes">↻<small>15</small></button></div>
@@ -4143,6 +4154,7 @@ async function qaUi() {
   qaUiTick();
   $('#qplay').onclick = async () => { if (!QA.rec) { await qaResume(); return; } QA.el.paused ? QA.el.play() : QA.el.pause(); };
   $('#qprev').onclick = () => (QA.rec ? qaPrev() : qaResume()); $('#qnext').onclick = () => (QA.rec ? qaNext() : qaResume());
+  qaScrub($('#qprog'));
   $('#qb15').onclick = () => qaSeek(-15); $('#qf15').onclick = () => qaSeek(15);
   $('#qfav').onclick = () => { const f = S.qaFavS || []; S.qaFavS = f.includes(s) ? f.filter((x) => x !== s) : [s, ...f]; save(); buzz(12); toast(S.qaFavS.includes(s) ? `${S1.tr} ajoutée à tes favoris` : 'Retirée des favoris'); qaUi(); qaRefreshLists(); };
   const tmSheet = () => sheet(`<h2>Minuterie</h2><p class="muted" style="margin:2px 0 12px;font-size:14px">La lecture s’arrête toute seule.</p><div class="qmo">${[[15, '15 minutes'], [30, '30 minutes'], [60, '1 heure'], ['end', 'À la fin de la sourate']].map(([n, l]) => `<button data-tm="${n}"><span>${l}</span></button>`).join('')}${QA.timerEnd || QA.stopAtEnd ? '<button data-tm="off" class="off"><span>Annuler la minuterie</span></button>' : ''}</div>`, (pn) => pn.querySelectorAll('[data-tm]').forEach((b) => (b.onclick = () => { const v = b.dataset.tm; if (v === 'off') { QA.timerEnd = 0; QA.stopAtEnd = false; } else if (v === 'end') { QA.stopAtEnd = true; QA.timerEnd = 0; } else { QA.timerEnd = Date.now() + +v * 60000; QA.stopAtEnd = false; } closeSheet(); buzz(10); qaUi(); })));

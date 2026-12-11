@@ -2155,3 +2155,7 @@ body.iparrow::after{content:"↑";position:fixed;top:6px;right:14px;z-index:99;f
 .msw.pm .mswk::after{content:'';position:absolute;inset:0;border-radius:inherit;background:radial-gradient(1.5px 1.5px at 22% 30%,#fff,transparent),radial-gradient(1px 1px at 70% 25%,#fff,transparent),radial-gradient(1.2px 1.2px at 85% 70%,#fff,transparent),radial-gradient(1px 1px at 40% 75%,#fff,transparent);opacity:.8}
 .msw.am .mswk::after{content:'';position:absolute;inset:0;border-radius:inherit;background:radial-gradient(60% 120% at 15% 0%,rgba(255,255,255,.45),transparent 60%)}
 button.daynext{width:100%;border:0;font:inherit;color:#14120c;text-align:left;cursor:pointer}
+.qprog{position:relative;overflow:visible!important;touch-action:none;cursor:pointer;background-clip:content-box;padding:12px 0;height:6px;box-sizing:content-box;margin-top:0!important}
+.qprog i{position:relative;height:6px!important}
+.qknob{position:absolute;top:50%;left:calc(var(--p) * 100%);width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.4),0 0 0 4px rgba(232,194,106,.25);transition:left .4s linear,transform .15s}
+.qprog.drag i,.qprog.drag .qknob{transition:none}.qprog.drag .qknob{transform:scale(1.35)}
