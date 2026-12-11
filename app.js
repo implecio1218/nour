@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '156';
+const APP_V = '157';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -4248,7 +4248,7 @@ function nvBox() {
   { const pm = el.nextElementSibling; if (pm && pm.classList.contains('muted')) pm.textContent = 'Voix du téléphone, utilisée sans réseau :'; }
   { const sm = document.querySelector('#voixset > summary small'); if (sm) sm.textContent = S.nvOff ? 'Voix du téléphone' : 'Voix naturelle · ' + nvName(cur); }
   $('#nvsw').onchange = (e) => { S.nvOff = !e.target.checked; save(); nvBox(); };
-  const test = (v, b) => { b.classList.add('loading'); nvSpeak('As-salâmou ‘alaykoum. Je suis Nour, je t’accompagne pour ta omra, in shâ’ Allah.', v).catch((e) => { console.warn('nv', e && e.name, e && e.message); toast('Voix indisponible pour le moment'); }).finally(() => b.classList.remove('loading')); setTimeout(() => b.classList.remove('loading'), 6000); };
+  const test = (v, b) => { b.classList.add('loading'); nvSpeak(`As-salâmou ‘alaykoum. Je m’appelle ${nvName(v)}, je suis la voix de Nour. Je t’accompagne pour ta omra, in shâ’ Allah.`, v).catch((e) => { console.warn('nv', e && e.name, e && e.message); toast('Voix indisponible pour le moment'); }).finally(() => b.classList.remove('loading')); setTimeout(() => b.classList.remove('loading'), 6000); };
   el.querySelectorAll('[data-nvp]').forEach((b) => (b.onclick = () => test(b.dataset.nvp, b)));
   el.querySelectorAll('[data-nvk]').forEach((b) => (b.onclick = () => { S.nvVoice = b.dataset.nvk; save(); buzz(10); nvBox(); test(S.nvVoice, el.querySelector(`[data-nvp="${S.nvVoice}"]`)); }));
 }
@@ -4256,7 +4256,7 @@ async function nvActivate() {
   const b = $('#nvon'); if (b) { b.disabled = true; b.textContent = 'Activation…'; }
   const k = Array.from(crypto.getRandomValues(new Uint8Array(24)), (x) => x.toString(16).padStart(2, '0')).join('');
   try { const r = await (await fetch(PUSH_URL + '/voice/claim', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ k }) })).json();
-    if (r.ok) { S.nvk = k; S.nvOff = false; save(); buzz(20); toast('Voix naturelle activée'); nvBox(); nvSpeak('Voilà, je parle maintenant avec ma vraie voix. Choisis celle qui te plaît.').catch(() => {}); return; }
+    if (r.ok) { S.nvk = k; S.nvOff = false; save(); buzz(20); toast('Voix naturelle activée'); nvBox(); nvSpeak(`Voilà, je m’appelle ${nvName(S.nvVoice || 'Kore')}, et je parle maintenant avec ma vraie voix. Touche une autre voix pour l’écouter.`).catch(() => {}); return; }
     toast(r.err === 'taken' ? 'La voix naturelle est déjà activée sur un autre téléphone' : 'Activation impossible pour le moment');
   } catch { toast('Pas de réseau : réessaie dans un instant'); }
   if (b) { b.disabled = false; b.textContent = 'Activer sur ce téléphone'; }
@@ -4266,7 +4266,7 @@ function voiceList() {
   if (!vs.length) { el.innerHTML = '<p class="muted">Aucune voix française trouvée sur ce téléphone.</p>'; return; }
   const nice = (v) => v.name.replace(/Microsoft |Google |Samsung /g, '').replace(/\s*-\s*French.*$/i, '').trim() || v.name;
   el.innerHTML = vs.slice(0, 14).map((v, i) => `<div class="vrow ${cur && cur.voiceURI === v.voiceURI ? 'on' : ''}"><button class="vplay" data-vp="${i}" aria-label="Écouter">▶</button><button class="vpick" data-vk="${i}"><b>${esc(nice(v))}</b><small>${esc(v.lang)}${/network|online|natural|neural|enhanced|premium/i.test(v.name + v.voiceURI) || v.localService === false ? ' · naturelle' : ''}</small></button>${cur && cur.voiceURI === v.voiceURI ? '<span class="vok">✓</span>' : ''}</div>`).join('');
-  const test = (v) => { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance('As-salâmou ‘alaykoum. Je suis Nour, je t’accompagne pour ta omra.'); u.voice = v; u.lang = v.lang; speechSynthesis.speak(u); } catch {} };
+  const test = (v) => { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance('As-salâmou ‘alaykoum. Je suis la voix de Nour, je t’accompagne pour ta omra.'); u.voice = v; u.lang = v.lang; speechSynthesis.speak(u); } catch {} };
   el.querySelectorAll('[data-vp]').forEach((b) => (b.onclick = () => test(vs[+b.dataset.vp])));
   el.querySelectorAll('[data-vk]').forEach((b) => (b.onclick = () => { const v = vs[+b.dataset.vk]; S.trVoice = { ...(S.trVoice || {}), fr: v.voiceURI }; save(); buzz(10); test(v); voiceList(); }));
 }
