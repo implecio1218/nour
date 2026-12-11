@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '154';
+const APP_V = '155';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -2059,7 +2059,7 @@ function drawNour() {
       ${NOUR_LOG.length ? `<button class="nclear" id="nclear" aria-label="Effacer la conversation"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg><span>Effacer</span></button>` : ''}
       <button class="icon-btn" id="nclose" aria-label="Fermer l'assistant">${I.close}</button></div>
     <div class="nbody showall" id="nbody">${NOUR_LOG.length ? NOUR_LOG.join('') : `<div class="nwelcome"><div class="norb">${NOUR_ICON(46)}</div><span class="nhi">As-salâmou ‘alaykoum</span><h2>Que cherches-tu ?</h2><p>Une situation, une doua, un acte de Sunna : je te réponds avec les textes et leurs sources.</p>
-      <div class="nsug">${[['J’ai peur pour mes enfants','#ff8fb1','<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10z"/></svg>'],['Doua pour une dette','#e8c26a','<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.5"/></svg>'],['Hadiths sur la colère','#ff9c7a','<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c2 3 5 4.5 5 9a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5.3 1.8 1.2 2.8 2.5 3-1-2.5-.5-5 .5-7.5z"/></svg>'],['Avant de prendre une décision','#7ff0dd','<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M5 8h14l-2 4H5zM7 16h12"/></svg>'],['Contre le mauvais œil','#c98cff','<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>'],['Que faire le vendredi ?','#8fc8ff','<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg>']].map(([x, c, ic]) => `<button style="--k:${c}"><span class="nsi">${ic}</span><span>${x}</span></button>`).join('')}</div></div>`}</div>
+      <div class="nsug">${[['Que sais-tu faire ?','#e8c26a','<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.6L18 9.4l-4.2 1.8L12 16l-1.8-4.8L6 9.4l4.2-1.8z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>'],['Mets sourate Al-Kahf','#7ff0dd','<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>'],['J’ai peur pour mes enfants','#ff8fb1','<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10z"/></svg>'],['Doua pour une dette','#e8c26a','<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.5"/></svg>'],['Hadiths sur la colère','#ff9c7a','<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c2 3 5 4.5 5 9a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5.3 1.8 1.2 2.8 2.5 3-1-2.5-.5-5 .5-7.5z"/></svg>'],['Avant de prendre une décision','#7ff0dd','<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M5 8h14l-2 4H5zM7 16h12"/></svg>'],['Contre le mauvais œil','#c98cff','<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>'],['Que faire le vendredi ?','#8fc8ff','<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg>']].map(([x, c, ic]) => `<button style="--k:${c}"><span class="nsi">${ic}</span><span>${x}</span></button>`).join('')}</div></div>`}</div>
     <form class="nbar" id="nform"><input id="nq" placeholder="Écris ou dicte ta question…" autocomplete="off" aria-label="Ta question">
       <button type="button" class="nmic" id="ncam" aria-label="Je suis perdu : photo"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button><button type="button" class="nmic" id="nmic" aria-label="Dicter">${'<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg>'}</button>
       <button class="nsend" aria-label="Envoyer"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>`;
@@ -2411,6 +2411,7 @@ async function nourArabic(q) {
   return html;
 }
 // --- écouter la réponse ---
+document.addEventListener('click', (e) => { const c = e.target.closest('#nour [data-ask]'); if (!c) return; const i = document.querySelector('#nq'); if (i) { i.value = c.dataset.ask; askNour(); } });
 document.addEventListener('click', (e) => {
   const b = e.target.closest('.nsay'); if (!b) return;
   const box = b.closest('.nans,.nai'); if (!box) return;
@@ -2422,10 +2423,164 @@ document.addEventListener('click', (e) => {
   if (nvOn()) { b.classList.add('wait'); const pl = () => b.classList.remove('wait'); setTimeout(pl, 9000); nvSpeak(txt).then(() => b.classList.remove('on', 'wait')).catch(() => { b.classList.remove('on', 'wait'); }); if (NV.el) NV.el.addEventListener('playing', pl, { once: true }); return; }
   try { speechSynthesis.cancel(); const chunks = txt.match(/[^.!?]{1,220}[.!?]?/g) || [txt]; chunks.forEach((c, i) => { const u = new SpeechSynthesisUtterance(c); const v = trVoice('fr'); if (v) u.voice = v; u.lang = 'fr-FR'; u.rate = 1; if (i === chunks.length - 1) u.onend = () => b.classList.remove('on'); speechSynthesis.speak(u); }); } catch { b.classList.remove('on'); }
 });
+/* ---------- Nour agit : les gestes ---------- */
+const NG_LANG = { arabe: 'ar', anglais: 'en', ourdou: 'ur', urdu: 'ur', indonesien: 'id', indonesie: 'id', turc: 'tr', bengali: 'bn' };
+const NG_TAS = [[/sayyid/, 'sayyid'], [/istighfar|pardon|astaghfir/, 'istighfar'], [/salat|salawat|priere sur le prophete|sur le prophete/, 'salat'], [/ibrahim/, 'ibrahimiyya'], [/la hawla|hawla/, 'hawla'], [/bihamdih|wa bi ?hamdih/, 'bihamdih'], [/younous|yunus/, 'younous'], [/hasbouna|hasbuna/, 'hasbouna'], [/kabira|kabiran/, 'kabira'], [/apres (la )?priere/, 'priere'], [/legeres/, 'legeres'], [/(subhan|soubhan)a? ?(allah|llah).*(100|cent)|100 fois/, 'mille'], [/tahlil|la ilaha illa/, 'tahlil']];
+function ngClean(q0) {
+  let n = nrm(q0).replace(/[^a-z0-9: ]+/g, ' ').replace(/\s+/g, ' ').trim();
+  for (let i = 0; i < 4; i++) n = n.replace(/^(nour|hey nour|ok nour|dis nour|s il te plait|s il vous plait|stp|svp|peux tu|tu peux|tu pourrais|pourrais tu|est ce que tu peux|est ce que tu pourrais|j aimerais que tu|je voudrais que tu|je veux que tu|merci de|vas y|allez|bon|alors|euh|stp nour)\s+/, '').trim();
+  return n.replace(/\s+(s il te plait|stp|svp|merci)$/, '').trim();
+}
+function ngWait(sel, ms = 5000) { return new Promise((res) => { const t0 = Date.now(); const k = () => { const e = sel ? document.querySelector(sel) : null; if ((sel ? e : true) || Date.now() - t0 > ms) return res(e); setTimeout(k, 80); }; setTimeout(k, sel ? 60 : 400); }); }
+async function ngGo(hash, sel, fn) { closeNour(); if (location.hash !== hash) location.hash = hash; else if (fn && !sel) await go(); const e = await ngWait(sel); if (fn) { try { await fn(e); } catch (er) { console.error(er); } } }
+const ngOk = (t, sub, k = 'C’est parti') => `<div class="nfact ngok"><span class="kicker">${k}</span><b>${t}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
+async function ngSurah(t) {
+  const SS = await surahs(); t = t.replace(/^(la |le )?(sourate|surat|sura|surah)\s+/, '').replace(/^(n |numero )/, '').trim(); if (!t) return null; const num = +t; if (num >= 1 && num <= 114) return SS[num - 1];
+  const k = (x) => nrm(x).replace(/[^a-z ]/g, ' ').replace(/^(al|an|ar|as|at|ad|az|ash|ach|el|la|le|les|l) /, '').replace(/\s+/g, '').replace(/ou/g, 'u');
+  const kt = k(t); if (kt.length < 2) return null;
+  return SS.find((x) => k(x.tr) === kt || k(x.fr) === kt) || SS.find((x) => k(x.tr).startsWith(kt) || (kt.length > 3 && k(x.tr).includes(kt))) || null;
+}
+async function nourGesture(q0) {
+  const n = ngClean(q0); if (!n) return null; const W = n.split(' ').length;
+  const isQ = /^(qu est ce que|qu est ce qu|est ce que|pourquoi|quel|quelle|quels|quelles|qui |comment (faire|on fait|se fait|faut)|combien de (fois|tours|rakat)|c est quoi|que veut dire|que signifie|a quoi)/.test(n) && !/^(qu est ce que tu (sais|peux) faire)/.test(n);
+  const V = /^(ouvre|ouvrir|va|aller|vas|montre|affiche|lance|demarre|commence|mets?|met|joue|ecoute|passe|emmene|amene|ramene|guide|fais|fait|active|desactive|enregistre|sauvegarde|note|memorise|envoie|envoyer|dis|ecris|previens|partage|cree|creer|invite|ajoute|cherche|trouve|lis|traduis|traduit|change|choisis|regle|installe|reprends|continue|retourne|retour)\b/.test(n);
+  const has = (r) => r.test(n);
+  // aide
+  if (/^(aide|help|qu est ce que tu (sais|peux) faire|que (sais|peux) tu faire|tu sais faire quoi|tes commandes|quelles commandes|que peux tu faire pour moi)/.test(n)) return { html: ngHelp() };
+  // la voix de Nour
+  if (/^(tais toi|chut|silence|arrete de parler|stop la voix|arrete la voix|ne parle plus|coupe la voix|ferme la)\b/.test(n)) return { html: ngOk('Je me tais.', '', 'Nour'), run: () => { nvStop(); try { speechSynthesis.cancel(); } catch {} } };
+  if (/^(repete|redis|relis|re dis|lis moi (ta|la) reponse|repete (ta|la) reponse|redis le|tu peux repeter)$/.test(n)) return { html: ngOk('Je répète.'), run: () => { const bs = document.querySelectorAll('#nbody .nsay'); const b = bs[bs.length - 2] || bs[bs.length - 1]; if (b) setTimeout(() => b.click(), 300); } };
+  // accueil, réglages
+  if (/^(retour|accueil|page d accueil|retourne (a|sur) l accueil|va (a|sur) l accueil|ecran d accueil|menu)$/.test(n)) return { html: ngOk('Accueil'), run: () => ngGo('#/') };
+  if (has(/(change|choisis|modifie|regle|mets)\w* (de |la |ta |une autre )?voix|voix de nour|voix naturelle/) && !isQ) return { html: ngOk('La voix de Nour', 'Choisis celle qui te plaît'), run: () => ngGo('#/reglages', '#voixset', (e) => { e.open = true; e.scrollIntoView({ block: 'start', behavior: 'smooth' }); }) };
+  if (has(/(active|desactive|regle|mets|change|coupe|gere)\w* (les |mes )?(rappels|notifications|notifs|alertes)|rappelle moi (les prieres|la priere|les adhkar|de lire)|me rappeler/)) return { html: ngOk('Tes rappels'), run: () => ngGo('#/reglages?r=1', '#remset', (e) => { e.open = true; }) };
+  if (has(/^(sauvegarde|exporte|restaure|recupere)\w*( (mes|les|toutes mes) (donnees|douas|reglages))?( (de )?nour)?$|^sauvegarde (complete|tout)/)) return { html: ngOk('Sauvegarde de tes données'), run: () => ngGo('#/reglages', '#view details', () => { const d = [...document.querySelectorAll('#view details')].find((x) => /Sauvegarde/.test(x.textContent)); if (d) { d.open = true; d.scrollIntoView({ block: 'start', behavior: 'smooth' }); } }) };
+  if (has(/^(reglages|parametres|options)$|(ouvre|va dans|affiche)\w* (les )?(reglages|parametres)/)) return { html: ngOk('Réglages'), run: () => ngGo('#/reglages') };
+  if (has(/(partage|envoie|recommande|fais connaitre|conseille)\w* (l appli|nour|l application|cette appli)|partager nour|inviter? (des )?(amis|proches) (a|sur) nour/)) return { html: ngOk('Partager Nour'), run: () => { closeNour(); shareNour(); } };
+  if (has(/(installe|ajoute|mets?)\w* (nour|l appli|l application) (sur|a) (mon |l )?(ecran|telephone|accueil)|^installe (nour|l appli)/)) return { html: ngOk('Installer Nour'), run: () => { closeNour(); installPop(true); } };
+  // groupe
+  const grp = has(/\bgroupes?\b/);
+  if (has(/^(je suis perdu|je me suis perdu|je suis perdue|je me suis perdue|perdu|au secours|j ai perdu (le|mon) groupe|je ne trouve plus (le|mon) groupe)/)) return { html: ngOk('Je t’aide', gMe() ? 'Alerte au groupe et retour au point de rendez-vous' : 'Tes repères et la flèche vers l’hôtel'), run: () => gMe() ? ngGo('#/groupe', '#gmsgs', () => gLostSheet()) : ngGo('#/reperes') };
+  let m = q0.match(/^(?:\s*(?:nour|stp|s'il te pla[iî]t)[ ,]+)*(?:dis|envoie|écris|ecris|préviens|previens|annonce|transmets)\s+(?:au|à mon|a mon|à tout le|a tout le|dans le|le|à la|a la)\s+(?:groupe|famille)\s*(?:que|qu'|:|,)?\s*([\s\S]{2,})$/i);
+  if (m && !gMe()) return { html: ngNoGrp() };
+  if (m && gMe()) { const tx = m[1].trim().replace(/^./, (c) => c.toUpperCase()); return { html: ngOk('Message envoyé au groupe', esc(tx)), run: () => ngGo('#/groupe', '#gmsgs', () => gSay(tx)) }; }
+  if (has(/(envoie|partage|donne|montre)\w* (ma )?(position|localisation)|ou je suis au groupe/) && (grp || gMe())) { if (!gMe()) return { html: ngNoGrp() }; return { html: ngOk('Position envoyée au groupe'), run: () => ngGo('#/groupe', '#gmsgs', () => gSendPos()) }; }
+  if (has(/(fais|faire|lance|commence)\w* l appel|appel du groupe|tout le monde est (la|present)|qui (est la|manque)|compter (le groupe|les membres)/)) { if (!gMe()) return { html: ngNoGrp() }; return { html: ngOk('L’appel du groupe'), run: () => ngGo('#/groupe', '#gmsgs', () => gCallStart()) }; }
+  if (has(/(fixe|donne|propose|cree|mets|programme|organise)\w* (un )?(rendez vous|rdv)|^(rendez vous|rdv)( (a|au|devant|pres de|vers) .*)?$/)) { if (!gMe()) return { html: ngNoGrp() }; return { html: ngOk('Rendez-vous du groupe'), run: () => ngGo('#/groupe', '#gmsgs', () => gRdvSheet()) }; }
+  if (grp && has(/(invite|ajoute|fais venir|lien|partage le groupe|envoie le lien)/)) { if (!gMe()) return { html: ngNoGrp() }; return { html: ngOk('Inviter dans le groupe'), run: () => ngGo('#/groupe', '#gmsgs', async () => { await ngWait(null, 400); gShareInvite(G.st || store.get('grp.cache', null)); }) }; }
+  if (grp && has(/(cree|creer|nouveau|nouvelle|fais|monte)\w* (un |une )?(autre )?(groupe|famille)/)) return { html: ngOk('Créer un groupe'), run: () => ngGo('#/groupe', null, () => (gMe() ? gAddSheet() : gCreate())) };
+  if (has(/(ou (sont|est) (les autres|tout le monde|mon groupe|le groupe|ma famille))|carte du groupe|radar/)) { if (!gMe()) return { html: ngNoGrp() }; return { html: ngOk('Où est ton groupe'), run: () => ngGo('#/groupe', '#gmsgs', () => gMapSheet()) }; }
+  if (grp && (V || W <= 4) && !isQ) {
+    const L = gMe() ? gList() : []; const t = n.replace(/.*\bgroupe\b\s*/, '').trim(); const k = (x) => nrm(x).replace(/[^a-z0-9]/g, '');
+    const tg = t && L.find((x) => k(x.name || '').includes(k(t)) || k(t).includes(k(x.name || '') || '#'));
+    return { html: ngOk(tg ? `Groupe « ${esc(tg.name)} »` : 'Ton groupe'), run: () => { if (tg && gMe() && tg.gid !== gMe().gid) gUse(tg); ngGo('#/groupe'); } };
+  }
+  // repères
+  if (has(/(enregistre|sauvegarde|memorise|note|garde|retiens|marque)\w* (ma position|cet endroit|ce lieu|ici|l endroit|mon hotel|l hotel|la porte|cette porte|le parking|ou je suis|ou je me suis gare|mon emplacement|la voiture)/)) return { html: ngOk('J’enregistre ce lieu', 'Choisis son nom : hôtel, porte, rendez-vous…'), run: () => ngGo('#/reperes', '#padd2', (b) => b && b.click()) };
+  if (has(/(ramene|guide|emmene|conduis|amene)\w* moi|ou est (mon hotel|l hotel|la porte|ma porte|le parking|ma voiture)|retrouve (mon hotel|l hotel|ma porte|le parking)|(direction|chemin) (de |vers )?(l |mon )?hotel|rentrer a l hotel|mes (lieux|reperes)/)) return { html: ngOk('Tes repères', 'La flèche te guide'), run: () => ngGo('#/reperes') };
+  // traduction
+  m = n.match(/^(traduis|traduit|traduire|tu peux traduire|comment (on )?dit on|comment dire|comment je dis|dis en (arabe|anglais|ourdou|turc|indonesien|bengali))\s*(.*)$/);
+  if (m) {
+    let t = m[4] || ''; let lg = (m[3] && NG_LANG[m[3]]) || null; const ml = t.match(/\s+(en|vers l) (arabe|anglais|ourdou|urdu|turc|indonesien|bengali)$/); if (ml) { lg = NG_LANG[ml[2]]; t = t.slice(0, ml.index); }
+    const raw = (() => { const lo = q0.toLowerCase(); const i = lo.search(/tradui[st]e?|dit[- ]on|dire|je dis|en arabe|en anglais/); let r = i >= 0 ? q0.slice(i).replace(/^\S+\s*(on\s+)?/i, '') : t; r = r.replace(/\s+(en|vers l')\s*(arabe|anglais|ourdou|urdu|turc|indonésien|indonesien|bengali)\s*[?.!]*$/i, '').replace(/^(en (arabe|anglais|ourdou|turc|indonésien|bengali)\s*:?\s*)/i, '').replace(/^[«"“]|[»"”?]+$/g, '').trim(); return r; })();
+    return { html: ngOk('Traduction' + (lg ? ' en ' + TR_L[lg].n.toLowerCase() : ''), raw ? esc(raw) : 'Parle, je traduis'), run: () => { if (lg) { S.trl = lg; save(); } ngGo('#/traduire', '#trlog', () => { if (raw && aiOK()) trRun(raw, 'me'); }); } };
+  }
+  // tasbih
+  if (has(/\b(tasbih|chapelet|compteur|misbaha|sebha)\b|^(compte|compter)( mes| les)? (dhikr|tasbih|invocations)|^je veux faire (du )?(dhikr|tasbih)/) || (V && has(/\b(istighfar|salawat|subhan|soubhan|la hawla|hasbouna|tahlil)\b/) && !has(/sourate|hadith/))) {
+    const k = (NG_TAS.find(([r]) => r.test(n)) || [])[1]; return { html: ngOk('Tasbih' + (k ? '' : ''), k ? 'Touche l’écran pour compter' : 'Choisis ton dhikr'), run: () => ngGo(k ? '#/tasbih/' + k : '#/tasbih') };
+  }
+  // adhkar
+  if (has(/\b(adhkar|azkar|athkar|adkar|invocations du (matin|soir))\b/) && !isQ || has(/^(mes |les )?adhkar\b/)) {
+    const mm = has(/\bsoir|nuit|maghrib|asr\b/) ? 'soir' : has(/\bmatin|fajr|aube\b/) ? 'matin' : adWin(new Date()).m;
+    if (has(/voiture|conduis|conduite|route|trajet/)) return { html: ngOk(`Adhkar du ${mm} en voiture`, 'Lus à voix haute, sans toucher l’écran'), run: () => ngGo('#/voiture?m=' + mm) };
+    if (has(/apres (la )?priere/)) return { html: ngOk('Adhkar après la prière'), run: () => ngGo('#/tasbih/priere') };
+    return { html: ngOk(`Adhkar du ${mm}`), run: () => ngGo('#/adhkar?m=' + mm) };
+  }
+  // roqya
+  if (has(/\b(roqya|ruqya|roqia|rouqya|ruqiya)\b/)) {
+    if (has(/(mets|met|lance|joue|ecoute|fais|passe|lis moi|recite|demarre)/) && !has(/autres versets|versets de/)) return { html: ngOk('La roqya du Coran', 'Al-Fâtiha, Âyat al-Koursî, fin d’Al-Baqara, les 3 Qul'), run: () => ngGo('#/roqya', '#rqplay', (b) => b && b.click()) };
+    if (has(/versets/)) return { html: ngOk('Les versets de roqya'), run: () => ngGo('#/roqya/versets') };
+    if (V || W <= 3) return { html: ngOk('La roqya'), run: () => ngGo('#/roqya') };
+  }
+  // douas personnelles
+  if (has(/^(mes douas|mes invocations|mes duas)|(ajoute|ecris|cree|enregistre|note)\w* (une |ma )?(doua|dua|invocation)( perso\w*)?|douas? perso/)) return { html: ngOk('Mes douas personnelles'), run: () => ngGo('#/douas/perso') };
+  if (/^(ouvre |montre |affiche )?(les |toutes les )?(douas|invocations)$/.test(n)) return { html: ngOk('Les douas'), run: () => ngGo('#/douas') };
+  // hadiths
+  m = n.match(/(cherche|trouve|montre|donne)\w* (moi )?(un |des |le |les )?hadiths? (sur|a propos d[eu]?|qui parlent? d[eu]?|concernant|de|du|des) (.+)/);
+  if (m) return { html: ngOk('Recherche de hadiths', esc(m[5])), run: () => ngGo('#/hadiths?q=' + encodeURIComponent(m[5])) };
+  if (has(/\b(nawawi|nawawiy|40 hadiths|quarante hadiths)\b/)) { const k = (n.match(/\b(\d{1,2})\b/) || [])[1]; return { html: ngOk('Les 40 hadiths de Nawawi'), run: () => ngGo('#/nawawi' + (k && +k <= 42 ? '/' + k : '')) }; }
+  if (/^(ouvre |montre |affiche )?(les )?hadiths$/.test(n)) return { html: ngOk('Les hadiths'), run: () => ngGo('#/hadiths') };
+  // noms d'Allah
+  if (has(/^(ouvre |montre |affiche |lis )?(les )?(99|quatre vingt dix neuf) noms|^(les )?noms d allah$|asma ul husna|asma al husna/)) { const k = (n.match(/\b(\d{1,2})\b(?! noms)/) || [])[1]; return { html: ngOk('Les 99 noms d’Allah'), run: () => ngGo('#/noms' + (k && +k <= 99 && !/99/.test(k) ? '/' + k : '')) }; }
+  // apprendre
+  if (has(/\b(quiz|teste moi|interroge moi|questionne moi)\b/)) return { html: ngOk('Le quiz'), run: () => ngGo('#/apprendre/quiz') };
+  if (has(/\b(vocabulaire|mots du coran)\b/) && !isQ) return { html: ngOk('Les mots du Coran'), run: () => ngGo('#/apprendre/vocab') };
+  if (has(/(douas|invocations) du coran/) && !isQ) return { html: ngOk('Les douas du Coran'), run: () => ngGo('#/apprendre/qduas') };
+  if (has(/(apprendre|memoriser|reviser|apprends moi)( les)? (petites )?sourates|courtes sourates/)) return { html: ngOk('Apprendre les sourates'), run: () => ngGo('#/apprendre/sourates') };
+  m = n.match(/(memorise|memoriser|apprendre par coeur|apprends par coeur|reciter par coeur|hifz|revise|reviser)\w* (la )?(sourate )?(.+)/);
+  if (m) { const sx = await ngSurah(m[4]); if (sx) return { html: ngOk(`Mémoriser ${esc(sx.tr)}`, 'Verset par verset, en répétant'), run: () => ngGo('#/hifz?s=' + sx.n) }; }
+  if (/^(apprendre|j veux apprendre|je veux apprendre|ouvre apprendre)$/.test(n)) return { html: ngOk('Apprendre'), run: () => ngGo('#/apprendre') };
+  // prières
+  if (has(/(ouvre|montre|affiche|active|lance)\w* (la )?(boussole|qibla)|^boussole$/)) return { html: ngOk('La qibla'), run: () => ngGo('#/prieres') };
+  if (has(/(reveil|alarme|reveille moi|reveiller)\w* .*(fajr|sobh|soubh|priere de l aube)|reveil fajr|alarme fajr/)) return { html: ngOk('Réveil pour Fajr'), run: () => ngGo('#/fajr') };
+  if (has(/^(ouvre |montre |affiche )(les )?(heures|horaires) (de|des) prieres?/)) return { html: ngOk('Heures de prière'), run: () => ngGo('#/prieres') };
+  // omra
+  if (has(/(commence|demarre|lance|debute|guide moi (pour|dans|pendant)|accompagne moi (pour|dans|pendant)|on (commence|y va))\w* (ma |la |notre )?(omra|umra)/)) return { html: ngOk('Ta omra, étape par étape', 'Ihram, tawaf, prière, sa‘i, cheveux'), run: () => ngGo('#/omra/run?m=o') };
+  if (has(/(commence|demarre|lance|fais|faire)\w* (un |le |mon )?tawaf( hors omra| surerogatoire| volontaire| d adieu)?/) && !isQ) return { html: ngOk('Le tawaf', '7 tours, compteur et douas'), run: () => ngGo(has(/hors omra|surerogatoire|volontaire|adieu/) || !store.get('omra.pos.o', 0) ? '#/omra/run?m=t' : '#/omra/run?m=o') };
+  if (has(/(visite|visiter|ziyara)\w* (de |a )?medine|^medine$|mosquee du prophete|rawda|rawdah/) && !isQ) return { html: ngOk('Ta visite à Médine'), run: () => ngGo('#/omra/run?m=m') };
+  if (has(/\b(checklist|check list|valise|bagages?|liste (de |du )?depart|avant (le |mon )?depart|quoi emporter|que (dois je )?emporter|preparer (ma |mon )?(omra|valise|voyage))\b/)) return { html: ngOk('Avant le départ'), run: () => ngGo('#/depart') };
+  if (has(/(montre|ouvre|affiche|voir)\w* (la )?kaaba( en 3d)?|kaaba 3d/)) return { html: ngOk('La Kaaba'), run: () => ngGo('#/kaaba') };
+  if (has(/(explorer|explore|visite virtuelle|lieux saints|carte des lieux)/) && !isQ) return { html: ngOk('Explorer les lieux'), run: () => ngGo('#/explorer') };
+  if (/^(ouvre |va (a|dans|sur) )?(l onglet |la page )?omra$/.test(n)) return { html: ngOk('Omra'), run: () => ngGo('#/omra') };
+  if (has(/^(ma |la |ouvre (ma |la ))?routine$|routine du jour/)) return { html: ngOk('Ta routine'), run: () => ngGo('#/routine') };
+  // Coran : voiture
+  if (has(/(mode|coran|ecran) (voiture|conduite)|je conduis|je suis (en|dans la) voiture|^en voiture$/)) return { html: ngOk('Coran voiture', 'Un seul gros bouton'), run: () => ngGo('#/play') };
+  // Coran : lecture
+  if (has(/(reprends|continue|reprendre|reouvre)\w* (ma |la )?lecture( du coran)?|ou (j en etais|je me suis arrete)( dans le coran)?|ma derniere lecture/) && !has(/ecoute|audio|recit/)) {
+    const L = S.last; return { html: ngOk('Ta lecture', L ? 'Là où tu t’étais arrêté' : 'Le Coran'), run: () => ngGo(L ? `#/coran/${L.s}?a=${L.a || 1}` : '#/coran') };
+  }
+  m = n.match(/(cherche|trouve)\w* (dans le coran |le verset |un verset |les versets )(qui (parle|parlent) (de |d )?|sur |de |avec )?(.+)/);
+  if (m) return { html: ngOk('Recherche dans le Coran', esc(m[6])), run: () => ngGo('#/coran/cherche?q=' + encodeURIComponent(m[6])) };
+  if (has(/ayat? (al |el )?kou?rsi|verset du trone/)) { const au = /^(mets|met|lance|joue|ecoute|recite|lis moi|passe|fais moi ecouter)/.test(n); return { html: ngOk('Âyat al-Koursî', 'Sourate Al-Baqara, verset 255'), run: () => (au ? ngQa({ act: 'verse', s: 2, a: 255 }) : ngGo('#/coran/2?a=255')) }; }
+  m = n.match(/^(ouvre|ouvrir|lis|lire|affiche|montre|va a|va au|va sur|aller a)\s+(la |le )?(sourate|surat|surah|verset|page)?\s*(.+)$/);
+  if (m && !/^moi\b/.test(m[4]) && !(m[1] === 'lis' && /^(moi|nous)\b/.test(m[4]))) {
+    const vm = m[4].match(/^(\d{1,3})\s*[: ]\s*(\d{1,3})$/) || m[4].match(/^(.+?)\s+verset\s+(\d{1,3})$/);
+    let sx = null, a = 0; if (vm) { sx = await ngSurah(vm[1]); a = +vm[2]; } else sx = await ngSurah(m[4]);
+    if (sx) return { html: ngOk(`${esc(sx.tr)} · ${esc(sx.fr)}`, a ? `Verset ${a}` : `Sourate ${sx.n} · ${sx.v} versets`), run: () => ngGo(`#/coran/${sx.n}${a ? '?a=' + a : ''}`) };
+    if (/^(le )?coran$/.test(m[4])) return { html: ngOk('Le Coran'), run: () => ngGo('#/coran') };
+  }
+  // Coran : écoute (le lecteur comprend déjà ces phrases)
+  const AU = /^(mets?|met|lance|joue|ecoute|ecouter|recite|recites|passe|remets?|reprends?|continue|relance|fais (moi )?ecouter|je veux ecouter|j aimerais ecouter|on ecoute|lis moi|pause|stop|arrete|coupe|suivante?|precedente?|sourate suivante|sourate precedente|avance|recule|reviens|repete (la|le|ce)|en boucle|plus fort|moins fort|monte (le son|le volume)|baisse (le son|le volume)|change (de )?recitateur|un autre recitateur|qui recite|c est qui qui recite|quelle sourate|combien de temps|il reste combien|arrete toi|minuterie|dors|joue moi|mets moi|mes favoris|ajoute (cette sourate|la sourate|ce recitateur)|recommence)\b/;
+  if (AU.test(n) || /^(la )?(sourate|surat|surah)\s+\S+(\s+\S+)?(\s+par\s+.+)?$/.test(n)) {
+    const playing = QA.el && !QA.el.paused && QA.rec;
+    if (/^(pause|stop|arrete|coupe)$/.test(n) && !playing && !(QA.el && QA.rec)) return { html: ngOk('Je me tais.', '', 'Nour'), run: () => { nvStop(); try { speechSynthesis.cancel(); } catch {} } };
+    if (/^(continue|reprends?|relance)$/.test(n) && !(QA.el && QA.rec) && !store.get('qa.pos', null)) return null;
+    const SS = await surahs(); const recs = await qaReciters(); const cmd = qaParse(n, SS, recs);
+    if (cmd && !['none', 'unknown', 'help', 'thanks'].includes(cmd.act)) {
+      const lab = { surah: () => `Sourate ${esc(SS[cmd.s - 1] ? SS[cmd.s - 1].tr : cmd.s)}`, verse: () => `${esc(SS[cmd.s - 1] ? SS[cmd.s - 1].tr : '')}, verset ${cmd.a}`, pause: () => 'Pause', stop: () => 'Stop', resume: () => 'Je reprends', next: () => 'Sourate suivante', prev: () => 'Sourate précédente', seek: () => (cmd.sec < 0 ? 'Je reviens en arrière' : 'J’avance'), volUp: () => 'Plus fort', volDown: () => 'Moins fort', timerEnd: () => 'Arrêt à la fin de la sourate', timer: () => 'Minuterie réglée', timerOff: () => 'Minuterie annulée', loopOn: () => 'En boucle', loopOff: () => 'Plus de boucle', reciter: () => 'Changement de récitateur', nextRec: () => 'Autre récitateur', favs: () => 'Tes favoris', favSurah: () => 'Ajoutée aux favoris', favRec: () => 'Récitateur en favori', restart: () => 'Depuis le début', juz: () => `Juz’ ${cmd.j || ''}`, whatSurah: () => 'Ce que tu écoutes', whoRec: () => 'Le récitateur', remaining: () => 'Le temps qui reste' }[cmd.act];
+      return { html: ngOk(lab ? lab() : 'Le Coran', cmd.rec ? esc(cmd.rec.name) : ''), run: () => ngQa(cmd) };
+    }
+  }
+  return null;
+}
+window.__ngTest = async (q) => { const g = await nourGesture(q); return g ? g.html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() : null; };
+const ngNoGrp = () => ngOk('Tu n’es dans aucun groupe', 'Crée-le en un toucher : ta famille ou ton groupe de omra', 'Groupe') + nAct('#/groupe', 'Ouvrir Groupe', '');
+const NG_PLAY = new Set(['surah', 'verse', 'juz', 'playlist', 'favs', 'resume', 'reciter', 'short', 'adhkar', 'travel', 'restart', 'ask', 'nextRec']);
+async function ngQa(cmd) { closeNour(); await qaRun(cmd); if (NG_PLAY.has(cmd.act) && route.name !== 'ecoute' && route.name !== 'play') location.hash = '#/ecoute'; }
+function ngHelp() {
+  const ex = [['Coran', ['Mets sourate Maryam', 'Mets Al-Kahf par Mishary', 'Pause', 'Sourate suivante', 'Arrête-toi à la fin de la sourate', 'Ouvre la sourate Yâ-Sîn', 'Reprends ma lecture', 'Cherche dans le Coran patience', 'Mode voiture']],
+    ['Adhkar et dhikr', ['Adhkar du matin', 'Adhkar du soir en voiture', 'Tasbih istighfar', 'Mets la roqya']],
+    ['Omra', ['Commence ma omra', 'Fais un tawaf', 'Visite de Médine', 'Ma checklist', 'Enregistre mon hôtel', 'Ramène-moi à l’hôtel', 'Je suis perdu']],
+    ['Groupe', ['Dis au groupe qu’on se retrouve à la porte 79', 'Envoie ma position au groupe', 'Fais l’appel', 'Fixe un rendez-vous', 'Où sont les autres', 'Ouvre le groupe Famille']],
+    ['Et aussi', ['Traduis où sont les toilettes en arabe', 'Cherche un hadith sur la patience', 'Les 99 noms', 'Quiz', 'Change la voix de Nour', 'Active les rappels', 'Partage Nour']]];
+  return `<p class="nlead">Voici ce que je fais pour toi, à l’écrit ou à la voix :</p>${ex.map(([t, L]) => `<div class="nghelp"><span class="kicker">${t}</span><div>${L.map((x) => `<button class="nchip" data-ask="${esc(x)}">${esc(x)}</button>`).join('')}</div></div>`).join('')}`;
+}
 async function askNour() {
   const panel = document.getElementById('nour'); const q0 = panel.querySelector('#nq').value.trim(); if (!q0) return;
   panel.querySelector('#nq').value = '';
   NOUR_LOG.push(`<div class="nme">${esc(q0)}</div>`);
+  if (!/[\u0600-\u06ff]/.test(q0)) { let g = null; try { g = await nourGesture(q0); } catch (e) { console.error(e); }
+    if (g) { NOUR_LOG.push(`<div class="nans nges">${g.html}</div>`); drawNour(); NOUR_VOICE = 0; if (g.run) { await ngWait(null, 350); await g.run(); } return; } }
   let q = nfix(q0).replace(/\bsa\s?['’‘ʿ]?\s?[iïy]\b|\bsaï\b/gi, 'sai safa marwa').replace(/\b[ou]mrah?\b/gi, 'omra').replace(/\bt[ao]{1,2}waf\b/gi, 'tawaf');
   let it;
   const ar = /[\u0600-\u06ff]/.test(q0);
