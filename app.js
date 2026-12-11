@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '152';
+const APP_V = '153';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -3959,13 +3959,20 @@ function qaEl() {
   if (QA.el) return QA.el;
   const a = new Audio(); a.preload = 'auto'; QA.el = a;
   a.addEventListener('ended', () => { if (QA.stopAtEnd) { QA.stopAtEnd = false; qaSave(); qaUi(); toastSpeak('Fin de la sourate : je m’arrête.'); return; } if (QA.loop) { a.currentTime = 0; a.play(); return; } qaNext(true); });
-  a.addEventListener('timeupdate', () => { if (Date.now() - QA.saveT > 4000) { QA.saveT = Date.now(); qaSave(); } qaUiTick(); if (QA.timerEnd && Date.now() > QA.timerEnd) { QA.timerEnd = 0; a.pause(); qaSave(); qaUi(); } });
-  a.addEventListener('play', () => { qaHabit(); qaUi(); if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing'; });
-  a.addEventListener('pause', () => { qaSave(); qaUi(); if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused'; });
-  a.addEventListener('error', () => { if (!QA.rec) return; toast(navigator.onLine ? 'Cette récitation ne répond pas : essaie un autre récitateur' : 'Pas de réseau : télécharge tes sourates avant de partir'); qaUi(); });
+  a.addEventListener('waiting', () => { if (a.paused) return; qaLoad(true); clearTimeout(QA.wT); QA.wT = setTimeout(() => { if (!a.paused && a.readyState < 3) qaLost(); }, 12000); });
+  a.addEventListener('stalled', () => { if (!a.paused && a.readyState < 3) { clearTimeout(QA.wT); QA.wT = setTimeout(() => { if (!a.paused && a.readyState < 3) qaLost(); }, 12000); } });
+  a.addEventListener('playing', () => { QA.playing = true; QA.lost = false; QA.fixing = false; clearTimeout(QA.wT); clearTimeout(QA.rT); qaLoad(false); qaPos(); qaPrefetch(); });
+  a.addEventListener('pause', () => { QA.playing = false; });
+  a.addEventListener('ended', () => { QA.playing = false; });
+  a.addEventListener('loadedmetadata', () => qaPos());
+  a.addEventListener('seeked', () => qaPos());
+  a.addEventListener('timeupdate', () => { if (Date.now() - (QA.posT || 0) > 5000) { QA.posT = Date.now(); qaPos(); } if (Date.now() - QA.saveT > 4000) { QA.saveT = Date.now(); qaSave(); } qaUiTick(); if (QA.timerEnd && Date.now() > QA.timerEnd) { QA.timerEnd = 0; a.pause(); qaSave(); qaUi(); } });
+  a.addEventListener('play', () => { if (QA.pausedAt && Date.now() - QA.pausedAt > 60000 && !QA.fixing) { try { a.currentTime = Math.max(0, a.currentTime - 3); } catch {} } QA.pausedAt = 0; qaHabit(); qaUi(); if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing'; });
+  a.addEventListener('pause', () => { if (!QA.fixing) { QA.pausedAt = Date.now(); QA.lost = false; } qaLoad(false); qaPos(); qaSave(); qaUi(); if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused'; });
+  a.addEventListener('error', () => { if (!QA.rec) return; if (QA.playing || QA.lost) return qaLost(); toast(navigator.onLine ? 'Cette récitation ne répond pas : essaie un autre récitateur' : 'Pas de réseau : télécharge tes sourates avant de partir'); qaUi(); });
   if ('mediaSession' in navigator) {
     const ms = navigator.mediaSession; const H = (k, f) => { try { ms.setActionHandler(k, f); } catch {} };
-    H('play', () => a.play()); H('pause', () => a.pause()); H('nexttrack', () => qaNext()); H('previoustrack', () => qaPrev());
+    H('play', () => a.play()); H('pause', () => { QA.lost = false; clearTimeout(QA.rT); a.pause(); }); H('nexttrack', () => qaNext()); H('previoustrack', () => qaPrev());
     H('seekbackward', (d) => qaSeek(-(d.seekOffset || 15))); H('seekforward', (d) => qaSeek(d.seekOffset || 15));
     H('seekto', (d) => { a.currentTime = d.seekTime; }); H('stop', () => { a.pause(); });
   }
@@ -3989,7 +3996,7 @@ async function qaPlay(rec, queue, qi = 0, t = 0, list = null) {
   const q = queue.filter((s) => qaHas(rec, s)); if (!q.length) { toastSpeak(`${rec.name} n’a pas enregistré cette sourate. Choisis un autre récitateur.`); return false; }
   QA.rec = rec; QA.queue = q; QA.qi = Math.min(qi, q.length - 1); QA.list = list;
   a.src = qaUrl(rec, QA.queue[QA.qi]);
-  const go = () => { if (t) try { a.currentTime = t; } catch {} a.play().catch(() => toast('Touche ▶ pour lancer la lecture')); };
+  const go = () => { if (t) try { a.currentTime = t; } catch {} a.play().catch((e) => { if (e && e.name === 'AbortError') return; toast('Touche ▶ pour lancer la lecture'); }); };
   if (t) a.addEventListener('loadedmetadata', go, { once: true }); else go();
   qaMeta(); qaSave(); qaUi(); return true;
 }
@@ -4004,6 +4011,36 @@ function qaScrub(bar) {
   bar.addEventListener('pointerup', end); bar.addEventListener('pointercancel', () => { drag = false; bar.classList.remove('drag'); });
   bar.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') qaSeek(15); if (e.key === 'ArrowLeft') qaSeek(-15); });
   QA.scrub = () => drag;
+}
+// 2 : position sur l'écran verrouillé / Android Auto
+function qaPos() { try { const a = QA.el; if (!('mediaSession' in navigator) || !a || !isFinite(a.duration) || !a.duration) return; navigator.mediaSession.setPositionState({ duration: a.duration, playbackRate: a.playbackRate || 1, position: Math.min(a.currentTime, a.duration) }); } catch {} }
+// 5 : indicateur de chargement
+function qaLoad(on) { QA.loading = on; document.querySelectorAll('#cpgo,#qplay').forEach((b) => b.classList.toggle('loading', !!on)); }
+// 1 : reprise automatique après une coupure de réseau
+function qaLost() {
+  const a = QA.el; if (!a || !QA.rec) return; if (!QA.lost) { QA.lost = true; QA.lostT = Math.max(QA.lostT || 0, a.currentTime || 0); toast('Réseau coupé : je reprends tout seul dès qu’il revient'); }
+  if (a.currentTime > 0) QA.lostT = a.currentTime; qaLoad(true); clearTimeout(QA.rT); QA.rT = setTimeout(qaRecover, navigator.onLine ? 5000 : 15000);
+}
+function qaRecover() {
+  const a = QA.el; if (!a || !QA.rec || !QA.lost) return; if (!navigator.onLine) { QA.rT = setTimeout(qaRecover, 15000); return; }
+  const t = QA.lostT || a.currentTime || 0; QA.fixing = true;
+  a.src = qaUrl(QA.rec, QA.queue[QA.qi]); a.addEventListener('loadedmetadata', () => { try { a.currentTime = t; } catch {} a.play().catch(() => {}); }, { once: true }); a.load();
+  QA.rT = setTimeout(() => { if (QA.lost) qaRecover(); }, 20000);
+}
+addEventListener('online', () => { if (QA.lost) { clearTimeout(QA.rT); qaRecover(); } });
+// 4 : préchargement de la sourate suivante en Wi-Fi
+async function qaPrefetch() {
+  try {
+    const cn = navigator.connection; if (!cn || cn.type !== 'wifi' || cn.saveData) return; if (QA.list || !QA.rec) return;
+    const nx = QA.qi < QA.queue.length - 1 ? QA.queue[QA.qi + 1] : QA.queue[QA.qi] < 114 ? QA.queue[QA.qi] + 1 : 0; if (!nx || !qaHas(QA.rec, nx)) return;
+    const rec = QA.rec, u = qaUrl(rec, nx); if (QA.pre === u) return; QA.pre = u;
+    const c = await caches.open(QA_CACHE); if (await c.match(u)) return;
+    let r = null; try { r = await fetch(u, { mode: 'cors' }); if (!r.ok) r = null; } catch { r = null; } if (!r) try { r = await fetch(u, { mode: 'no-cors' }); } catch { r = null; } if (!r) return;
+    await c.put(u, r);
+    const man = store.get('qa.dl', []); let pre = store.get('qa.pre', []).filter((x) => x !== u); pre.push(u);
+    while (pre.length > 3) { const old = pre.shift(); if (!man.some((x) => { const rr = x.r === rec.id; return rr && qaUrl(rec, x.s) === old; })) await c.delete(old); }
+    store.set('qa.pre', pre); qaSwSync();
+  } catch {}
 }
 function qaSeek(sec) { if (!QA.el || !QA.rec) return; QA.el.currentTime = Math.max(0, Math.min((QA.el.duration || 1e9) - 1, QA.el.currentTime + sec)); }
 async function qaResume() { const p = store.get('qa.pos', null); if (!p) return false; return qaPlay(p.rec, p.queue, p.qi, p.t, p.list); }

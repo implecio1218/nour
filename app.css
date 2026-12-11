@@ -2159,3 +2159,7 @@ button.daynext{width:100%;border:0;font:inherit;color:#14120c;text-align:left;cu
 .qprog i{position:relative;height:6px!important}
 .qknob{position:absolute;top:50%;left:calc(var(--p) * 100%);width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.4),0 0 0 4px rgba(232,194,106,.25);transition:left .4s linear,transform .15s}
 .qprog.drag i,.qprog.drag .qknob{transition:none}.qprog.drag .qknob{transform:scale(1.35)}
+#cpgo.loading,#qplay.loading{position:relative}
+#cpgo.loading::after,#qplay.loading::after{content:'';position:absolute;inset:-5px;border-radius:50%;border:3px solid rgba(232,194,106,.18);border-top-color:var(--gold);animation:nspin .9s linear infinite;pointer-events:none}
+#cpgo.loading{border-radius:50%}
+@keyframes nspin{to{transform:rotate(360deg)}}
