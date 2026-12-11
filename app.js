@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '155';
+const APP_V = '156';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -2440,6 +2440,30 @@ async function ngSurah(t) {
   const kt = k(t); if (kt.length < 2) return null;
   return SS.find((x) => k(x.tr) === kt || k(x.fr) === kt) || SS.find((x) => k(x.tr).startsWith(kt) || (kt.length > 3 && k(x.tr).includes(kt))) || null;
 }
+const NG_ALIAS = { 20: ['tache', 'tacha', 'tata', 'ta ha', 'tah', 'taa'], 36: ['yassine', 'yacine', 'yasine', 'ya sine', 'yasin'], 18: ['alcaf', 'al caf', 'el kaf', 'kaf', 'kahf', 'la caverne', 'el kahf'], 55: ['rahmane', 'arrahmane', 'arahman', 'rahmen', 'errahmane', 'er rahman'], 67: ['mouk', 'moulk', 'mouloukh', 'molk', 'el moulk', 'la royaute'], 56: ['wakia', 'waqia', 'waqi a', 'el waqia', 'l evenement'], 2: ['bakara', 'baqara', 'bakkara', 'la vache', 'el baqara'], 3: ['imrane', 'al imrane', 'ali imran', 'la famille d imran'], 4: ['nissa', 'les femmes', 'an nissa'], 19: ['mariam', 'meriem', 'myriam', 'meryem'], 112: ['ikhlass', 'el ikhlas', 'le monotheisme pur', 'qoul houwa'], 113: ['falak', 'fallak', 'el falaq', 'l aube naissante'], 114: ['nasse', 'an nass', 'les hommes', 'el nas'], 62: ['joumoua', 'jumaa', 'joumou a', 'le vendredi'], 44: ['doukhane', 'dukhane', 'la fumee'], 49: ['houjourat', 'hujurat', 'les appartements'], 12: ['youssouf', 'yousouf', 'yusuf', 'joseph'], 14: ['ibrahim', 'abraham'], 22: ['hadj', 'el hajj', 'le pelerinage'], 24: ['nour', 'an nour', 'la lumiere'], 1: ['fatiha', 'el fatiha', 'l ouverture', 'fatiah'], 32: ['sajda', 'sajdah', 'la prosternation', 'es sajda'], 48: ['fath', 'el fath', 'la victoire eclatante'], 71: ['nouh', 'noe'], 76: ['insane', 'el insan', 'l homme'], 78: ['naba', 'en naba', 'la nouvelle'], 87: ['aala', 'el ala', 'le tres haut'], 93: ['douha', 'ad douha', 'le jour montant'], 94: ['charh', 'ash sharh', 'inshirah', 'l ouverture de la poitrine'], 97: ['qadr', 'el qadr', 'la destinee'], 103: ['asr', 'el asr', 'le temps'], 108: ['kawthar', 'kawsar', 'el kawthar', 'l abondance'], 109: ['kafiroun', 'kafirun', 'les infideles'], 110: ['nasr', 'en nasr', 'le secours'], 37: ['saffat', 'es saffat', 'les rangees'], 39: ['zoumar', 'zumar', 'les groupes'], 40: ['ghafir', 'le pardonneur'], 50: ['qaf', 'kaf sourate 50'], 38: ['sad', 'saad'], 10: ['younous', 'yunus', 'jonas'], 11: ['houd', 'hud'], 28: ['qasas', 'el qasas', 'le recit'], 29: ['ankabout', 'ankabut', 'l araignee'], 31: ['louqmane', 'luqman', 'loqman'], 6: ['anam', 'el anam', 'les bestiaux'], 7: ['araf', 'el araf'], 8: ['anfal', 'el anfal', 'le butin'], 9: ['tawba', 'et tawba', 'le repentir'] };
+function ngKey(x) {
+  let t = nrm(x).replace(/[^a-z ]/g, ' ').trim().replace(/^(al|el|an|ar|as|at|ad|az|ash|ach|en|er|es|et|la|le|les|l)\s+/, '').replace(/\s+/g, '');
+  t = t.replace(/ou/g, 'u').replace(/ph/g, 'f').replace(/qu/g, 'k').replace(/[qc]/g, 'k').replace(/kh/g, 'k').replace(/gh/g, 'g').replace(/(sh|ch)/g, 's').replace(/(th|dh)/g, 't').replace(/z/g, 's').replace(/y/g, 'i').replace(/w/g, 'u').replace(/h/g, '').replace(/e$/, '').replace(/e/g, 'a').replace(/(.)\1+/g, '$1');
+  return t;
+}
+function ngLev(a, b) { const m = a.length, n = b.length; if (!m) return n; if (!n) return m; let p = Array.from({ length: n + 1 }, (_, i) => i); for (let i = 1; i <= m; i++) { const c = [i]; for (let j = 1; j <= n; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; } return p[n]; }
+async function ngFuzzy(t) {
+  const SS = await surahs(); const kt = ngKey(t); if (!kt) return { best: null, near: [] };
+  const num = +t.trim(); if (num >= 1 && num <= 114) return { best: SS[num - 1], near: [] };
+  const sc = SS.map((x) => { const ks = [x.tr, x.fr, ...(NG_ALIAS[x.n] || [])].map(ngKey).filter(Boolean); let d = 99; for (const k of ks) { d = Math.min(d, k === kt ? 0 : ngLev(k, kt)); } return { x, d }; }).sort((a, b) => a.d - b.d);
+  const lim = kt.length <= 3 ? 0 : kt.length <= 5 ? 1 : kt.length <= 8 ? 2 : 3;
+  const best = sc[0].d <= lim && (sc[1].d > sc[0].d) ? sc[0].x : null;
+  return { best, near: sc.slice(0, 3).filter((z) => z.d <= lim + 2).map((z) => z.x) };
+}
+const NG_PV = /^(mets?|met|lance|joue|ecoute|ecouter|recite|passe|remets?|fais (moi )?ecouter|je veux ecouter|j aimerais ecouter|on ecoute|lis moi|joue moi|mets moi)\b/;
+async function ngPlayTarget(n) {
+  if (!NG_PV.test(n)) return null;
+  let t = n.replace(NG_PV, '').replace(/^\s*moi\b/, '').trim();
+  const tail = (t.match(/\s+(par|avec|recite par|a partir|au verset|verset|juz)\b.*$/) || [''])[0]; t = t.slice(0, t.length - tail.length);
+  t = t.replace(/^((sur|la|le|l|a|au|du|de)\s+)+/, '').replace(/^(sourate|surat|surah|sura)\s+/, '').replace(/^((la|le|l)\s+)/, '').trim();
+  if (!t || /^(coran|le coran|quran|recitation|adhkar|roqya|mes favoris|favoris|suite|la suite)$/.test(t) || /\b(sourate suivante|precedente|pause|fort|volume|boucle|minuterie)\b/.test(t)) return null;
+  return { t, tail };
+}
 async function nourGesture(q0) {
   const n = ngClean(q0); if (!n) return null; const W = n.split(' ').length;
   const isQ = /^(qu est ce que|qu est ce qu|est ce que|pourquoi|quel|quelle|quels|quelles|qui |comment (faire|on fait|se fait|faut)|combien de (fois|tours|rakat)|c est quoi|que veut dire|que signifie|a quoi)/.test(n) && !/^(qu est ce que tu (sais|peux) faire)/.test(n);
@@ -2555,7 +2579,13 @@ async function nourGesture(q0) {
     const playing = QA.el && !QA.el.paused && QA.rec;
     if (/^(pause|stop|arrete|coupe)$/.test(n) && !playing && !(QA.el && QA.rec)) return { html: ngOk('Je me tais.', '', 'Nour'), run: () => { nvStop(); try { speechSynthesis.cancel(); } catch {} } };
     if (/^(continue|reprends?|relance)$/.test(n) && !(QA.el && QA.rec) && !store.get('qa.pos', null)) return null;
-    const SS = await surahs(); const recs = await qaReciters(); const cmd = qaParse(n, SS, recs);
+    const SS = await surahs(); const recs = await qaReciters(); const nq = n.replace(/^(mets?|met|lance|joue|passe|remets?|fais|lis) moi\b/, '$1').replace(/^(mets?|met|lance|joue|remets?) (le coran|la suite|la recitation)$/, 'reprends'); const cmd = qaParse(nq, SS, recs);
+    const pt = await ngPlayTarget(n);
+    if (pt && !(cmd && cmd.act === 'verse')) {
+      const fz = await ngFuzzy(pt.t);
+      if (fz.best) { const c2 = { act: 'surah', s: fz.best.n, rec: cmd && cmd.rec ? cmd.rec : null }; return { html: ngOk(`Sourate ${esc(fz.best.tr)}`, c2.rec ? esc(c2.rec.name) : esc(fz.best.fr)), run: () => ngQa(c2) }; }
+      if (cmd && (cmd.act === 'ask' || cmd.act === 'unknown' || cmd.act === 'none') && fz.near.length) return { html: `<p class="nlead">Je n’ai pas bien compris la sourate « ${esc(pt.t)} ». Tu voulais dire :</p><div class="nghelp"><div>${fz.near.map((x) => `<button class="nchip" data-ask="Mets sourate ${esc(x.tr)}">▶ ${esc(x.tr)} · ${esc(x.fr)}</button>`).join('')}</div></div>` };
+    }
     if (cmd && !['none', 'unknown', 'help', 'thanks'].includes(cmd.act)) {
       const lab = { surah: () => `Sourate ${esc(SS[cmd.s - 1] ? SS[cmd.s - 1].tr : cmd.s)}`, verse: () => `${esc(SS[cmd.s - 1] ? SS[cmd.s - 1].tr : '')}, verset ${cmd.a}`, pause: () => 'Pause', stop: () => 'Stop', resume: () => 'Je reprends', next: () => 'Sourate suivante', prev: () => 'Sourate précédente', seek: () => (cmd.sec < 0 ? 'Je reviens en arrière' : 'J’avance'), volUp: () => 'Plus fort', volDown: () => 'Moins fort', timerEnd: () => 'Arrêt à la fin de la sourate', timer: () => 'Minuterie réglée', timerOff: () => 'Minuterie annulée', loopOn: () => 'En boucle', loopOff: () => 'Plus de boucle', reciter: () => 'Changement de récitateur', nextRec: () => 'Autre récitateur', favs: () => 'Tes favoris', favSurah: () => 'Ajoutée aux favoris', favRec: () => 'Récitateur en favori', restart: () => 'Depuis le début', juz: () => `Juz’ ${cmd.j || ''}`, whatSurah: () => 'Ce que tu écoutes', whoRec: () => 'Le récitateur', remaining: () => 'Le temps qui reste' }[cmd.act];
       return { html: ngOk(lab ? lab() : 'Le Coran', cmd.rec ? esc(cmd.rec.name) : ''), run: () => ngQa(cmd) };
