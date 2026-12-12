@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '180';
+const APP_V = '181';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -4801,7 +4801,7 @@ async function viewPreparer(q) {
   const ch = PARC.ch.find((c) => c.id === q.get('c')) || null;
   if (!ch) { document.body.classList.remove('p3open');
     view.innerHTML = `<section class="prhero"><a class="icon-btn glass" href="#/omra" aria-label="Retour">${I.back}</a><span class="kicker" style="color:var(--gold);margin-top:14px;display:block">À tête reposée, avant de partir</span><h1>Me préparer</h1><p>Vis ta omra avant de la vivre : chaque lieu, chaque geste, chaque récompense, avec sa preuve.</p></section>
-      <div class="prlist">${PARC.ch.map((c) => `<a class="prc" href="#/preparer?c=${c.id}"><span class="prn">▶</span><span><b>${esc(c.t)}</b><small>${esc(c.sub)}</small><em>${c.scenes.length} scènes · ${c.min} min${S.prDone && S.prDone[c.id] ? ' · vu' : ''}</em></span></a>`).join('')}</div>`; return; }
+      <div class="prlist">${PARC.ch.map((c, k) => `<a class="prc" href="#/preparer?c=${c.id}"><span class="prn">${k + 1}</span><span><b>${esc(c.t)}</b><small>${esc(c.sub)}</small><em>${c.scenes.length} scènes · ${c.min} min${S.prDone && S.prDone[c.id] ? ' · vu' : ''}</em></span></a>`).join('')}</div>`; return; }
   document.body.classList.add('reading', 'p3open'); if (P3.gl) { try { P3.gl.destroy(); } catch {} P3.gl = null; }
   let gl = null; try { const mod = await import('./carte.js?v=' + APP_V); P3.on = true; gl = P3.gl = await mod.mount(view, { story: true, city: ch.scenes[0].city, target: null, near: false, query: '', PORTES, NAV, S, save, esc, nrm, geoDist, geoBear, fmtDist, cardinal, say: () => {}, buzz, toast, plIcon, getPos, navStart: () => {}, backIcon: I.back, sheet, keepAwake, places: () => [], openPlaces() {}, openLost() {}, members: () => [], isActive: () => P3.on && route.name === 'preparer', onTarget() {} }); } catch (er) { console.error('parcours', er); }
   const root = view.querySelector('#p3') || view; if (!gl) { view.innerHTML = '<div class="p3 gl story" id="p3" style="background:radial-gradient(120% 80% at 50% 0%,#14324a,#050b14)"></div>'; }
