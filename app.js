@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '174';
+const APP_V = '175';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -672,7 +672,6 @@ async function viewHome() {
       <a class="hgear" href="#/reglages" aria-label="Réglages">${I.gear}</a><a class="hgear hgr" id="hgr" href="#/groupe" aria-label="Mon groupe">${hgrInner()}<i class="hgrb" id="hgrb" hidden></i></a><a class="hgear hpin" href="#/porte" aria-label="Me repérer"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg></a><a class="hgear htr" href="#/traduire" aria-label="Traduire"><i class="htring"></i><span lang="ar">ع</span><b class="htb">⇄</b></a><h1>As-salâmou ‘alaykoum</h1>
       <a id="hprayer" class="hpl" href="#/prieres"><span class="hplt">Que ta journée soit bénie.</span></a>
     </section>
-${!inKSA() && (S.goal === 'prepa' || S.goal === 'omra') ? `<a class="gomra" href="${S.goal === 'prepa' ? '#/depart' : '#/omra/run?m=o'}"><span class="gok">${S.goal === 'prepa' ? 'Je prépare ma omra' : 'Ma omra'}</span><b>${S.goal === 'prepa' ? 'Avant le départ : la checklist' : store.get('omra.pos.o', 0) ? 'Reprendre ma omra' : 'Commencer ma omra'}</b><small>${S.goal === 'prepa' ? 'Papiers, ihram, téléphone, douas à préparer' : 'Une étape par écran, jusqu’à la fin'}</small><span class="chev">›</span></a>` : ''}
 ${inKSA() ? `<div class="trip"><span class="kicker" style="color:#7ff0dd">En voyage</span><div class="tripr"><a href="#/traduire"><span class="trhg"><b>ع</b></span><b>Traduire</b></a><a href="#/porte"><span class="trpi">${plIcon('rdv', 20)}</span><b>Me repérer</b></a><a href="#/omra"><span class="trpi">${TABS[2][2].replace(/width="25" height="25"/, 'width="20" height="20"')}</span><b>Ma omra</b></a></div></div>` : ''}
     <div id="hinstall"></div>
     <div id="hgrp"></div>
@@ -683,9 +682,6 @@ ${inKSA() ? `<div class="trip"><span class="kicker" style="color:#7ff0dd">En voy
       <a class="t3" href="#/adhkar" style="--c:#e8c26a"><span class="t3i">${adWin(new Date()).m === 'matin' ? IC.sun : IC.moon}</span><b>Adhkar</b><small>${adWin(new Date()).m === 'matin' ? 'du matin' : 'du soir'}</small></a>
       <a class="t3" href="#/tasbih" style="--c:#3dd6c0"><span class="t3i">${IC.beads}</span><b>Tasbih</b><small>Compteurs</small></a>
       <a class="t3" href="#/prieres" style="--c:#e8c26a"><span class="t3i">${IC.compass}</span><b>Prières</b><small>et qibla</small></a>
-      <a class="t3" href="#/douas/perso" style="--c:#3dd6c0"><span class="t3i">${SEC_ICON.perso}</span><b>Mes douas</b><small>Personnelles</small></a>
-      <a class="t3" href="#/roqya" style="--c:#e8c26a"><span class="t3i">${SEC_ICON.protec}</span><b>Roqya</b><small>Légiférée</small></a>
-      <a class="t3" href="#/apprendre" style="--c:#3dd6c0"><span class="t3i">${I.book}</span><b>Apprendre</b><small>Noms, hadiths</small></a>
     </div>
     <div id="homex" class="homex"></div>`;
   homeExtras(); homePrayer(); homeDay(); homeRem(); try { homeGroupe(); } catch {} try { homeEcoute(); } catch {} try { homeFajr(); fajrSync().then(() => route.name === 'home' && homeFajr()); } catch {}
@@ -1644,9 +1640,11 @@ async function viewDouas(p, q) {
         <a href="#/adhkar?m=soir" class="qk" style="--c:#a9b8ff">☾<b>Adhkar du soir</b></a>
         <a href="#/douas/fav" class="qk" style="--c:var(--gold)">${STAR}<b>Favoris${fav ? ` · ${fav}` : ''}</b></a>
       </div>
-      <a href="#/continu?b=%23%2Fdouas" class="persocard" style="background:linear-gradient(120deg,#4a3a18,#221a2e)"><span class="sico" style="color:var(--gold);background:rgba(232,194,106,.16)">${I.play}</span><span style="flex:1"><b>Douas en continu</b><small style="color:#e6d7b5">Tawaf, sa'i, nuit : l'une après l'autre</small></span>${I.back.replace('M15 5l-7 7 7 7', 'M9 5l7 7-7 7')}</a>
-      <a href="#/roqya" class="persocard" style="background:linear-gradient(120deg,#0f4a44,#0c2230)"><span class="sico" style="color:var(--teal);background:rgba(61,214,192,.15)">${SEC_ICON.protec}</span><span style="flex:1"><b>Roqya légiférée</b><small style="color:#a9ddd4">Séance guidée, mauvais œil, sihr</small></span>${I.back.replace('M15 5l-7 7 7 7', 'M9 5l7 7-7 7')}</a>
-      <a href="#/douas/perso" class="persocard"><span class="sico" style="--c:var(--gold)">${SEC_ICON.perso}</span><span style="flex:1"><b>Mes douas</b><small>${(S.perso || []).length || 10} douas personnelles, en français</small></span>${I.back.replace('M15 5l-7 7 7 7', 'M9 5l7 7-7 7')}</a>
+      <div class="d3">
+        <a href="#/continu?b=%23%2Fdouas" class="d3c" style="--c:var(--gold)"><span class="sico">${I.play}</span><b>En continu</b><small>Tawaf, sa'i, nuit</small></a>
+        <a href="#/roqya" class="d3c" style="--c:var(--teal)"><span class="sico">${SEC_ICON.protec}</span><b>Roqya</b><small>Légiférée</small></a>
+        <a href="#/douas/perso" class="d3c" style="--c:var(--gold)"><span class="sico">${SEC_ICON.perso}</span><b>Mes douas</b><small>${(S.perso || []).length || 10} personnelles</small></a>
+      </div>
       <div class="secgrid">${H.sections.map((s) => `<a href="#/douas/s/${s.k}" class="sec" style="--c:${SEC_COL[s.k]}"><span class="sico">${SEC_ICON[s.k] || ''}</span><b>${esc(s.t)}</b><small>${s.c.reduce((n, x) => n + H.chap.get(x).i.length, 0)} douas</small></a>`).join('')}</div>
       <p class="muted" style="font-size:12.5px;line-height:1.5;padding:14px 20px 0">Source : « La Citadelle du Musulman » (Hisn al-Mouslim) de Sa'îd Al-Qahtânî, avec la référence de chaque invocation. Les passages du Coran sont ceux du mushaf de Médine.</p>`;
   }
