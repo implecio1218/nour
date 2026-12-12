@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '201';
+const APP_V = '202';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -4813,13 +4813,10 @@ function prVoyage(host, from, to, label, sub) { return new Promise((res) => {
   const P = { FR: [118, 40], JED: [146, 549], MK: [245, 567], MD: [212, 110] }, A = P[from], B = P[to], mid = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2], bow = from === 'FR' ? 40 : 70, C = [mid[0] + bow, mid[1]];
   const el = document.createElement('div'); el.className = 'prvoy';
   el.innerHTML = `<div class="pvsky"></div><svg viewBox="0 0 400 700" preserveAspectRatio="xMidYMid slice"><g id="pvg">
-    <rect x="-400" y="-400" width="1200" height="1500" fill="#0c1730"/><path d="M-400 -400 L40 -400 C70 -120 96 240 132 520 S176 700 196 1100 L-400 1100 Z" fill="#0a2748"/>
-    <path d="M40 -400 C70 -120 96 240 132 520 S176 700 196 1100" fill="none" stroke="#2f6f9f" stroke-width="1.2" opacity=".7"/>
-    ${[...Array(9)].map((_, k) => `<path d="M${150 + k * 34} -300 Q${190 + k * 30} ${200 + k * 12} ${170 + k * 36} 1000" fill="none" stroke="#f2c96e" stroke-width=".5" opacity=".1"/>`).join('')}
-    ${[...Array(16)].map((_, k) => { const y = -40 + k * 46, x = 118 + y * 0.085 + (k % 3) * 9; return `<path d="M${x} ${y + 10} l9 -13 l9 13 M${x + 22} ${y + 26} l7 -10 l7 10" fill="none" stroke="#c8b48a" stroke-width="1.1" opacity=".34"/>`; }).join('')}
-    <g opacity=".5"><circle cx="346" cy="640" r="16" fill="none" stroke="#f2c96e" stroke-width=".8"/><path d="M346 620 L350 640 L346 660 L342 640 Z" fill="#f2c96e"/><text x="346" y="614" fill="#f2c96e" font-size="9" text-anchor="middle" font-family="inherit" font-weight="800">N</text></g>
-    <text x="62" y="330" fill="#3f86b8" font-size="11" font-style="italic" transform="rotate(78 62 330)" font-family="Georgia,serif" letter-spacing="4">MER ROUGE</text>
-    <path id="pvr" d="M${A[0]} ${A[1]} Q${C[0]} ${C[1]} ${B[0]} ${B[1]}" fill="none" stroke="#f2c96e" stroke-width="2.4" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>
+    <rect x="-900" y="-900" width="2200" height="2600" fill="#07142c"/><image href="data/hedjaz.jpg" x="-195" y="-180" width="795" height="1065" preserveAspectRatio="none"/><rect x="-900" y="-900" width="2200" height="2600" fill="#040a1c" opacity=".34"/>
+    <text x="52" y="420" fill="#cfe6ff" opacity=".7" font-size="11" font-style="italic" transform="rotate(62 52 420)" font-family="Georgia,serif" letter-spacing="4">MER ROUGE</text>
+    <g opacity=".6"><circle cx="346" cy="640" r="16" fill="none" stroke="#f2c96e" stroke-width=".8"/><path d="M346 620 L350 640 L346 660 L342 640 Z" fill="#f2c96e"/><text x="346" y="614" fill="#f2c96e" font-size="9" text-anchor="middle" font-family="inherit" font-weight="800">N</text></g>
+    <path id="pvr" d="M${A[0]} ${A[1]} Q${C[0]} ${C[1]} ${B[0]} ${B[1]}" fill="none" stroke="#ffd98a" stroke-width="2.6" stroke-linecap="round" pathLength="1" style="filter:drop-shadow(0 0 6px rgba(255,210,120,.9))" stroke-dasharray="1" stroke-dashoffset="1"/>
     ${[['JED', 'Djeddah'], ['MK', 'La Mecque'], ['MD', 'Médine']].map(([k, n]) => `<g opacity="${k === from || k === to || (k === 'JED' && to === 'MK' && from === 'FR') ? 1 : 0.45}"><circle cx="${P[k][0]}" cy="${P[k][1]}" r="${k === to ? 5 : 3.5}" fill="${k === to ? '#f2c96e' : '#fff'}"/>${k === to ? `<circle cx="${P[k][0]}" cy="${P[k][1]}" r="5" fill="none" stroke="#f2c96e"><animate attributeName="r" values="5;16;5" dur="1.8s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;0;1" dur="1.8s" repeatCount="indefinite"/></circle>` : ''}<text x="${P[k][0] + 10}" y="${P[k][1] + 4}" fill="#fff" font-size="12" font-weight="700" font-family="inherit">${n}</text></g>`).join('')}
     <circle r="4.5" fill="#fff" opacity="0"><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.1;.9;1" begin="1.7s" dur="2.3s" fill="freeze"/><animateMotion begin="1.7s" dur="2.3s" fill="freeze" calcMode="spline" keySplines=".5 0 .3 1" keyTimes="0;1"><mpath href="#pvr"/></animateMotion></circle>
   </g></svg><div class="pvcl"></div><div class="pvtx"><small>${esc(sub || 'Le voyage')}</small><b>${esc(label)}</b></div>`;
