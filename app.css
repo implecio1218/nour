@@ -2331,3 +2331,37 @@ body.p3open #nourfab,body.p3open #player{display:none}
 .p3steps .s2{background-color:rgba(242,201,110,.2);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f2c96e' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z'/%3E%3Ccircle cx='12' cy='9' r='2.5'/%3E%3C/svg%3E")}
 .p3gps{display:flex;align-items:center;gap:7px;margin-top:9px;font-size:12.5px;color:rgba(255,255,255,.7);line-height:1.35}.p3gps i{flex:none;width:8px;height:8px;border-radius:50%;background:#3ddc84;box-shadow:0 0 8px #3ddc84}.p3gps.mid i{background:#f2c96e;box-shadow:0 0 8px #f2c96e}.p3gps.bad i{background:#ff7a6b;box-shadow:0 0 8px #ff7a6b}.p3gps.bad{color:#ffc9c2}
 .d3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 16px 14px}.d3c{display:flex;flex-direction:column;gap:3px;padding:12px;border-radius:18px;text-decoration:none;color:var(--ink);background:radial-gradient(120% 120% at 0% 0%,color-mix(in srgb,var(--c) 20%,transparent),transparent 65%),#141b2c;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}.d3c .sico{color:var(--c);margin-bottom:4px}.d3c b{font-size:14.5px}.d3c small{color:var(--mute);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Me préparer : parcours animé */
+.p3.story .p3top,.p3.story .p3hud,.p3.story .p3side,.p3.story .p3cap{display:none}
+.p3.story::before{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:linear-gradient(180deg,rgba(4,8,16,.55) 0,transparent 22%,transparent 38%,rgba(4,8,16,.72) 62%,rgba(4,8,16,.94) 100%)}
+.pr{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none}
+.pr>*{pointer-events:auto}
+.prtop{padding:calc(10px + var(--safe-t,0px)) 14px 0}
+.prbar{display:flex;gap:4px}.prbar i{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.22)}.prbar i.d{background:#f2c96e}.prbar i.c{background:linear-gradient(90deg,#f2c96e,#fff)}
+.prh{display:flex;align-items:center;gap:10px;margin-top:10px;color:rgba(255,255,255,.8);font-size:12.5px;font-weight:700;letter-spacing:.04em}
+.prh span{flex:1;text-align:center;text-transform:uppercase}
+.prx,.prv{width:38px;height:38px;border:0;border-radius:50%;display:grid;place-items:center;background:rgba(8,14,26,.6);color:#fff;font-size:15px;text-decoration:none}
+.prcard{margin:0 12px calc(14px + var(--safe-b,0px));padding:18px 18px 14px;max-height:62vh;overflow-y:auto;animation:prin .7s cubic-bezier(.2,.9,.2,1)}
+@keyframes prin{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
+.prcard .kicker{color:#f2c96e;letter-spacing:.14em}
+.prcard h2{font-family:var(--serif,Georgia,serif);font-size:30px;line-height:1.12;margin:8px 0 10px;color:#fff;text-shadow:0 2px 20px rgba(0,0,0,.6)}
+.prcard p{color:rgba(255,255,255,.9);font-size:16px;line-height:1.55;margin:0 0 10px;text-shadow:0 1px 10px rgba(0,0,0,.7)}
+.prgain{margin:2px 0 12px}.prgain small{display:block;color:rgba(255,255,255,.75);font-size:13.5px}
+.prgain b{display:block;font-size:62px;font-weight:900;letter-spacing:-2px;line-height:1;background:linear-gradient(180deg,#fff3c9,#e2ad48);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 22px rgba(242,201,110,.45))}
+.prgain span{display:block;color:#f2c96e;font-weight:800;font-size:16px;margin-top:2px}
+.prsteps{margin:0 0 10px;padding:0;list-style:none;counter-reset:s;display:grid;gap:6px}
+.prsteps li{counter-increment:s;display:flex;gap:10px;padding:9px 11px;border-radius:14px;background:rgba(8,14,26,.62);color:#fff;font-size:14.5px;line-height:1.4}
+.prsteps li::before{content:counter(s);flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:#3dd6c0;color:#04201b;font-weight:900;font-size:12px}
+.prnote{padding:10px 12px;border-radius:14px;background:rgba(242,201,110,.12);box-shadow:inset 0 0 0 1px rgba(242,201,110,.3);color:#ffe9b5!important;font-size:14px!important}
+.prq{display:grid;gap:6px;margin-bottom:10px}.prq button{text-align:left;padding:11px 13px;border:0;border-radius:14px;background:rgba(61,214,192,.14);box-shadow:inset 0 0 0 1px rgba(61,214,192,.35);color:#bff7ee;font:inherit;font-weight:700;font-size:14px}
+.prsrc{border:0;background:none;color:rgba(255,255,255,.75);font:inherit;font-size:13px;font-weight:700;text-decoration:underline;padding:4px 0 10px}
+.prnav{display:flex;gap:10px}.prnav button{height:52px;border:0;border-radius:26px;font:inherit;font-weight:800;font-size:16px}
+.prnav #prp{width:52px;background:rgba(255,255,255,.1);color:#fff;font-size:24px}.prnav #prp:disabled{opacity:.3}
+.prnav .go{flex:1;background:linear-gradient(150deg,#ffe3a1,#e2ad48);color:#2a1a00;box-shadow:0 10px 30px -10px rgba(242,201,110,.7)}
+.prsl{display:grid;gap:8px;margin-top:12px}.prsl div{padding:12px;border-radius:14px;background:rgba(255,255,255,.05)}.prsl b{display:block;font-size:14.5px}.prsl small{display:block;color:var(--mute);font-size:13px;margin-top:3px;line-height:1.4}.prsl a{display:inline-block;margin-top:6px;color:var(--teal);font-size:13px;font-weight:700}
+.prhero{padding:calc(14px + var(--safe-t,0px)) 18px 18px;background:radial-gradient(120% 100% at 0% 0%,rgba(242,201,110,.2),transparent 60%)}
+.prhero h1{font-family:var(--serif,Georgia,serif);font-size:34px;margin:6px 0 8px}.prhero p{color:var(--mute);line-height:1.5;margin:0}
+.prlist{display:grid;gap:10px;padding:8px 16px 120px}
+.prc{display:flex;gap:14px;align-items:center;padding:16px;border-radius:22px;text-decoration:none;color:var(--ink);background:radial-gradient(120% 120% at 0% 0%,rgba(242,201,110,.18),transparent 60%),#141b2c;box-shadow:inset 0 0 0 1px rgba(242,201,110,.3)}
+.prn{flex:none;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(150deg,#ffe3a1,#e2ad48);color:#2a1a00;font-size:18px}
+.prc b{display:block;font-size:19px}.prc small{display:block;color:var(--mute);font-size:13.5px;margin:2px 0;line-height:1.35}.prc em{font-style:normal;color:var(--gold);font-size:12.5px;font-weight:700}

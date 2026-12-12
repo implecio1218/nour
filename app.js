@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '175';
+const APP_V = '176';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -471,7 +471,7 @@ async function go() {
   D.stop(); if (P.queue) { P.el.pause(); P.queue = null; }
   if (CAR.on && !h.startsWith('#/voiture')) { carStop(); keepAwake(false); }
   if (!h.startsWith('#/porte')) navStop();
-  if (!h.startsWith('#/porte')) { P3.on = false; document.body.classList.remove('p3open'); if (P3.gl) { try { P3.gl.destroy(); } catch {} P3.gl = null; } }
+  if (!h.startsWith('#/porte') && !/^#\/preparer\?c=/.test(h)) { P3.on = false; document.body.classList.remove('p3open'); if (P3.gl) { try { P3.gl.destroy(); } catch {} P3.gl = null; } }
   if (!h.startsWith('#/kaaba') && typeof kbStop === 'function') kbStop();
   if (!h.startsWith('#/omra/run') && typeof autoStop === 'function') autoStop();
   closeSheet(); if (typeof closeNour === 'function' && document.getElementById('nour')) closeNour();
@@ -509,6 +509,7 @@ async function go() {
   else if (p[0] === 'traduire') { route = { name: 'traduire' }; await viewTraduire(); }
   else if (p[0] === 'reperes') { location.replace('#/porte?open=' + (q.get('open') || 'lieux')); return; }
   else if (p[0] === 'porte') { route = { name: 'porte' }; await viewPorte(q); window.scrollTo(0, 0); }
+  else if (p[0] === 'preparer') { route = { name: 'preparer' }; await viewPreparer(q); window.scrollTo(0, 0); }
   else if (p[0] === 'reglages') { route = { name: 'reglages' }; if (q.get('n')) S.radvOpen = true; await viewReglages(); if (q.get('r')) $('#remset')?.scrollIntoView({ block: 'center' }); if (q.get('n')) $('#nomin')?.focus(); }
   else if (p[0] === 'prieres') { route = { name: 'prieres' }; await viewPrieres(); }
   else if (p[0] === 'routine') { route = { name: 'routine' }; await viewRoutine(p, q); }
@@ -4792,6 +4793,43 @@ async function viewPorte(q) {
     } catch (er) { console.error('carte 3D', er); P3.gl = null; }
   }
   await viewPorteLite(q); if (q.get('open')) portOpen(q.get('open'));
+}
+/* ---------- Me préparer : le parcours animé (à tête reposée, avant le départ) ---------- */
+let PARC = null;
+async function viewPreparer(q) {
+  const view = $('#view'); if (!PARC) PARC = await (await fetch('data/parcours.json')).json(); await portes();
+  const ch = PARC.ch.find((c) => c.id === q.get('c')) || null;
+  if (!ch) { document.body.classList.remove('p3open');
+    view.innerHTML = `<section class="prhero"><a class="icon-btn glass" href="#/omra" aria-label="Retour">${I.back}</a><span class="kicker" style="color:var(--gold);margin-top:14px;display:block">À tête reposée, avant de partir</span><h1>Me préparer</h1><p>Vis ta omra avant de la vivre : chaque lieu, chaque geste, chaque récompense, avec sa preuve.</p></section>
+      <div class="prlist">${PARC.ch.map((c) => `<a class="prc" href="#/preparer?c=${c.id}"><span class="prn">▶</span><span><b>${esc(c.t)}</b><small>${esc(c.sub)}</small><em>${c.scenes.length} scènes · ${c.min} min${S.prDone && S.prDone[c.id] ? ' · vu' : ''}</em></span></a>`).join('')}</div>`; return; }
+  document.body.classList.add('reading', 'p3open'); if (P3.gl) { try { P3.gl.destroy(); } catch {} P3.gl = null; }
+  let gl = null; try { const mod = await import('./carte.js?v=' + APP_V); P3.on = true; gl = P3.gl = await mod.mount(view, { story: true, city: ch.scenes[0].city, target: null, near: false, query: '', PORTES, NAV, S, save, esc, nrm, geoDist, geoBear, fmtDist, cardinal, say: () => {}, buzz, toast, plIcon, getPos, navStart: () => {}, backIcon: I.back, sheet, keepAwake, places: () => [], openPlaces() {}, openLost() {}, members: () => [], isActive: () => P3.on && route.name === 'preparer', onTarget() {} }); } catch (er) { console.error('parcours', er); }
+  const root = view.querySelector('#p3') || view; if (!gl) { view.innerHTML = '<div class="p3 gl story" id="p3" style="background:radial-gradient(120% 80% at 50% 0%,#14324a,#050b14)"></div>'; }
+  const host = view.querySelector('#p3'); const ui = document.createElement('div'); ui.className = 'pr'; host.appendChild(ui);
+  let i = Math.min(ch.scenes.length - 1, Math.max(0, +(q.get('s') || 0))), voice = S.prVoice !== false, tok = 0;
+  const speak = (sc) => { try { nvStop && nvStop(); speechSynthesis.cancel(); } catch {} if (!voice) return; const t = [sc.t + '.', sc.gain ? `${sc.gain.pre ? sc.gain.pre + ' ' : ''}${sc.gain.n.toLocaleString('fr-FR')} ${sc.gain.u}.` : '', sc.b, sc.steps ? sc.steps.join(' ') : '', sc.note || ''].filter(Boolean).join(' '); say(t); };
+  const count = (el, n) => { const t0 = performance.now(), d = n > 1000 ? 2200 : 900; const f = (now) => { const k = Math.min(1, (now - t0) / d), e = 1 - Math.pow(1 - k, 4); el.textContent = Math.round(n * e).toLocaleString('fr-FR'); if (k < 1 && el.isConnected) requestAnimationFrame(f); }; requestAnimationFrame(f); };
+  const draw = async () => { const sc = ch.scenes[i], my = ++tok; history.replaceState(null, '', `#/preparer?c=${ch.id}&s=${i}`);
+    ui.innerHTML = `<div class="prtop"><div class="prbar">${ch.scenes.map((_, k) => `<i class="${k < i ? 'd' : k === i ? 'c' : ''}"></i>`).join('')}</div><div class="prh"><a class="prx" href="#/preparer" aria-label="Fermer">✕</a><span>${esc(ch.t)} · ${i + 1}/${ch.scenes.length}</span><button class="prv ${voice ? 'on' : ''}" id="prv" aria-label="Voix">${voice ? '🔊' : '🔇'}</button></div></div>
+      <div class="prcard"><span class="kicker">${esc(sc.k)}</span><h2>${esc(sc.t)}</h2>
+        ${sc.gain ? `<div class="prgain">${sc.gain.pre ? `<small>${esc(sc.gain.pre)}</small>` : ''}<b id="prn">0</b><span>${esc(sc.gain.u)}</span></div>` : ''}
+        <p>${esc(sc.b)}</p>
+        ${sc.steps ? `<ol class="prsteps">${sc.steps.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}
+        ${sc.note ? `<p class="prnote">${esc(sc.note)}</p>` : ''}
+        ${sc.q ? `<div class="prq">${sc.q.map((x, k) => `<button data-q="${k}">${esc(x.q)}</button>`).join('')}</div>` : ''}
+        ${sc.src && sc.src.length ? `<button class="prsrc" id="prsrc">Preuves · ${sc.src.length} source${sc.src.length > 1 ? 's' : ''}</button>` : ''}
+        <div class="prnav"><button id="prp" ${i ? '' : 'disabled'} aria-label="Précédent">‹</button><button id="prnx" class="go">${sc.end ? 'Terminer' : 'Continuer'}</button></div></div>`;
+    ui.querySelector('#prv').onclick = () => { voice = !voice; S.prVoice = voice; save(); if (!voice) { try { nvStop && nvStop(); speechSynthesis.cancel(); } catch {} } draw(); };
+    ui.querySelector('#prp').onclick = () => { if (i) { i--; buzz(8); draw(); } };
+    ui.querySelector('#prnx').onclick = () => { buzz(10); if (i < ch.scenes.length - 1) { i++; draw(); } else { S.prDone = { ...(S.prDone || {}), [ch.id]: Date.now() }; save(); try { nvStop && nvStop(); speechSynthesis.cancel(); } catch {} location.hash = '#/preparer'; } };
+    const sb = ui.querySelector('#prsrc'); if (sb) sb.onclick = () => sheet(`<span class="kicker" style="color:var(--gold)">Preuves</span><h2 style="margin-top:6px">${esc(sc.t)}</h2><div class="prsl">${sc.src.map((x) => `<div><b>${esc(x.l)}</b>${x.r ? `<small>${esc(x.r)}</small>` : ''}${x.u ? `<a href="${x.u}" target="_blank" rel="noopener">Lire à la source</a>` : ''}</div>`).join('')}</div>`);
+    ui.querySelectorAll('[data-q]').forEach((b) => (b.onclick = () => { const x = sc.q[+b.dataset.q]; sheet(`<span class="kicker" style="color:var(--teal)">Et si…</span><h2 style="margin-top:6px">${esc(x.q)}</h2><p style="line-height:1.55;margin-top:10px">${esc(x.a)}</p><p class="muted" style="font-size:12.5px;margin-top:10px">${esc(x.s)}</p>`); }));
+    const n = ui.querySelector('#prn'); if (n) setTimeout(() => n.isConnected && count(n, sc.gain.n), 700);
+    speak(sc);
+    if (gl) { try { gl.phase(sc.ph); await gl.view({ ...sc.cam, city: sc.city, orbit: sc.orbit, ms: 2800, jump: { x: sc.cam.x, z: sc.cam.z, dist: sc.cam.dist * 2.2, az: sc.cam.az - 50, tilt: 74 } }); } catch (er) { console.error(er); } }
+  };
+  window.__PR = { next: () => ui.querySelector('#prnx').click(), i: () => i };
+  draw();
 }
 async function viewPorteLite(q) {
   const view = $('#view');
