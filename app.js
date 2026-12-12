@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '163';
+const APP_V = '164';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -4792,7 +4792,7 @@ async function viewPorte(q) {
     for (let i = 0; i < N; i++) {
       const top = i === N - 1, t = i / (N - 1);
       const col = top ? 'url(#p3roof)' : `color-mix(in srgb, var(--wall2) ${Math.round(t * 100)}%, var(--wall1))`;
-      lay += `<svg class="p3l" width="${Wd.W}" height="${Wd.H}" viewBox="0 0 ${Wd.W} ${Wd.H}" style="transform:translateZ(${((i + 1) * HB / N).toFixed(2)}px)">${top ? `<defs><linearGradient id="p3roof" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--roof1)"/><stop offset="1" stop-color="var(--roof2)"/></linearGradient></defs>` : ''}<path d="${all}" fill="${col}" fill-rule="evenodd" ${top ? 'stroke="var(--edge)" stroke-width="1.6" class="p3edge"' : ''}/></svg>`;
+      lay += `<svg class="p3l" width="${Wd.W}" height="${Wd.H}" viewBox="0 0 ${Wd.W} ${Wd.H}" style="transform:translateZ(${(5 + i * (HB - 5) / (N - 1)).toFixed(2)}px)">${top ? `<defs><linearGradient id="p3roof" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--roof1)"/><stop offset="1" stop-color="var(--roof2)"/></linearGradient></defs>` : ''}<path d="${all}" fill="${col}" fill-rule="evenodd" ${top ? 'stroke="var(--edge)" stroke-width="1.6" class="p3edge"' : ''}/></svg>`;
     }
     const pin = (g) => { const [x, y] = Wd.xy(g.lat, g.lng); return `<button class="p3pin ${g.main ? 'main' : ''} ${g.fem ? 'fem' : ''}" data-id="${g.id}" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px" aria-label="${esc(g.t)}"><span class="b"><b>${esc(g.num || '•')}</b><i></i></span></button>`; };
     const k = city === 'mk' ? Wd.xy(21.422487, 39.826206) : Wd.xy(PORTES.dome[0], PORTES.dome[1]);
@@ -4800,8 +4800,8 @@ async function viewPorte(q) {
       : `<div class="p3bb p3dome" style="left:${k[0]}px;top:${k[1]}px"><span class="b"><i></i></span></div>`;
     stage.innerHTML = `<div class="p3w" id="p3w" style="width:${Wd.W}px;height:${Wd.H}px">
       <div class="p3gnd"></div>
-      <svg class="p3l" width="${Wd.W}" height="${Wd.H}" style="transform:translateZ(.1px)"><path d="${all}" fill="var(--plaza)" stroke="var(--plaza)" stroke-width="${city === 'mk' ? 70 : 110}" stroke-linejoin="round"/><path d="${all}" fill="none" stroke="var(--plaza2)" stroke-width="${city === 'mk' ? 34 : 60}" stroke-linejoin="round" stroke-opacity=".8"/></svg>
-      <svg class="p3l" width="${Wd.W}" height="${Wd.H}" style="transform:translateZ(.2px)"><path d="${all}" fill="#000" fill-opacity=".28" fill-rule="evenodd" transform="translate(9 11)"/>${holes ? `<path d="${holes}" fill="#f7f4ec"/>` : ''}</svg>
+      <svg class="p3l" width="${Wd.W}" height="${Wd.H}" style="transform:translateZ(1px)"><path d="${all}" fill="var(--plaza)" stroke="var(--plaza)" stroke-width="${city === 'mk' ? 70 : 110}" stroke-linejoin="round"/><path d="${all}" fill="none" stroke="var(--plaza2)" stroke-width="${city === 'mk' ? 34 : 60}" stroke-linejoin="round" stroke-opacity=".8"/></svg>
+      <svg class="p3l" width="${Wd.W}" height="${Wd.H}" style="transform:translateZ(2.5px)"><path d="${all}" fill="#000" fill-opacity=".28" fill-rule="evenodd" transform="translate(9 11)"/>${holes ? `<path d="${holes}" fill="#f7f4ec"/>` : ''}</svg>
       ${city === 'mk' ? `<div class="p3taw" style="left:${k[0]}px;top:${k[1]}px"><i style="--r:16px;--d:38s"></i><i style="--r:24px;--d:52s"></i><i style="--r:33px;--d:70s"></i><i style="--r:42px;--d:90s"></i></div>` : ''}
       ${city === 'mk' ? (() => { const [tx, ty] = Wd.xy(21.41887, 39.82576); return `<div class="p3tow" style="left:${tx}px;top:${ty}px"><div class="p3box" style="--w:96px;--h:46px"><i class="f t"></i><i class="f n"></i><i class="f s"></i><i class="f w"></i><i class="f e"></i></div><div class="p3box up" style="--w:34px;--h:150px;--z:46px"><i class="f t"></i><i class="f n"></i><i class="f s"></i><i class="f w"></i><i class="f e"></i></div><div class="p3bb p3spire"><span class="b"><i></i></span></div></div>`; })() : ''}
       ${lay}
@@ -4972,7 +4972,11 @@ async function viewReperes() {
   };
   const upd = (light) => {
     if (route.name !== 'reperes') { navStop(); return; }
-    if (light) { view.querySelectorAll('.pl').forEach((el) => { const p = all().find((z) => z.id === el.dataset.id); if (!p || !NAV.pos) return; const b = geoBear(NAV.pos, p); el.querySelector('.parr').style.setProperty('--r', `${b - NAV.head}deg`); }); return; }
+    if (light) { if (NAV.head == null) return; view.querySelectorAll('.pl').forEach((el) => { const p = all().find((z) => z.id === el.dataset.id); if (!p || !NAV.pos) return; const b = geoBear(NAV.pos, p); el.querySelector('.parr').style.setProperty('--r', `${b - NAV.head}deg`); }); return; }
+    const P0 = upd.last; const moved = !P0 || !NAV.pos || geoDist(P0, NAV.pos) > 12;
+    if (!moved && P0 && NAV.pos) { const g = view.querySelector('.rgps'); if (g) g.lastChild.textContent = `Position trouvée · précision ± ${Math.round(NAV.pos.acc)} m`; return upd(true); }
+    if (document.activeElement && view.contains(document.activeElement) && /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
+    upd.last = NAV.pos ? { lat: NAV.pos.lat, lng: NAV.pos.lng } : null;
     const y = window.scrollY; draw(); window.scrollTo(0, y);
   };
   const bind = () => {
