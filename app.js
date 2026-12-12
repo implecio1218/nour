@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '171';
+const APP_V = '172';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -4712,7 +4712,7 @@ async function viewKaaba() {
 function navStop() { if (NAV.watch != null) navigator.geolocation.clearWatch(NAV.watch); NAV.watch = null; if (NAV.ori) window.removeEventListener(NAV.ori[0], NAV.ori[1]); NAV.ori = null; }
 function navStart(onUpd) {
   navStop();
-  if (navigator.geolocation) NAV.watch = navigator.geolocation.watchPosition((p) => { NAV.pos = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy }; store.set('pos', { lat: NAV.pos.lat, lng: NAV.pos.lng, t: Date.now() }); onUpd(); }, () => onUpd(), { enableHighAccuracy: true, maximumAge: 3000, timeout: 20000 });
+  if (navigator.geolocation) NAV.watch = navigator.geolocation.watchPosition((p) => { NAV.pos = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy, hd: p.coords.heading, sp: p.coords.speed, t: Date.now() }; store.set('pos', { lat: NAV.pos.lat, lng: NAV.pos.lng, t: Date.now() }); onUpd(); }, () => onUpd(), { enableHighAccuracy: true, maximumAge: 1000, timeout: 20000 });
   const h = (e) => { const v = e.webkitCompassHeading != null ? e.webkitCompassHeading : e.absolute || e.type === 'deviceorientationabsolute' ? 360 - e.alpha : null; if (v != null && !isNaN(v)) { NAV.head = v; onUpd(true); } };
   const go3 = () => { const ev = 'ondeviceorientationabsolute' in window ? 'deviceorientationabsolute' : 'deviceorientation'; window.addEventListener(ev, h); NAV.ori = [ev, h]; };
   if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) NAV.needPerm = () => DeviceOrientationEvent.requestPermission().then((r) => r !== 'denied' && go3()).catch(() => {});
@@ -4788,7 +4788,7 @@ async function viewPorte(q) {
       const t0 = q.get('g') ? PORTES.all.find((g) => g.id === q.get('g')) : null;
       P3.on = true; window.__P3 = P3;
       P3.gl = await mod.mount(view, { city: t0 ? t0.city : q.get('c') || portCity(''), target: t0, near: q.get('near') === '1', query: q.get('q') || '', PORTES, NAV, S, save, esc, nrm, geoDist, geoBear, fmtDist, cardinal, say, buzz, toast, plIcon, getPos, navStart, backIcon: I.back,
-        sheet, places: () => (S.places || []), openPlaces: () => portOpen('lieux'), openLost: () => portOpen('perdu'), members: () => (G.st && G.st.members ? G.st.members.filter((m) => m.pos && m.mid !== (G.st.me || '')) : []),
+        sheet, keepAwake, places: () => (S.places || []), openPlaces: () => portOpen('lieux'), openLost: () => portOpen('perdu'), members: () => (G.st && G.st.members ? G.st.members.filter((m) => m.pos && m.mid !== (G.st.me || '')) : []),
         isActive: () => P3.on && route.name === 'porte', onTarget: (g) => { try { history.replaceState(null, '', g && /^(mk|md)/.test(g.id) ? '#/porte?g=' + g.id : '#/porte?c=' + (g ? g.city : portCity(''))); } catch {} } });
       P3.st = P3.gl.st; P3.setHead = P3.gl.setHead; if (q.get('open')) portOpen(q.get('open')); return;
     } catch (er) { console.error('carte 3D', er); P3.gl = null; }
