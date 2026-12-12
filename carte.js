@@ -296,6 +296,7 @@ export async function mount(view, ctx) {
     const e = world.extra; e.mats.win.emissiveIntensity = nt * 1.5; e.mats.plain.emissiveIntensity = nt * 0.16; e.mats.glass.emissiveIntensity = nt * 0.25; e.minMat.emissiveIntensity = nt * 0.75; e.glowPts.material.opacity = nt; if (e.clock) e.clock.emissiveIntensity = 0.2 + nt * 1.6; if (e.green) e.green.material.emissiveIntensity = 0.05 + nt * 0.5; if (e.sdMat) e.sdMat.emissiveIntensity = nt * 0.22; if (e.body) e.body.material.forEach((m) => (m.emissiveIntensity = nt * 0.16));
     flood.intensity = nt * 520; flood.position.set(...e.flood); if (e.umb) { e.umb(nt < 0.5); e.umbMat.emissiveIntensity = nt * 0.3; }
     ren.toneMappingExposure = lerp(0.8, 1.05, nt); st.night = nt;
+    if (ctx.story && nt > 0.3) { sun.intensity *= lerp(1, 0.07, nt); hemi.intensity *= lerp(1, 0.13, nt); e.mats.win.emissiveIntensity = nt * 5.5; e.mats.plain.emissiveIntensity = nt * 0.05; e.minMat.emissiveIntensity = nt * 3.2; if (e.green) e.green.material.emissiveIntensity = nt * 1.6; if (e.clock) e.clock.emissiveIntensity = nt * 4; if (e.body) e.body.material.forEach((m) => (m.emissiveIntensity = nt * 0.3)); flood.intensity = nt * 520; ren.toneMappingExposure = lerp(0.9, 0.78, nt); scene.fog.density = 0.0004; } else if (ctx.story) scene.fog.density = 0.0005;
   };
   const cap = (t) => { const c = $('#p3cap'); $('#p3capt').textContent = t; c.classList.remove('on'); void c.offsetWidth; c.classList.add('on'); };
   const tween = (to, ms) => new Promise((res) => { const from = { ...st.cam }, dA = to.az != null ? angD(from.az, to.az) : 0, t0 = performance.now(); st.tw = { res, step: (now) => { const k = Math.min(1, (now - t0) / ms), e = ease(k); for (const p of ['x', 'z', 'tilt']) if (to[p] != null) st.cam[p] = lerp(from[p], to[p], e); if (to.dist != null) st.cam.dist = Math.exp(lerp(Math.log(from.dist), Math.log(to.dist), e)); if (to.az != null) st.cam.az = from.az + dA * e; if (k >= 1) { st.tw = null; res(); } } }; });
@@ -446,7 +447,7 @@ export async function mount(view, ctx) {
     raf = 0; if (!alive || !ctx.isActive()) return; raf = requestAnimationFrame(loop); const dt = Math.min(0.1, (now - last) / 1000); last = now; if (!world) return;
     upPos();
     if (st.tw) st.tw.step(now); else if (st.mode === 'guide' && now > st.free) { const f = follow(); if (f) { const k = 1 - Math.pow(0.001, dt); st.cam.x = lerp(st.cam.x, f.x, k); st.cam.z = lerp(st.cam.z, f.z, k); st.cam.az += angD(st.cam.az, f.az) * k; st.cam.tilt = lerp(st.cam.tilt, f.tilt, k); st.cam.dist = lerp(st.cam.dist, f.dist, k * 0.6); } }
-    if (st.orbit && !st.tw && !pts.size) st.cam.az += st.orbit * dt;
+    if (st.orbit && !st.tw && !pts.size) { st.cam.az += st.orbit * dt; if (ctx.story && st.cam.dist > (st.dollyMin || 0)) st.cam.dist *= 1 - 0.007 * dt; }
     $('#p3re').hidden = !(st.mode === 'guide' && now <= st.free); $('#p3n').style.transform = `rotate(${-st.cam.az}deg)`;
     ghost(st.mode === 'guide' || !!st.flying); const wk = st.mode === 'guide' && !!tgt; if (wk !== st.wake) { st.wake = wk; try { ctx.keepAwake(wk); } catch {} } applyCam(); for (const f of world.extra.upd) f(dt);
     const me = mePos(); meG.visible = !!me; if (me) { let [x, z] = xz(me.lat, me.lng); const s = clamp(st.cam.dist * 0.016, 1.2, 30), u = meG.userData; if (st.mode === 'guide' && st.G && st.G.off < Math.max(10, (me.acc || 15) * 0.7)) { x = lerp(meG.position.x, st.G.px, 0.25); z = lerp(meG.position.z, st.G.pz, 0.25); } else if (meG.visible) { x = lerp(meG.position.x, x, 0.2); z = lerp(meG.position.z, z, 0.2); } meG.position.set(x, 1.6, z); u.w.scale.setScalar(s); u.d.scale.setScalar(s); u.acc.scale.setScalar(Math.max(s * 1.6, Math.min(me.acc || 0, 80))); u.cone.visible = st.head != null; u.cone.scale.setScalar(s * 4.2); u.cone.rotation.z = -rad(st.head || 0);
@@ -499,7 +500,7 @@ export async function mount(view, ctx) {
   await build();
   if (ctx.query) { inp.value = ctx.query; inp.oninput(); }
   if (ctx.near && !tgt) { const p = NAV.pos || (await ctx.getPos().catch(() => null)); if (p && near(p)) { const a = xz(p.lat, p.lng); const b = pins.slice().sort((u, v) => Math.hypot(u.p.x - a[0], u.p.z - a[1]) - Math.hypot(v.p.x - a[0], v.p.z - a[1]))[0]; if (b) setTarget(b.g, true); } }
-  api.view = async (v) => { if (v.city && v.city !== city) { city = v.city; tgt = null; await build(); if (v.jump) Object.assign(st.cam, v.jump); } st.seq++; st.orbit = 0; await tween({ x: v.x, z: v.z, dist: v.dist, az: v.az, tilt: v.tilt }, v.ms || 2600); st.orbit = v.orbit || 0; };
+  api.view = async (v) => { if (v.city && v.city !== city) { city = v.city; tgt = null; await build(); if (v.jump) Object.assign(st.cam, v.jump); } st.seq++; st.orbit = 0; await tween({ x: v.x, z: v.z, dist: v.dist, az: v.az, tilt: v.tilt }, v.ms || 2600); st.dollyMin = v.dist * 0.72; st.orbit = v.orbit || 0; };
   api.phase = (ph) => { window.__p3ph = ph; st.ph = ph; if (world) light(); };
   raf = requestAnimationFrame(loop); if (ctx.story) { st.mode = 'free'; Object.assign(st.cam, { x: 0, z: 0, dist: 2600, az: 120, tilt: 74 }); } else intro(true);
   return api;
