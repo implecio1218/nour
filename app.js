@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '194';
+const APP_V = '195';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -4895,7 +4895,9 @@ async function viewPreparer(q) {
     const n = ui.querySelector('#prn'); if (n) setTimeout(() => { if (!n.isConnected) return; count(n, sc.gain.n); setTimeout(() => snd('bell'), sc.gain.n > 1000 ? 2200 : 900); const dc = ui.querySelector('#prdots'); if (dc) dots(dc, sc.gain.n); }, 900);
     let vd = host.querySelector('.prvid'); if (sc.vid) { if (!vd) { vd = document.createElement('video'); vd.className = 'prvid'; vd.muted = true; vd.loop = true; vd.playsInline = true; vd.setAttribute('playsinline', ''); host.insertBefore(vd, grade); } if (vd.dataset.s !== sc.vid) { vd.dataset.s = sc.vid; vd.src = 'data/vid/' + sc.vid; vd.style.objectPosition = sc.vpos || '50% 50%'; vd.style.transform = sc.vfx ? `translateY(${sc.vfx[1]}%) scale(${sc.vfx[0]})` : ''; vd.classList.remove('on'); vd.oncanplay = () => vd.classList.add('on'); vd.onerror = () => vd.remove(); vd.play().catch(() => {}); } } else if (vd) vd.remove();
     fph = sc.ph; fx.dataset.ph = sc.ph; grade.dataset.ph = sc.vid ? 'day' : sc.ph; const fl = fx.querySelector('.prflash'); fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go');
-    try { nvStop && nvStop(); speechSynthesis.cancel(); } catch {} snd('whoosh'); vizRun(sc.viz); setTimeout(() => showCap(0), sc.gain ? 2600 : 1500);
+    try { nvStop && nvStop(); speechSynthesis.cancel(); } catch {} snd('whoosh'); vizRun(sc.viz); { const vz = ui.querySelector('.prviz'); if (vz) { vz.onclick = () => vz.classList.toggle('mini'); setTimeout(() => my === tok && vz.isConnected && vz.classList.add('mini'), 9000); } }
+    const first = i === 0 && !ui.dataset.gen; if (first) { ui.dataset.gen = 1; const gn = document.createElement('div'); gn.className = 'prgen'; gn.innerHTML = `<small>Chapitre ${PARC.ch.indexOf(ch) + 1}</small><b>${esc(ch.t)}</b><span>${esc(ch.sub)}</span>`; host.appendChild(gn); setTimeout(() => gn.remove(), 4300); ui.classList.add('wait'); setTimeout(() => ui.classList.remove('wait'), 3600); }
+    setTimeout(() => showCap(0), (first ? 3900 : 0) + (sc.gain ? 2600 : 1500));
     if (gl) { try { gl.phase(sc.ph); await gl.view({ ...sc.cam, city: sc.city, orbit: sc.orbit, to: sc.to, toMs: sc.toMs, ms: 2800, jump: { x: sc.cam.x, z: sc.cam.z, dist: sc.cam.dist * 2.2, az: sc.cam.az - 50, tilt: 74 } }); } catch (er) { console.error(er); } }
   };
   let tx = null; ui.addEventListener('touchstart', (e) => { tx = e.touches.length === 1 ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, { passive: true }); ui.addEventListener('touchend', (e) => { if (!tx) return; const dx = e.changedTouches[0].clientX - tx[0], dy = e.changedTouches[0].clientY - tx[1]; tx = null; if (Math.abs(dx) > 70 && Math.abs(dx) > 2 * Math.abs(dy)) { const b = ui.querySelector(dx < 0 ? '#prnx' : '#prp'); if (b && !b.disabled) b.click(); } }, { passive: true });
