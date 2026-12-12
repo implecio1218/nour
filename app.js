@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '208';
+const APP_V = '209';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -4828,6 +4828,7 @@ function prVoyage2D(host, from, to, label, sub) { return new Promise((res) => {
   setTimeout(() => el.classList.add('out'), 5300); setTimeout(() => { el.remove(); res(); }, 6100); }); }
 async function viewPreparer(q) {
   const view = $('#view'); if (!PARC) PARC = await (await fetch('data/parcours.json')).json(); await portes(); const CHS = prList();
+  if (q.get('c') && !S.prItin) { location.replace('#/preparer'); return; }
   const ch = CHS.find((c) => c.id === q.get('c')) || null;
   if (!ch) { document.body.classList.remove('p3open');
     const ART = {
@@ -4856,13 +4857,13 @@ async function viewPreparer(q) {
         <button class="prac" data-it="mk"><video src="data/vid/kaaba-nuit.mp4" muted loop playsinline autoplay></video><span><i>01</i><b>La Mecque</b><em>d’abord</em><small>Vol vers Djeddah. L’ihram se prend en avion, la omra dès l’arrivée, puis Médine.</small></span></button>
         <button class="prac" data-it="md"><video src="data/vid/medine-dome.mp4" muted loop playsinline autoplay style="object-position:22% 50%"></video><span><i>02</i><b>Médine</b><em>d’abord</em><small>Quelques jours à Médine, puis l’ihram à Dhoul-Houlayfa et la route vers La Mecque.</small></span></button>
         <p>Le parcours suivra ton itinéraire. Tu pourras changer d’avis.</p>`;
-      document.body.appendChild(o); o.querySelectorAll('video').forEach((v) => v.play().catch(() => {}));
+      document.body.appendChild(o); o.querySelectorAll('video').forEach((v) => v.play().catch(() => {})); const og = setInterval(() => { if (!o.isConnected) return clearInterval(og); if (route.name !== 'preparer') { clearInterval(og); o.remove(); } }, 400);
       o.querySelectorAll('.prac').forEach((b) => (b.onclick = () => { S.prItin = b.dataset.it; save(); buzz(12); b.classList.add('pick'); o.classList.add('done'); setTimeout(() => { o.remove(); viewPreparer(new URLSearchParams()); }, 950); })); };
     view.insertAdjacentHTML('beforeend', `<button class="prredo" id="prredo">Tout revoir comme la première fois</button>`);
-    view.querySelector('#prredo').onclick = () => { delete S.prItin; S.prDone = {}; delete S.prPos; save(); try { sessionStorage.removeItem('prCold'); } catch {} delete view.dataset.asked; scrollTo(0, 0); viewPreparer(new URLSearchParams('')); };
+    view.querySelector('#prredo').onclick = () => { delete S.prItin; S.prDone = {}; delete S.prPos; delete S.prColdD; save(); try { sessionStorage.removeItem('prCold'); } catch {} delete view.dataset.asked; scrollTo(0, 0); viewPreparer(new URLSearchParams('')); };
     view.querySelector('#pritin').onclick = ask;
-    const askAuto = () => { if (!S.prItin && !view.dataset.asked) { view.dataset.asked = 1; setTimeout(() => route.name === 'preparer' && view.querySelector('#pritin') && ask(), 500); } };
-    let cold = false; try { cold = !sessionStorage.getItem('prCold'); sessionStorage.setItem('prCold', '1'); } catch {}
+    const askAuto = () => { if (!S.prItin) { setTimeout(() => route.name === 'preparer' && view.querySelector('#pritin') && ask(), 500); } };
+    const today = new Date().toDateString(); let cold = S.prColdD !== today && !sessionStorage.getItem('prCold'); if (cold) { S.prColdD = today; save(); }
     if (cold && !matchMedia('(prefers-reduced-motion: reduce)').matches) { const co = document.createElement('div'); co.className = 'prcold'; co.innerHTML = `<video src="data/vid/kaaba-haut.mp4" muted loop playsinline autoplay></video><i></i><div><small>Nour</small><b>Un jour, tu seras là.</b><span>Prépare-toi comme si c’était demain.</span></div><em>Toucher pour passer</em>`; document.body.appendChild(co); let done = false; const fin = () => { if (done) return; done = true; co.classList.add('out'); setTimeout(() => co.remove(), 900); askAuto(); }; co.onclick = fin; setTimeout(fin, 7500); const ob = setInterval(() => { if (route.name !== 'preparer' || !co.isConnected) { clearInterval(ob); co.remove(); } }, 400); } else askAuto();
     const dl = view.querySelector('#prdl'), dlv = dl && dl.querySelector('b'), dlp = dl && dl.querySelector('i'); if (dl) dl.onclick = async () => { if (dl.dataset.run) { dl.dataset.stop = 1; return; } const all = []; for (const c of CHS) for (const sc of c.scenes) for (const x of prCaps(sc)) all.push(prSay(x)); dl.dataset.run = 1; let done = 0, bad = 0;
       for (const t of all) { if (!dl.isConnected || dl.dataset.stop) break; if (!(await prWarm(t))) bad++; done++; dlv.textContent = `${done} sur ${all.length}${bad ? ' · ' + bad + ' échecs' : ''}`; dlp.style.width = (100 * done / all.length) + '%'; }
