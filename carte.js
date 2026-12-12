@@ -131,7 +131,9 @@ function addKaaba(grp, extra) {
   const mk = (t) => new T.MeshStandardMaterial({ map: t, roughness: 0.82, metalness: 0.05 }), plain = face(false);
   const k = new T.Mesh(new T.BoxGeometry(W, H, D), [mk(plain), mk(plain), new T.MeshStandardMaterial({ color: '#111', roughness: 0.9 }), mk(plain), mk(plain), mk(face(true))]);
   k.position.y = H / 2 + 0.4; k.castShadow = true; const g = new T.Group(); g.add(k);
+  { const TL = new T.TextureLoader(), put = (u, ms) => TL.load(u, (t) => { t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; for (const m of ms) { m.map = t; m.roughness = 0.78; m.needsUpdate = true; } }, undefined, () => {}); put('data/kaaba/face.jpg', [k.material[0], k.material[1], k.material[3], k.material[4]]); put('data/kaaba/porte.jpg', [k.material[5]]); }
   const base = new T.Mesh(new T.BoxGeometry(W + 0.9, 0.5, D + 0.9), new T.MeshStandardMaterial({ color: '#e9e4d6', roughness: 0.5 })); base.position.y = 0.25; g.add(base);
+  new T.TextureLoader().load('data/kaaba/marbre.jpg', (t) => { t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(3, 1); base.material.map = t; base.material.color.set('#ffffff'); base.material.roughness = 0.28; base.material.needsUpdate = true; }, undefined, () => {});
   const hijr = new T.Mesh(new T.TorusGeometry(8.2, 0.75, 6, 28, Math.PI), new T.MeshStandardMaterial({ color: '#f4f1e8', roughness: 0.45 })); hijr.rotation.x = -Math.PI / 2; hijr.rotation.z = -Math.PI / 2; hijr.scale.z = 1.9; hijr.position.set(W / 2 + 0.3, 0.3, 0); g.add(hijr);
   const maq = new T.Mesh(new T.SphereGeometry(1.1, 12, 10), new T.MeshStandardMaterial({ color: '#e2bb55', metalness: 0.85, roughness: 0.25, emissive: '#ffcf70', emissiveIntensity: 0.12 })); maq.scale.y = 1.5; maq.position.set(-1.5, 1.7, -D / 2 - 11); g.add(maq);
   g.rotation.y = rot; grp.add(g);
