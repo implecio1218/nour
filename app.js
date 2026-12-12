@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '168';
+const APP_V = '169';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -239,7 +239,7 @@ async function ckLive() {
     ['n_aud', 'Coran à écouter sans internet', aud ? `${aud} sourates téléchargées` : 'Dans Réglages, un toucher pour télécharger', aud >= 30, '#/reglages'],
     ['n_rem', 'Rappels activés', R.on ? (R.pr ? `Avant chaque prière : ${R.pr} min` : 'Active aussi « Avant chaque prière »') : 'Adhkar et prières, à l’heure de La Mecque', !!(R.on && R.pr), '#/reglages?r=1'],
     ['n_bak', 'Sauvegarde complète faite', bak ? `Le ${new Date(bak).toLocaleDateString('fr-FR')}` : 'Tes douas et réglages, si le téléphone casse', !!bak && Date.now() - bak < 30 * 864e5, '#/reglages'],
-    ['n_hot', 'Hôtel enregistré dans « Me repérer »', hotel ? 'Fait' : 'À faire en arrivant, devant l’hôtel', hotel, '#/reperes'],
+    ['n_hot', 'Hôtel enregistré dans « Me repérer »', hotel ? 'Fait' : 'À faire en arrivant, devant l’hôtel', hotel, '#/porte?open=add'],
   ];
 }
 async function viewDepart() {
@@ -470,7 +470,7 @@ async function go() {
   document.body.classList.remove('reading', 'sunmode'); if (route.name === 'continu') keepAwake(false);
   D.stop(); if (P.queue) { P.el.pause(); P.queue = null; }
   if (CAR.on && !h.startsWith('#/voiture')) { carStop(); keepAwake(false); }
-  if (!h.startsWith('#/reperes') && !h.startsWith('#/porte')) navStop();
+  if (!h.startsWith('#/porte')) navStop();
   if (!h.startsWith('#/porte')) { P3.on = false; document.body.classList.remove('p3open'); if (P3.gl) { try { P3.gl.destroy(); } catch {} P3.gl = null; } }
   if (!h.startsWith('#/kaaba') && typeof kbStop === 'function') kbStop();
   if (!h.startsWith('#/omra/run') && typeof autoStop === 'function') autoStop();
@@ -507,7 +507,7 @@ async function go() {
   else if (p[0] === 'explorer') { route = { name: 'explorer' }; await viewExplorer(); window.scrollTo(0, 0); }
   else if (p[0] === 'kaaba') { route = { name: 'kaaba' }; await viewKaaba(); window.scrollTo(0, 0); }
   else if (p[0] === 'traduire') { route = { name: 'traduire' }; await viewTraduire(); }
-  else if (p[0] === 'reperes') { route = { name: 'reperes' }; await viewReperes(); window.scrollTo(0, 0); }
+  else if (p[0] === 'reperes') { location.replace('#/porte?open=' + (q.get('open') || 'lieux')); return; }
   else if (p[0] === 'porte') { route = { name: 'porte' }; await viewPorte(q); window.scrollTo(0, 0); }
   else if (p[0] === 'reglages') { route = { name: 'reglages' }; if (q.get('n')) S.radvOpen = true; await viewReglages(); if (q.get('r')) $('#remset')?.scrollIntoView({ block: 'center' }); if (q.get('n')) $('#nomin')?.focus(); }
   else if (p[0] === 'prieres') { route = { name: 'prieres' }; await viewPrieres(); }
@@ -565,7 +565,7 @@ const FEATS = [
     ['#/omra/run?m=m', 'Visite de Médine', 'Mosquée du Prophète ﷺ, Rawdah, salam, Quba, Baqî‘'],
     ['#/depart', 'Avant le départ', 'La checklist : papiers, ihram, téléphone'],
     ['#/continu', 'Douas en continu', 'Pour le tawaf et le sa’i, l’une après l’autre'],
-    ['#/reperes', 'Me repérer', 'Mes lieux, boussole, itinéraire, « je suis perdu »'],
+    ['#/porte', 'Me repérer', 'Carte 3D, portes, mes lieux, « je suis perdu »'],
     ['#/traduire', 'Traduire', 'Arabe, anglais, ourdou… à voix haute'],
     ['#/groupe', 'Mon groupe', 'Rendez-vous, se retrouver dans la foule, qui fait quoi'],
   ]],
@@ -2486,7 +2486,7 @@ async function nourGesture(q0) {
   if (has(/(installe|ajoute|mets?)\w* (nour|l appli|l application) (sur|a) (mon |l )?(ecran|telephone|accueil)|^installe (nour|l appli)/)) return { html: ngOk('Installer Nour'), run: () => { closeNour(); installPop(true); } };
   // groupe
   const grp = has(/\bgroupes?\b/);
-  if (has(/^(je suis perdu|je me suis perdu|je suis perdue|je me suis perdue|perdu|au secours|j ai perdu (le|mon) groupe|je ne trouve plus (le|mon) groupe)/)) return { html: ngOk('Je t’aide', gMe() ? 'Alerte au groupe et retour au point de rendez-vous' : 'Tes repères et la flèche vers l’hôtel'), run: () => gMe() ? ngGo('#/groupe', '#gmsgs', () => gLostSheet()) : ngGo('#/reperes') };
+  if (has(/^(je suis perdu|je me suis perdu|je suis perdue|je me suis perdue|perdu|au secours|j ai perdu (le|mon) groupe|je ne trouve plus (le|mon) groupe)/)) return { html: ngOk('Je t’aide', gMe() ? 'Alerte au groupe et retour au point de rendez-vous' : 'Tes repères et la flèche vers l’hôtel'), run: () => gMe() ? ngGo('#/groupe', '#gmsgs', () => gLostSheet()) : ngGo('#/porte?open=perdu', '#p3') };
   let m = q0.match(/^(?:\s*(?:nour|stp|s'il te pla[iî]t)[ ,]+)*(?:dis|envoie|écris|ecris|préviens|previens|annonce|transmets)\s+(?:au|à mon|a mon|à tout le|a tout le|dans le|le|à la|a la)\s+(?:groupe|famille)\s*(?:que|qu'|:|,)?\s*([\s\S]{2,})$/i);
   if (m && !gMe()) return { html: ngNoGrp() };
   if (m && gMe()) { const tx = m[1].trim().replace(/^./, (c) => c.toUpperCase()); return { html: ngOk('Message envoyé au groupe', esc(tx)), run: () => ngGo('#/groupe', '#gmsgs', () => gSay(tx)) }; }
@@ -2510,8 +2510,8 @@ async function nourGesture(q0) {
     if (has(/^(les |toutes les |liste des )?portes/) || /^(ouvre|montre|affiche) (les |la liste des )?portes/.test(n)) return { html: ngOk('Les portes'), run: () => ngGo('#/porte?c=' + portCity(n), '#p3') };
   }
   // repères
-  if (has(/(enregistre|sauvegarde|memorise|note|garde|retiens|marque)\w* (ma position|cet endroit|ce lieu|ici|l endroit|mon hotel|l hotel|la porte|cette porte|le parking|ou je suis|ou je me suis gare|mon emplacement|la voiture)/)) return { html: ngOk('J’enregistre ce lieu', 'Choisis son nom : hôtel, porte, rendez-vous…'), run: () => ngGo('#/reperes', '#padd2', (b) => b && b.click()) };
-  if (has(/(ramene|guide|emmene|conduis|amene)\w* moi|ou est (mon hotel|l hotel|la porte|ma porte|le parking|ma voiture)|retrouve (mon hotel|l hotel|ma porte|le parking)|(direction|chemin) (de |vers )?(l |mon )?hotel|rentrer a l hotel|mes (lieux|reperes)/)) return { html: ngOk('Tes repères', 'La flèche te guide'), run: () => ngGo('#/reperes') };
+  if (has(/(enregistre|sauvegarde|memorise|note|garde|retiens|marque)\w* (ma position|cet endroit|ce lieu|ici|l endroit|mon hotel|l hotel|la porte|cette porte|le parking|ou je suis|ou je me suis gare|mon emplacement|la voiture)/)) return { html: ngOk('J’enregistre ce lieu', 'Choisis son nom : hôtel, porte, rendez-vous…'), run: () => ngGo('#/porte?open=add', '#p3') };
+  if (has(/(ramene|guide|emmene|conduis|amene)\w* moi|ou est (mon hotel|l hotel|la porte|ma porte|le parking|ma voiture)|retrouve (mon hotel|l hotel|ma porte|le parking)|(direction|chemin) (de |vers )?(l |mon )?hotel|rentrer a l hotel|mes (lieux|reperes)/)) return { html: ngOk('Tes lieux', 'Choisis : la flèche te guide'), run: () => ngGo('#/porte?open=lieux', '#p3') };
   // traduction
   m = n.match(/^(traduis|traduit|traduire|tu peux traduire|comment (on )?dit on|comment dire|comment je dis|dis en (arabe|anglais|ourdou|turc|indonesien|bengali))\s*(.*)$/);
   if (m) {
@@ -2659,7 +2659,7 @@ const DUA_Q = /\b(dou?aa?s?|du.?a|invocations?|invoquer|que dire|quoi dire|formu
 const HAD_Q = /\b(hadiths?|hadis|sunna)\b/i;
 const DUA_ALIAS = [[/\b(mal|douleur|malad\w*|souffr\w*|hopital)\b/, /malad|douleur|mal |souffr|gueri|visite/], [/triste|souci|angoiss|deprim|stress/, /souci|tristesse|angoisse/], [/\bpeur\b|crain|effray/, /peur|frayeur|crain|effroi/], [/tawaf|tour/, /pierre noire|yemenite|tawaf|kaaba/], [/sa.?i\b|safa|marwa/, /safa|marwa/], [/talbiy|ihram/, /talbiy|ihram/], [/arafa/, /arafa/], [/zamzam/, /zamzam/]];
 const APP_LINKS = [
-  [/perdu|perd[su]?\b|perdre|egare|retrouv|foule|separe|plus (?:la|le) voir|hotel|porte|rentrer|parking/, '#/reperes', 'Me repérer', 'Tes lieux enregistrés, la flèche vers l’hôtel ou le point de rendez-vous, et « Je suis perdu » avec une photo'],
+  [/perdu|perd[su]?\b|perdre|egare|retrouv|foule|separe|plus (?:la|le) voir|hotel|porte|rentrer|parking/, '#/porte', 'Me repérer', 'La carte 3D, tes lieux enregistrés, la flèche vers l’hôtel ou la porte, et « Je suis perdu » avec une photo'],
   [/tradui|langue|parler (?:arabe|anglais)|comprend|interpret|chauffeur|taxi/, '#/traduire', 'Traduire', 'Parle en français, la phrase est traduite et lue à voix haute dans sa langue'],
   [/medine|rawda|rawdah|quba|baqi|uhud|ohod|nabawi|mosquee du prophete|tombe du prophete/, '#/omra/run?m=m', 'Ma visite à Médine', 'Mosquée du Prophète ﷺ, Rawdah, salam, Quba, Baqî‘, Uhud, étape par étape'],
   [/heure.{0,6}priere|horaire|adhan|qibla/, '#/prieres', 'Heures de prière', 'Calculées là où tu es, avec la qibla'],
@@ -4784,12 +4784,12 @@ async function viewPorte(q) {
       const t0 = q.get('g') ? PORTES.all.find((g) => g.id === q.get('g')) : null;
       P3.on = true; window.__P3 = P3;
       P3.gl = await mod.mount(view, { city: t0 ? t0.city : q.get('c') || portCity(''), target: t0, near: q.get('near') === '1', PORTES, NAV, S, save, esc, nrm, geoDist, geoBear, fmtDist, cardinal, say, buzz, toast, plIcon, getPos, navStart, backIcon: I.back,
-        places: () => (S.places || []), members: () => (G.st && G.st.members ? G.st.members.filter((m) => m.pos && m.mid !== (G.st.me || '')) : []),
+        places: () => (S.places || []), openPlaces: () => portOpen('lieux'), openLost: () => portOpen('perdu'), members: () => (G.st && G.st.members ? G.st.members.filter((m) => m.pos && m.mid !== (G.st.me || '')) : []),
         isActive: () => P3.on && route.name === 'porte', onTarget: (g) => { try { history.replaceState(null, '', g && /^(mk|md)/.test(g.id) ? '#/porte?g=' + g.id : '#/porte?c=' + (g ? g.city : portCity(''))); } catch {} } });
-      P3.st = P3.gl.st; P3.setHead = P3.gl.setHead; return;
+      P3.st = P3.gl.st; P3.setHead = P3.gl.setHead; if (q.get('open')) portOpen(q.get('open')); return;
     } catch (er) { console.error('carte 3D', er); P3.gl = null; }
   }
-  return viewPorteLite(q);
+  await viewPorteLite(q); if (q.get('open')) portOpen(q.get('open'));
 }
 async function viewPorteLite(q) {
   const view = $('#view');
@@ -4836,7 +4836,7 @@ async function viewPorteLite(q) {
     <div class="p3sky"></div><div class="p3dust"></div>
     <div class="p3stage" id="p3st"></div>
     <div class="p3top">
-      <a class="icon-btn glass" href="#/reperes" aria-label="Retour">${I.back}</a>
+      <a class="icon-btn glass" href="#/omra" aria-label="Retour">${I.back}</a>
       <div class="p3q"><input id="p3in" placeholder="Porte 79, Fahd, Marwa…" inputmode="search" autocomplete="off"><div class="p3res" id="p3res"></div></div>
       <button class="p3city" id="p3city">La Mecque</button>
     </div>
@@ -4953,111 +4953,80 @@ async function viewPorteLite(q) {
   if (st.near) { const p = NAV.pos || (await getPos().catch(() => null)); const c0 = portInMd(p) ? 'md' : 'mk'; const nr = p ? portNear(p, c0) : null; if (nr && nr.d < 4000) { tgt = nr.g; if (c0 !== city) { city = c0; build(); } } }
   intro(true);
 }
-async function viewReperes() {
-  const view = $('#view'); if (!S.places) S.places = [];
-  const LOST_GOALS = [['mataf', 'Le mataf', 'tawaf', PL_IC.kaaba], ['masa', 'Le Mas’â', 'sa’i', '<path d="M4 18c3-6 13-6 16 0M6 18v-3M18 18v-3M9 9h6"/>'], ['sortie', 'Ma sortie', 'porte', PL_IC.porte], ['wc', 'Ablutions', 'toilettes', '<path d="M12 3s5 6 5 10a5 5 0 0 1-10 0c0-4 5-10 5-10z"/>'], ['zamzam', 'Zamzam', 'eau', '<path d="M7 3h10l-1.5 17a2 2 0 0 1-2 2h-3a2 2 0 0 1-2-2z"/><path d="M7.5 8h9"/>'], ['lift', 'Ascenseur', 'fauteuil', '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 9l3-3 3 3M9 15l3 3 3-3"/>']];
-  let goal = S.lostGoal2 || 'mataf'; let ref = S.lostRef || '';
-  const all = () => [...S.places, ...PL_FIXED];
-  const draw = () => {
-    const P = all(); const hasPos = !!NAV.pos;
-    view.innerHTML = `<section class="rhero"><div class="pat"></div>
-      <svg class="rrose" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="54" fill="none" stroke="#3dd6c0" stroke-opacity=".35"/><circle cx="60" cy="60" r="40" fill="none" stroke="#3dd6c0" stroke-opacity=".18" stroke-dasharray="2 4"/><path d="M60 10l7 50-7 50-7-50z" fill="#3dd6c0" opacity=".85"/><path d="M10 60l50-6 50 6-50 6z" fill="#3dd6c0" opacity=".35"/><text x="60" y="8" text-anchor="middle" font-size="9" font-weight="800" fill="#3dd6c0">N</text></svg>
-      <a class="icon-btn glass" href="#/omra" aria-label="Retour">${I.back}</a>
-      <span class="kicker" style="color:var(--teal);margin-top:14px;display:block">Ne jamais te perdre</span><h1>Me repérer</h1>
-      <p>Tes lieux, la boussole vers chacun, l’itinéraire à pied, et Nour qui lit les panneaux en photo.</p>
-      <div class="rgps ${hasPos ? 'ok' : ''}"><i></i>${hasPos ? `Position trouvée · précision ± ${Math.round(NAV.pos.acc)} m` : 'Recherche de ta position…'}</div></section>
-
-    <section class="rsec"><div class="rsh"><h2>Je suis perdu</h2><small>Photo d’un panneau ou d’une porte</small></div>
-      <div class="lgrid">${LOST_GOALS.map(([k, t, s2, ic]) => `<button class="lg ${goal === k ? 'on' : ''}" data-g="${k}"><span class="lgi"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ic}</svg></span><b>${t}</b><small>${s2}</small></button>`).join('')}</div>
-      ${P.length ? `<div class="rrefs"><span>Mon repère :</span>${[['', 'Aucun'], ...S.places.map((p) => [p.id, p.n])].map(([id, n]) => `<button class="${ref === id ? 'on' : ''}" data-r="${id}">${esc(n)}</button>`).join('')}</div>` : ''}
-      <button class="rshot" id="lgo"><span class="rsi"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span><span style="flex:1;min-width:0"><b>Prendre la photo</b><small>Nour lit les panneaux et te dit quoi faire</small></span></button>
-      <input type="file" id="lfile" accept="image/*" capture="environment" hidden><div id="lres"></div></section>
-
-    ${PORTES ? (() => { const city = portInMd(NAV.pos) ? 'md' : 'mk'; const nr = hasPos && geoDist(NAV.pos, PORTES[city][0]) < 3000 ? portNear(NAV.pos, city) : null; return `<section class="rsec" id="psec">
-      <a class="p3card" href="#/porte?c=${city}${nr ? '&near=1' : ''}"><span class="p3cv" aria-hidden="true"><i></i><i></i><i></i><b></b></span><span class="p3ct"><small>${city === 'md' ? 'Masjid an-Nabawî ﷺ' : 'Masjid al-Harâm'} · hors ligne</small><b>Carte 3D</b><em>${nr ? `La plus proche : ${esc(nr.g.t)} · ${fmtDist(nr.d)}` : `${PORTES[city].length} portes · touche, Nour te guide`}</em></span><span class="p3go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span></a></section>`; })() : ''}
-    <section class="rsec"><div class="rsh"><h2>Mes lieux</h2><small>${NAV.head != null ? 'Les flèches suivent ton téléphone' : 'Flèches orientées nord en haut'}</small></div>
-      ${NAV.needPerm && NAV.head == null ? '<button class="act" id="rcomp">Activer la boussole</button>' : ''}
-      <div class="plist">${P.map((p) => { const d = hasPos ? geoDist(NAV.pos, p) : null; const b = hasPos ? geoBear(NAV.pos, p) : 0; const rot = NAV.head != null ? b - NAV.head : b;
-        return `<div class="pl" data-id="${p.id}"><span class="pli">${plIcon(p.ic)}</span><span class="plm"><b>${esc(p.n)}</b><small>${d == null ? 'Position en attente' : d < 25 ? 'Tu y es' : `${fmtDist(d)} · vers ${cardinal(b)}${d < 6000 ? ` · ≈ ${Math.max(1, Math.round(d / 65))} min à pied` : ''}`}</small></span>
-          <span class="parr" style="--r:${rot}deg">${d != null && d >= 25 ? '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 4l9 26-9-6-9 6z" fill="currentColor"/></svg>' : '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="7" fill="currentColor"/></svg>'}</span>
-          <span class="plb"><a class="plgo" href="${mapsUrl(p)}" target="_blank" rel="noopener">Y aller</a>${p.fixed ? '' : `<button class="plx" data-x="${p.id}" aria-label="Modifier">⋯</button>`}</span></div>`; }).join('')}</div>
-      <button class="act primary" id="padd2">${plIcon('rdv')}<span style="flex:1">Enregistrer ma position ici</span></button>
-      <button class="act" id="pshare">${'<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>'}<span style="flex:1">Envoyer ma position à un proche</span></button>
-      <p class="muted" style="font-size:12.5px;line-height:1.5;margin:10px 2px 0">Dehors et sur le mataf à ciel ouvert, la position est précise. Sous les toits et dans les étages, le GPS peut se tromper de plusieurs dizaines de mètres : fie-toi alors aux panneaux et à la photo.</p></section>`;
-    bind();
-  };
-  const upd = (light) => {
-    if (route.name !== 'reperes') { navStop(); return; }
-    if (light) { if (NAV.head == null) return; view.querySelectorAll('.pl').forEach((el) => { const p = all().find((z) => z.id === el.dataset.id); if (!p || !NAV.pos) return; const b = geoBear(NAV.pos, p); el.querySelector('.parr').style.setProperty('--r', `${b - NAV.head}deg`); }); return; }
-    const P0 = upd.last; const moved = !P0 || !NAV.pos || geoDist(P0, NAV.pos) > 12;
-    if (!moved && P0 && NAV.pos) { const g = view.querySelector('.rgps'); if (g) g.lastChild.textContent = `Position trouvée · précision ± ${Math.round(NAV.pos.acc)} m`; return upd(true); }
-    if (document.activeElement && view.contains(document.activeElement) && /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
-    upd.last = NAV.pos ? { lat: NAV.pos.lat, lng: NAV.pos.lng } : null;
-    const y = window.scrollY; draw(); window.scrollTo(0, y);
-  };
-  const bind = () => {
-    view.querySelectorAll('[data-g]').forEach((b) => (b.onclick = () => { goal = b.dataset.g; S.lostGoal2 = goal; save(); view.querySelectorAll('[data-g]').forEach((x) => x.classList.toggle('on', x === b)); }));
-    view.querySelectorAll('[data-r]').forEach((b) => (b.onclick = () => { ref = b.dataset.r; S.lostRef = ref; save(); view.querySelectorAll('[data-r]').forEach((x) => x.classList.toggle('on', x === b)); }));
-    const rc = $('#rcomp'); if (rc) rc.onclick = () => NAV.needPerm && NAV.needPerm();
-    view.querySelectorAll('#psec [data-port]').forEach((b) => (b.onclick = () => portGuide(b.dataset.port)));
-    view.querySelectorAll('[data-psc]').forEach((b) => (b.onclick = () => { S.pcity = b.dataset.psc; buzz(8); upd(); }));
-    const pq = $('#pq'); if (pq) { const city = S.pcity || (portInMd(NAV.pos) ? 'md' : 'mk'); pq.oninput = () => { const t = nrm(pq.value).trim(); const box = $('#pres'); if (!t) { box.innerHTML = ''; return; } const L = PORTES[city].filter((g) => (g.num && g.num.split('-').some((x) => x === t || x.startsWith(t))) || g.k.includes(t) || nrm(g.t).includes(t)).slice(0, 6); box.innerHTML = L.length ? L.map((g) => portRow(g, NAV.pos)).join('') : '<p class="muted" style="margin:8px 2px">Aucune porte ne correspond.</p>'; box.querySelectorAll('[data-port]').forEach((b) => (b.onclick = () => portGuide(b.dataset.port))); }; if (S.pq) { pq.value = S.pq; pq.oninput(); } pq.addEventListener('input', () => { S.pq = pq.value; }); }
-    const pa = $('#pall'); if (pa) pa.onclick = () => portAll(S.pcity || (portInMd(NAV.pos) ? 'md' : 'mk'));
-    $('#lgo').onclick = () => {
-      const out = $('#lres');
-      if (!aiOK()) { out.innerHTML = `<div class="nwarn" style="margin-top:12px">Ajoute d’abord ta clé Claude dans les Réglages : c’est elle qui permet à Nour de lire la photo.</div>`; return; }
-      if (!navigator.onLine) { out.innerHTML = `<div class="nwarn" style="margin-top:12px">Pas de connexion pour l’instant. Les flèches de « Mes lieux » marchent sans internet, et un agent de la mosquée peut t’aider.</div>`; return; }
-      $('#lfile').click();
+/* ---------- Mes lieux, « Je suis perdu » : fiches utilisées depuis la carte ---------- */
+const LOST_GOALS = [['mataf', 'Le mataf', 'tawaf', PL_IC.kaaba], ['masa', 'Le Mas’â', 'sa’i', '<path d="M4 18c3-6 13-6 16 0M6 18v-3M18 18v-3M9 9h6"/>'], ['sortie', 'Ma sortie', 'porte', PL_IC.porte], ['wc', 'Ablutions', 'toilettes', '<path d="M12 3s5 6 5 10a5 5 0 0 1-10 0c0-4 5-10 5-10z"/>'], ['zamzam', 'Zamzam', 'eau', '<path d="M7 3h10l-1.5 17a2 2 0 0 1-2 2h-3a2 2 0 0 1-2-2z"/><path d="M7.5 8h9"/>'], ['lift', 'Ascenseur', 'fauteuil', '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 9l3-3 3 3M9 15l3 3 3-3"/>']];
+function placesChanged() { save(); try { if (P3.gl && P3.gl.refreshPlaces) P3.gl.refreshPlaces(); } catch {} }
+function placeAddSheet(done) {
+  if (!S.places) S.places = []; let ty = S.places.some((p) => p.ic === 'hotel') ? 'porte' : 'hotel';
+  sheet(`<span class="kicker" style="color:var(--teal)">Nouveau lieu</span><h2 style="margin-top:6px">Enregistrer ta position</h2>
+    <div class="ptypes">${PL_TYPES.map(([k, t]) => `<button data-t="${k}" class="${k === ty ? 'on' : ''}">${plIcon(k, 20)}<span>${t}</span></button>`).join('')}</div>
+    <label class="flabel" style="margin-top:12px">Nom<input id="pnm" class="nomin" value="${esc(PL_TYPES.find(([k]) => k === ty)[1])}" maxlength="40"></label>
+    <p class="muted" id="pacc" style="font-size:13px;margin:10px 0 0">${NAV.pos ? `Précision actuelle : ± ${Math.round(NAV.pos.acc)} m${NAV.pos.acc > 40 ? ' · attends quelques secondes à découvert pour plus de précision' : ''}` : 'Recherche de ta position…'}</p>
+    <button class="act primary" id="psv">${CHECK}<span style="flex:1">Enregistrer ici</span></button>`, (p) => {
+    p.querySelectorAll('[data-t]').forEach((b) => (b.onclick = () => { ty = b.dataset.t; p.querySelectorAll('[data-t]').forEach((x) => x.classList.toggle('on', x === b)); const nm = p.querySelector('#pnm'); if (PL_TYPES.some(([, t]) => t === nm.value) || !nm.value) nm.value = PL_TYPES.find(([k]) => k === ty)[1]; }));
+    p.querySelector('#psv').onclick = async () => {
+      const pos = NAV.pos || (await getPos().catch(() => null)); if (!pos) { toast('Position pas encore trouvée, réessaie dans quelques secondes'); return; }
+      const pl = { id: 'p' + Date.now(), n: p.querySelector('#pnm').value.trim() || 'Mon lieu', ic: ty, lat: pos.lat, lng: pos.lng, acc: Math.round(pos.acc || 0), t: Date.now() };
+      S.places = [pl, ...S.places]; if (!S.lostRef) S.lostRef = pl.id; placesChanged(); closeSheet(); toast(`« ${pl.n} » enregistré`); if (done) done(pl);
     };
-    $('#lfile').onchange = async (e) => {
-      const f = e.target.files[0]; if (!f) return; const out = $('#lres');
+  });
+}
+function placeEditSheet(pl, done) {
+  sheet(`<h2>${esc(pl.n)}</h2><p class="muted" style="font-size:13px">Enregistré le ${new Date(pl.t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}${pl.acc ? ` · précision ± ${pl.acc} m` : ''}</p>
+    <label class="flabel">Renommer<input id="prn" class="nomin" value="${esc(pl.n)}" maxlength="40"></label>
+    <button class="act" id="pup">${plIcon('rdv')}<span style="flex:1">Remplacer par ma position actuelle</span></button>
+    <a class="act" href="${mapsUrl(pl)}" target="_blank" rel="noopener">${plIcon('rdv')}<span style="flex:1">Itinéraire dans Google Maps</span></a>
+    <button class="act" id="pdel" style="color:#ff9c7a">Supprimer ce lieu</button>`, (p) => {
+    p.querySelector('#prn').onchange = (e) => { pl.n = e.target.value.trim() || pl.n; placesChanged(); };
+    p.querySelector('#pup').onclick = () => { if (!NAV.pos) { toast('Position pas encore trouvée'); return; } Object.assign(pl, { lat: NAV.pos.lat, lng: NAV.pos.lng, acc: Math.round(NAV.pos.acc), t: Date.now() }); placesChanged(); closeSheet(); toast('Position mise à jour'); if (done) done(); };
+    p.querySelector('#pdel').onclick = (e) => { if (!e.currentTarget.dataset.ok) { e.currentTarget.dataset.ok = 1; e.currentTarget.textContent = 'Touche encore pour confirmer'; return; } S.places = S.places.filter((z) => z !== pl); if (S.lostRef === pl.id) S.lostRef = ''; placesChanged(); closeSheet(); if (done) done(); };
+  });
+}
+function placesSheet(onPick) {
+  if (!S.places) S.places = []; const P = [...S.places, ...PL_FIXED], pos = NAV.pos || store.get('pos', null);
+  sheet(`<h2>Mes lieux</h2>
+    <div class="plist2" style="margin-top:10px">${P.map((p) => { const d = pos ? geoDist(pos, p) : null; return `<div class="prow2"><button class="prow" data-pl="${p.id}"><span class="pnum" style="background:rgba(61,214,192,.16);color:var(--teal)">${plIcon(p.ic, 22)}</span><span class="pmid"><b>${esc(p.n)}</b><small>${d == null ? 'Touche pour être guidé' : d < 25 ? 'Tu y es' : `${fmtDist(d)} · vers ${cardinal(geoBear(pos, p))}${d < 6000 ? ` · ≈ ${Math.max(1, Math.round(d / 65))} min à pied` : ''}`}</small></span></button>${p.fixed ? '' : `<button class="plx" data-x="${p.id}" aria-label="Modifier">⋯</button>`}</div>`; }).join('')}</div>
+    <button class="act primary" id="padd2">${plIcon('rdv')}<span style="flex:1">Enregistrer ma position ici</span></button>
+    <button class="act" id="pshare"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg><span style="flex:1">Envoyer ma position à un proche</span></button>`, (pn) => {
+    pn.querySelectorAll('[data-pl]').forEach((b) => (b.onclick = () => { const p = P.find((z) => z.id === b.dataset.pl); closeSheet(); if (p && onPick) onPick(p); }));
+    pn.querySelectorAll('[data-x]').forEach((b) => (b.onclick = () => { const pl = S.places.find((z) => z.id === b.dataset.x); if (pl) placeEditSheet(pl, () => placesSheet(onPick)); }));
+    pn.querySelector('#padd2').onclick = () => placeAddSheet(() => placesSheet(onPick));
+    pn.querySelector('#pshare').onclick = async () => { const q = NAV.pos || (await getPos().catch(() => null)); if (!q) { toast('Position pas encore trouvée'); return; } const url = `https://maps.google.com/?q=${q.lat.toFixed(6)},${q.lng.toFixed(6)}`; try { if (navigator.share) await navigator.share({ title: 'Ma position', text: 'Je suis ici :', url }); else { await navigator.clipboard.writeText(`Je suis ici : ${url}`); toast('Lien de ta position copié'); } } catch {} };
+  });
+}
+function lostSheet() {
+  if (!S.places) S.places = []; let goal = S.lostGoal2 || 'mataf', ref = S.lostRef || '';
+  sheet(`<span class="kicker" style="color:var(--teal)">Je suis perdu</span><h2 style="margin-top:6px">Où veux-tu aller ?</h2>
+    <div class="lgrid">${LOST_GOALS.map(([k, t, s2, ic]) => `<button class="lg ${goal === k ? 'on' : ''}" data-g="${k}"><span class="lgi"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ic}</svg></span><b>${t}</b><small>${s2}</small></button>`).join('')}</div>
+    ${S.places.length ? `<div class="rrefs"><span>Mon repère :</span>${[['', 'Aucun'], ...S.places.map((p) => [p.id, p.n])].map(([id, n]) => `<button class="${ref === id ? 'on' : ''}" data-r="${id}">${esc(n)}</button>`).join('')}</div>` : ''}
+    <button class="rshot" id="lgo"><span class="rsi"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span><span style="flex:1;min-width:0"><b>Prendre la photo</b><small>D’un panneau ou d’une porte : Nour te dit quoi faire</small></span></button>
+    <input type="file" id="lfile" accept="image/*" capture="environment" hidden><div id="lres"></div>`, (pn) => {
+    const q = (x) => pn.querySelector(x);
+    pn.querySelectorAll('[data-g]').forEach((b) => (b.onclick = () => { goal = b.dataset.g; S.lostGoal2 = goal; save(); pn.querySelectorAll('[data-g]').forEach((x) => x.classList.toggle('on', x === b)); }));
+    pn.querySelectorAll('[data-r]').forEach((b) => (b.onclick = () => { ref = b.dataset.r; S.lostRef = ref; save(); pn.querySelectorAll('[data-r]').forEach((x) => x.classList.toggle('on', x === b)); }));
+    q('#lgo').onclick = () => { const out = q('#lres');
+      if (!aiOK()) { out.innerHTML = `<div class="nwarn" style="margin-top:12px">Ajoute d’abord ta clé Claude dans les Réglages : c’est elle qui permet à Nour de lire la photo.</div>`; return; }
+      if (!navigator.onLine) { out.innerHTML = `<div class="nwarn" style="margin-top:12px">Pas de connexion pour l’instant. La carte et « Mes lieux » marchent sans internet, et un agent de la mosquée peut t’aider.</div>`; return; }
+      q('#lfile').click(); };
+    q('#lfile').onchange = async (e) => {
+      const f = e.target.files[0]; if (!f) return; const out = q('#lres');
       out.innerHTML = `<div class="lshot"><span class="ndots"><i></i><i></i><i></i></span> Nour regarde ta photo…</div>`; out.scrollIntoView({ block: 'nearest' });
       try {
-        const url = await lostShrink(f); const g = LOST_GOALS.find((z) => z[0] === goal);
-        const rp = S.places.find((p) => p.id === ref);
+        const url = await lostShrink(f); const g = LOST_GOALS.find((z) => z[0] === goal), rp = S.places.find((p) => p.id === ref);
         let ctx = `Mon objectif : ${g[1]} (${g[2]}).`;
         if (rp) ctx += ` Mon point de repère : « ${rp.n} »${NAV.pos ? `, à ${fmtDist(geoDist(NAV.pos, rp))} vers ${cardinal(geoBear(NAV.pos, rp))} d’après mon GPS (peu fiable sous les toits)` : ''}.`;
         const t = await callClaude(LOST_LOST_SYS(), [{ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: url.split(',')[1] } }, { type: 'text', text: ctx + ' Où suis-je et que dois-je faire ?' }], 600);
         out.innerHTML = `<div class="lshot"><img src="${url}" alt="Ta photo"><div class="lans">${aiHtml(t)}</div></div><button class="act" id="lagain">Reprendre une photo</button>`;
-        $('#lagain').onclick = () => $('#lfile').click();
+        q('#lagain').onclick = () => q('#lfile').click();
       } catch (err) { out.innerHTML = `<div class="nwarn" style="margin-top:12px">${esc(err.message || 'Réponse impossible')}. Demande à un agent de la mosquée.</div>`; }
       e.target.value = '';
     };
-    $('#padd2').onclick = () => {
-      let ty = 'hotel';
-      sheet(`<span class="kicker" style="color:var(--teal)">Nouveau lieu</span><h2 style="margin-top:6px">Enregistrer ta position</h2>
-        <div class="ptypes">${PL_TYPES.map(([k, t]) => `<button data-t="${k}" class="${k === ty ? 'on' : ''}">${plIcon(k, 20)}<span>${t}</span></button>`).join('')}</div>
-        <label class="flabel" style="margin-top:12px">Nom<input id="pnm" class="nomin" value="Mon hôtel" maxlength="40"></label>
-        <p class="muted" id="pacc" style="font-size:13px;margin:10px 0 0">${NAV.pos ? `Précision actuelle : ± ${Math.round(NAV.pos.acc)} m${NAV.pos.acc > 40 ? ' · attends quelques secondes à découvert pour plus de précision' : ''}` : 'Recherche de ta position…'}</p>
-        <button class="act primary" id="psv">${CHECK}<span style="flex:1">Enregistrer ici</span></button>`, (p) => {
-        p.querySelectorAll('[data-t]').forEach((b) => (b.onclick = () => { ty = b.dataset.t; p.querySelectorAll('[data-t]').forEach((x) => x.classList.toggle('on', x === b)); const nm = p.querySelector('#pnm'); if (PL_TYPES.some(([, t]) => t === nm.value) || !nm.value) nm.value = PL_TYPES.find(([k]) => k === ty)[1]; }));
-        p.querySelector('#psv').onclick = () => {
-          if (!NAV.pos) { toast('Position pas encore trouvée, réessaie dans quelques secondes'); return; }
-          const pl = { id: 'p' + Date.now(), n: p.querySelector('#pnm').value.trim() || 'Mon lieu', ic: ty, lat: NAV.pos.lat, lng: NAV.pos.lng, acc: Math.round(NAV.pos.acc), t: Date.now() };
-          S.places = [pl, ...S.places]; if (!S.lostRef) { S.lostRef = pl.id; ref = pl.id; } save(); closeSheet(); toast(`« ${pl.n} » enregistré`); draw();
-        };
-      });
-    };
-    view.querySelectorAll('[data-x]').forEach((b) => (b.onclick = () => { const pl = S.places.find((z) => z.id === b.dataset.x); if (!pl) return;
-      sheet(`<h2>${esc(pl.n)}</h2><p class="muted" style="font-size:13px">Enregistré le ${new Date(pl.t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}${pl.acc ? ` · précision ± ${pl.acc} m` : ''}</p>
-        <label class="flabel">Renommer<input id="prn" class="nomin" value="${esc(pl.n)}" maxlength="40"></label>
-        <button class="act" id="pup">${plIcon('rdv')}<span style="flex:1">Remplacer par ma position actuelle</span></button>
-        <button class="act" id="pdel" style="color:#ff9c7a">Supprimer ce lieu</button>`, (p) => {
-        p.querySelector('#prn').onchange = (e) => { pl.n = e.target.value.trim() || pl.n; save(); draw(); };
-        p.querySelector('#pup').onclick = () => { if (!NAV.pos) { toast('Position pas encore trouvée'); return; } Object.assign(pl, { lat: NAV.pos.lat, lng: NAV.pos.lng, acc: Math.round(NAV.pos.acc), t: Date.now() }); save(); closeSheet(); toast('Position mise à jour'); draw(); };
-        p.querySelector('#pdel').onclick = (e) => { if (!e.currentTarget.dataset.ok) { e.currentTarget.dataset.ok = 1; e.currentTarget.textContent = 'Touche encore pour confirmer'; return; } S.places = S.places.filter((z) => z !== pl); if (S.lostRef === pl.id) { S.lostRef = ''; ref = ''; } save(); closeSheet(); draw(); };
-      }); }));
-    $('#pshare').onclick = async () => {
-      if (!NAV.pos) { toast('Position pas encore trouvée'); return; }
-      const url = `https://maps.google.com/?q=${NAV.pos.lat.toFixed(6)},${NAV.pos.lng.toFixed(6)}`; const text = `Je suis ici :`;
-      try { if (navigator.share) await navigator.share({ title: 'Ma position', text, url }); else { await navigator.clipboard.writeText(`${text} ${url}`); toast('Lien de ta position copié'); } } catch {}
-    };
-  };
-  draw(); navStart(upd); if (!PORTES) portes().then(() => route.name === 'reperes' && upd()).catch(() => {});
+  });
 }
+function portOpen(what) { const pick = (p) => { if (P3.gl && P3.gl.pickPlace) P3.gl.pickPlace(p); else window.open(mapsUrl(p), '_blank'); }; if (what === 'lieux') placesSheet(pick); else if (what === 'add') placeAddSheet(); else if (what === 'perdu') lostSheet(); }
 const LOST_LOST_SYS = () => LOST_SYS;
 
-function lostFlow() { closeSheet(); if (document.getElementById('nour') && !document.getElementById('nour').hidden) closeNour(); location.hash = '#/reperes'; }
+function lostFlow() { closeSheet(); if (document.getElementById('nour') && !document.getElementById('nour').hidden) closeNour(); location.hash = '#/porte?open=perdu'; }
 
 function omraFaq(D) {
   sheet(`<span class="kicker" style="color:var(--teal)">Guide · imprévus</span><h2 style="margin-top:6px">Une question sur place ?</h2>

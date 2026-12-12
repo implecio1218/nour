@@ -6,7 +6,8 @@ const lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => Math.min(b, Math
 const angD = (a, b) => ((b - a + 540) % 360) - 180;
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const rnd = (s) => { let x = s >>> 0 || 1; return () => ((x = (x * 1664525 + 1013904223) >>> 0) / 4294967296); };
-const SCENES = {};
+const SCENES = {}; let LIEUX = null;
+const SYN = { Restaurant: 'resto manger repas', 'Restauration rapide': 'resto restaurant fast food manger burger', Restaurants: 'resto manger', 'Café': 'cafe coffee', 'Supermarché': 'courses magasin epicerie hypermarche', 'Épicerie': 'courses magasin supermarche baqala', Souk: 'marche mall shopping boutiques magasins', 'Centre commercial': 'mall souk shopping boutiques magasins galerie', Distributeur: 'argent retrait dab atm banque', Banque: 'argent retrait distributeur', 'Bureau de change': 'argent change monnaie', Pharmacie: 'medicament', 'Hôpital': 'urgence medecin', 'Téléphonie': 'sim carte sim telephone', 'Station de bus': 'navette car gare', 'Cadeaux et souvenirs': 'souvenir cadeau', Dattes: 'datte', 'Hôtel': 'hotel' };
 
 function sunPos(date, lat, lng) {
   const d = date / 86400000 - 10957.5, L = (280.46 + 0.9856474 * d) % 360, g = rad((357.528 + 0.9856003 * d) % 360);
@@ -230,10 +231,10 @@ function augment(sc, ol) { // maillage piéton des esplanades (espaces ouverts n
 export async function mount(view, ctx) {
   const { PORTES, NAV, S, esc, nrm, geoDist, geoBear, fmtDist, cardinal, say, buzz, toast, plIcon } = ctx;
   let city = ctx.city, sc = null, world = null, tgt = ctx.target || null, alive = true, raf = 0;
-  const st = { cam: { x: 0, z: 0, dist: 1500, az: -38, tilt: 62 }, mode: 'intro', free: 0, head: null, tw: null, said: '', arrived: false, hud: '', t0: performance.now(), path: null, pathLen: 0, pathAt: null, wheel: !!S.acc, seq: 0, visT: 0, fps: [], low: false };
+  const st = { cam: { x: 0, z: 0, dist: 1500, az: -38, tilt: 62 }, mode: 'intro', free: 0, head: null, tw: null, said: '', arrived: false, hud: '', t0: performance.now(), path: null, pathLen: 0, pathAt: null, wheel: !!S.acc, start: null, prev: null, pickStart: false, seq: 0, visT: 0, fps: [], low: false };
   view.innerHTML = `<div class="p3 gl" id="p3"><canvas id="p3gl"></canvas>
     <div class="p3top"><a class="icon-btn glass" href="#/omra" aria-label="Retour">${ctx.backIcon}</a>
-      <div class="p3q"><input id="p3in" placeholder="Porte 79, hôtel, toilettes…" inputmode="search" autocomplete="off"><div class="p3res" id="p3res"></div></div>
+      <div class="p3q"><input id="p3in" placeholder="Porte, hôtel, resto, souk…" inputmode="search" autocomplete="off"><div class="p3res" id="p3res"></div></div>
       <button class="p3city" id="p3city"></button></div>
     <div class="p3cap" id="p3cap"><small id="p3sub"></small><b id="p3capt"></b></div>
     <div class="p3side"><button id="p3re" hidden aria-label="Recentrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button><button id="p3n" aria-label="Nord en haut"><svg viewBox="0 0 24 24"><path d="M12 3l4.5 9h-9z" fill="#ff6b5e"/><path d="M12 21l-4.5-9h9z" fill="#fff"/></svg></button></div>
@@ -247,14 +248,15 @@ export async function mount(view, ctx) {
   const size = () => { const w = view.clientWidth || innerWidth, h = innerHeight; ren.setSize(w, h, false); cvs.style.width = w + 'px'; cvs.style.height = h + 'px'; cam.aspect = w / h; cam.updateProjectionMatrix(); }; size();
   const xz = (la, lo) => { const kx = 111320 * Math.cos(rad(sc.o[0])); return [(lo - sc.o[1]) * kx, -(la - sc.o[0]) * 110574]; };
   // marqueurs
-  const ov = new T.Group(); scene.add(ov); let pins = [], dots = null, meG = null, beam = null, ring = null, routeM = null, labels = [], pois = [], extraPins = [];
+  const ov = new T.Group(); scene.add(ov); let startS = null, pins = [], dots = null, meG = null, beam = null, ring = null, routeM = null, labels = [], pois = [], extraPins = [];
   const flat = (geo, mat, order) => { const m = new T.Mesh(geo, mat); m.rotation.x = -Math.PI / 2; m.renderOrder = order; return m; };
   const mkMe = () => { const g = new T.Group(); const acc = flat(new T.CircleGeometry(1, 40), new T.MeshBasicMaterial({ color: '#4da3ff', transparent: true, opacity: 0.16, depthTest: false }), 30); const cone = flat(new T.CircleGeometry(1, 20, Math.PI / 2 - 0.42, 0.84), new T.MeshBasicMaterial({ color: '#4da3ff', transparent: true, opacity: 0.4, depthTest: false }), 31); const w = flat(new T.CircleGeometry(1, 24), new T.MeshBasicMaterial({ color: '#fff', depthTest: false }), 32); const d = flat(new T.CircleGeometry(0.74, 24), new T.MeshBasicMaterial({ color: '#2b8cff', depthTest: false }), 33); g.add(acc, cone, w, d); g.userData = { acc, cone, w, d }; g.visible = false; return g; };
   const dashT = tex(canvas(64, 8, (g) => { g.fillStyle = '#ffd874'; g.fillRect(0, 0, 40, 8); }), 1);
   const build = async () => {
     $('#p3load').hidden = false; st.hud = '';
-    if (world) { scene.remove(world.grp, world.ground); ov.clear(); world.grp.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }
+    if (world) { startS = null; scene.remove(world.grp, world.ground); ov.clear(); world.grp.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }
     if (!SCENES[city]) SCENES[city] = await (await fetch(`data/carte_${city}.json`)).json();
+    if (!LIEUX) { try { LIEUX = await (await fetch('data/lieux.json')).json(); } catch { LIEUX = {}; } }
     sc = SCENES[city]; if (!sc.adj) { const n = sc.gn.length / 2; sc.adj = Array.from({ length: n }, () => []); for (const [a, b, s, f] of sc.ge) { const w = Math.hypot(sc.gn[2 * a] - sc.gn[2 * b], sc.gn[2 * a + 1] - sc.gn[2 * b + 1]) * f; sc.adj[a].push([b, w, s]); sc.adj[b].push([a, w, s]); } augment(sc, PORTES.ol[city]); }
     const ground = buildGround(sc, city, PORTES.ol[city]), { grp, extra } = buildCity(sc, city, PORTES.ol[city]); world = { grp, ground, extra }; scene.add(ground, grp);
     // points lumineux (minarets) pour la nuit
@@ -266,13 +268,18 @@ export async function mount(view, ctx) {
     beam = new T.Mesh(new T.CylinderGeometry(1, 1, 1, 16, 1, true), new T.MeshBasicMaterial({ color: '#ffd874', transparent: true, opacity: 0.5, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide })); beam.visible = false; beam.renderOrder = 9; ov.add(beam);
     ring = flat(new T.RingGeometry(0.8, 1, 40), new T.MeshBasicMaterial({ color: '#ffd874', transparent: true, opacity: 0.9, depthTest: false }), 28); ring.visible = false; ov.add(ring);
     labels = sc.lab.map(([x, n, name, h]) => ({ x, z: -n, name, h, s: null })); pois = sc.poi.map(([k, x, n, lv, name, wc]) => ({ k, x, z: -n, lv, name, wc, s: null }));
-    extraPins = [];
-    for (const p of ctx.places()) { if (!near(p)) continue; const [x, z] = xz(p.lat, p.lng); const s = badge(p.n.length > 16 ? p.n.slice(0, 15) + '…' : p.n, { bg: '#fff', fg: '#10202f', fs: 24, ring: '#27c4ae' }); s.position.set(x, 3, z); ov.add(s); extraPins.push({ s, p: new T.Vector3(x, 3, z), kind: 'place', g: { id: 'pl' + p.id, t: p.n, sub: 'Mon lieu', ar: '', lat: p.lat, lng: p.lng, city } }); }
+    extraPins = []; addPlacePins();
+    for (const p of []) { if (!near(p)) continue; const [x, z] = xz(p.lat, p.lng); const s = badge(p.n.length > 16 ? p.n.slice(0, 15) + '…' : p.n, { bg: '#fff', fg: '#10202f', fs: 24, ring: '#27c4ae' }); s.position.set(x, 3, z); ov.add(s); extraPins.push({ s, p: new T.Vector3(x, 3, z), kind: 'place', g: { id: 'pl' + p.id, t: p.n, sub: 'Mon lieu', ar: '', lat: p.lat, lng: p.lng, city } }); }
     for (const m of ctx.members()) { if (!m.pos || !near(m.pos)) continue; const [x, z] = xz(m.pos.lat, m.pos.lng); const s = badge(m.name.split(' ')[0].slice(0, 10), { bg: '#7b5cff', fg: '#fff', fs: 24, ring: '#fff' }); s.position.set(x, 3, z); ov.add(s); extraPins.push({ s, p: new T.Vector3(x, 3, z), kind: 'member', g: { id: 'mb' + m.mid, t: m.name, sub: 'Mon groupe', ar: '', lat: m.pos.lat, lng: m.pos.lng, city } }); }
     $('#p3city').textContent = city === 'md' ? 'Médine' : 'La Mecque'; $('#p3sub').textContent = city === 'md' ? 'Masjid an-Nabawî' : 'Masjid al-Harâm';
     light(); st.path = null; setTarget(tgt && tgt.city === city ? tgt : null, true); $('#p3load').hidden = true;
   };
   const near = (p) => geoDist(p, { lat: sc.o[0], lng: sc.o[1] }) < sc.R + 300;
+  const lieux = () => { if (!LIEUX || !LIEUX[city]) return []; if (!LIEUX[city].ready) { LIEUX[city] = LIEUX[city].map(([n, cat, la, lo]) => { const [x, z] = xz(la, lo); return { n, cat, lat: la, lng: lo, x, z, k: nrm(n + ' ' + cat + ' ' + (SYN[cat] || '')) }; }); LIEUX[city].ready = true; } return LIEUX[city]; };
+  const lieuG = (l, sub) => ({ id: 'li' + l.n + Math.round(l.x), t: l.n, sub: sub || l.cat, ar: '', lat: l.lat, lng: l.lng, city });
+  const placeG = (p) => ({ id: 'pl' + p.id, t: p.n, sub: 'Mon lieu', ar: '', lat: p.lat, lng: p.lng, city });
+  const addPlacePins = () => { for (const q of extraPins.filter((x) => x.kind === 'place')) { ov.remove(q.s); q.s.material.map.dispose(); q.s.material.dispose(); } extraPins = extraPins.filter((x) => x.kind !== 'place');
+    for (const p of ctx.places()) { if (!near(p)) continue; const [x, z] = xz(p.lat, p.lng); const s = badge(p.n.length > 16 ? p.n.slice(0, 15) + '…' : p.n, { bg: '#fff', fg: '#10202f', fs: 24, ring: '#27c4ae' }); s.position.set(x, 3, z); ov.add(s); extraPins.push({ s, p: new T.Vector3(x, 3, z), kind: 'place', g: placeG(p) }); } st.visT = 0; };
   const light = () => {
     const ph = window.__p3ph, sp = ph ? { el: { day: 48, gold: 7, dusk: -2.5, dawn: 1.5, night: -30 }[ph] ?? 48, az: ph === 'gold' ? 248 : 140 } : sunPos(Date.now(), sc.o[0], sc.o[1]), m = mood(sp.el), nt = m.night;
     const el = nt > 0.6 ? 58 : Math.max(sp.el, 16), az = nt > 0.6 ? 215 : sp.az, dir = new T.Vector3(Math.sin(rad(az)) * Math.cos(rad(el)), Math.sin(rad(el)), -Math.cos(rad(az)) * Math.cos(rad(el)));
@@ -294,17 +301,18 @@ export async function mount(view, ctx) {
     const c = st.cam, zoom = c.dist < 520, d2 = (p) => (p.x - c.x) ** 2 + (p.z - c.z) ** 2;
     const nb = new Set(pins.slice().sort((a, b) => d2(a.p) - d2(b.p)).slice(0, zoom ? 16 : 0).map((p) => p.g.id));
     for (const p of pins) { const sel = tgt && tgt.id === p.g.id; p.vis = sel || (!zoom && p.g.main) || nb.has(p.g.id); p.s.visible = p.vis; if (p.vis) sizeSprite(p.s, sel ? 1.25 : 1); }
-    for (const p of extraPins) { p.vis = true; sizeSprite(p.s); }
+    for (const p of extraPins) { p.vis = true; sizeSprite(p.s); } if (startS && startS.visible) sizeSprite(startS);
     const showL = c.dist < 900, ln = labels.slice().sort((a, b) => d2(a) - d2(b)).slice(0, 7);
     for (const l of labels) { const on = showL && ln.includes(l) && d2(l) < (c.dist * 0.9) ** 2; if (on && !l.s) { l.s = label(l.name.length > 26 ? l.name.slice(0, 25) + '…' : l.name); l.s.position.set(l.x, l.h + 4, l.z); ov.add(l.s); } if (l.s) { l.s.visible = on; if (on) sizeSprite(l.s, 0.8); } }
     const showP = c.dist < 380, pn = pois.slice().sort((a, b) => d2(a) - d2(b)).slice(0, 12);
-    for (const q of pois) { const sel = tgt && tgt.poi === q, on = sel || (showP && pn.includes(q)); if (on && !q.s) { q.s = badge({ wc: 'WC', asc: 'Asc.', esc: 'Esc.', eau: 'Eau' }[q.k], { bg: { wc: '#5b8def', asc: '#9a6bff', esc: '#8a8fa0', eau: '#2bb6e6' }[q.k], fg: '#fff', fs: 20, dot: false }); q.s.position.set(q.x, 2, q.z); ov.add(q.s); q.p = new T.Vector3(q.x, 2, q.z); } if (q.s) { q.s.visible = on; q.vis = on; if (on) sizeSprite(q.s, 0.9); } }
+    for (const q of pois) { const sel = tgt && tgt.poi === q, on = sel || (showP && pn.includes(q)); if (on && !q.s) { q.s = badge({ wc: 'WC', abl: 'Abl.', asc: 'Asc.', esc: 'Esc.', eau: 'Eau' }[q.k], { bg: { wc: '#27c4ae', abl: '#27c4ae', asc: '#e2ad48', esc: '#8a8fa0', eau: '#27c4ae' }[q.k], fg: '#fff', fs: 20, dot: false }); q.s.position.set(q.x, 2, q.z); ov.add(q.s); q.p = new T.Vector3(q.x, 2, q.z); } if (q.s) { q.s.visible = on; q.vis = on; if (on) sizeSprite(q.s, 0.9); } }
   };
   const wcSex = (q) => (/wom|femme|نساء|ladies/i.test(q.name) ? 'femmes' : /\bmen|homme|رجال|gents/i.test(q.name) ? 'hommes' : '');
-  const poiTarget = (q) => { const kx = 111320 * Math.cos(rad(sc.o[0])); return { id: 'poi' + q.k + Math.round(q.x) + '_' + Math.round(q.z), t: { wc: 'Toilettes' + (wcSex(q) ? ' ' + wcSex(q) : ''), asc: 'Ascenseur', esc: 'Escalator', eau: 'Point d’eau' }[q.k], sub: q.k === 'wc' ? (q.wc ? 'accessibles en fauteuil' : '') : q.name || '', ar: '', lat: sc.o[0] - q.z / 110574, lng: sc.o[1] + q.x / kx, city, poi: q, lv: q.lv }; };
+  const poiTarget = (q) => { const kx = 111320 * Math.cos(rad(sc.o[0])); return { id: 'poi' + q.k + Math.round(q.x) + '_' + Math.round(q.z), t: { wc: (city === 'md' ? 'Toilettes et ablutions' : 'Toilettes') + (wcSex(q) ? ' ' + wcSex(q) : '') + (/^\d+$/.test(q.name) ? ' n° ' + q.name : ''), abl: 'Ablutions' + (wcSex(q) ? ' ' + wcSex(q) : ''), asc: 'Ascenseur', esc: 'Escalator', eau: 'Point d’eau' }[q.k], sub: q.k === 'wc' || q.k === 'abl' ? (q.wc ? 'accessibles en fauteuil' : '') : q.name || '', ar: '', lat: sc.o[0] - q.z / 110574, lng: sc.o[1] + q.x / kx, city, poi: q, lv: q.lv }; };
   const route = () => {
-    const me = mePos(); st.path = null; st.pathLen = 0; if (routeM) { ov.remove(routeM); routeM.geometry.dispose(); routeM = null; }
-    if (!me || !tgt) return; const a = xz(me.lat, me.lng), b = xz(tgt.lat, tgt.lng), gn = sc.gn, nearest = (p) => { let bi = -1, bd = 1e9; for (let i = 0; i < gn.length; i += 2) { const d = (gn[i] - p[0]) ** 2 + (-gn[i + 1] - p[1]) ** 2; if (d < bd) { bd = d; bi = i / 2; } } return [bi, Math.sqrt(bd)]; };
+    const me = st.start || mePos(); st.path = null; st.pathLen = 0; if (routeM) { ov.remove(routeM); routeM.geometry.dispose(); routeM = null; }
+    if (startS) startS.visible = false;
+    if (!me || !tgt) return; if (st.start) { if (!startS) { startS = badge('Départ', { bg: '#fff', fg: '#10202f', fs: 24, ring: '#e2ad48' }); ov.add(startS); } const q0 = xz(me.lat, me.lng); startS.position.set(q0[0], 3, q0[1]); startS.visible = true; sizeSprite(startS); } const a = xz(me.lat, me.lng), b = xz(tgt.lat, tgt.lng), gn = sc.gn, nearest = (p) => { let bi = -1, bd = 1e9; for (let i = 0; i < gn.length; i += 2) { const d = (gn[i] - p[0]) ** 2 + (-gn[i + 1] - p[1]) ** 2; if (d < bd) { bd = d; bi = i / 2; } } return [bi, Math.sqrt(bd)]; };
     let pts = [a, b]; const [na, da] = nearest(a), [nb, db] = nearest(b), straight = Math.hypot(a[0] - b[0], a[1] - b[1]);
     if (straight > 40 && da < 90 && db < 90) { const p = dijkstra(sc, sc.adj, na, nb, st.wheel); if (p) { const mid = p.map((i) => [gn[2 * i], -gn[2 * i + 1]]); let len = da + db; for (let i = 1; i < mid.length; i++) len += Math.hypot(mid[i][0] - mid[i - 1][0], mid[i][1] - mid[i - 1][1]); if (len < straight * 3.2 + 150) pts = [a, ...smooth(mid), b]; } }
     let L = 0; const cum = [0]; for (let i = 1; i < pts.length; i++) { L += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); cum.push(L); }
@@ -319,17 +327,22 @@ export async function mount(view, ctx) {
     const a = xz(me.lat, me.lng), pts = st.path; let bi = 0, bd = 1e9; for (let i = 0; i < pts.length; i++) { const d = Math.hypot(pts[i][0] - a[0], pts[i][1] - a[1]); if (d < bd) { bd = d; bi = i; } }
     let j = bi; while (j < pts.length - 1 && Math.hypot(pts[j][0] - a[0], pts[j][1] - a[1]) < 18) j++; const p = pts[j]; return (deg(Math.atan2(p[0] - a[0], -(p[1] - a[1]))) + 360) % 360;
   };
-  const setTarget = (g, quiet) => { tgt = g; st.arrived = false; st.said = ''; st.hud = ''; ctx.onTarget(g); route(); if (g) { const [x, z] = xz(g.lat, g.lng); beam.position.set(x, 0, z); ring.position.set(x, 1.4, z); } beam.visible = ring.visible = !!g; st.visT = 0; if (!quiet) intro(false); };
+  const setTarget = (g, quiet) => { if (tgt && g && tgt.id !== g.id) st.prev = tgt; if (!g) st.start = null; if (st.start && g && st.start.id === g.id) st.start = null; tgt = g; st.arrived = false; st.said = ''; st.hud = ''; ctx.onTarget(g); route(); if (g) { const [x, z] = xz(g.lat, g.lng); beam.position.set(x, 0, z); ring.position.set(x, 1.4, z); } beam.visible = ring.visible = !!g; st.visT = 0; if (!quiet) { if (st.start) fly(); else intro(false); } };
+  const setStart = (g) => { st.start = g; st.pickStart = false; st.hud = ''; route(); fly(); };
   const lvTxt = (lv) => (!lv || lv === '0' ? '' : lv === '-1' ? 'Sous-sol' : lv === '0.5' ? 'Mezzanine' : /^\d+$/.test(lv) ? `Niveau ${lv}` : '');
   const hud = () => {
     const h = $('#p3hud'), p = NAV.pos, me = mePos();
     if (!tgt) { const key = 'idle' + city + !!me + st.wheel; if (st.hud === key) return; st.hud = key;
       h.innerHTML = `<div class="p3hi"><b>${city === 'md' ? 'Masjid an-Nabawî' : 'Masjid al-Harâm'}</b><small>${me ? 'Touche une porte ou choisis ci-dessous : Nour te guide.' : 'Touche une porte pour la voir. Le guidage démarre sur place.'}</small></div>
-        <div class="p3chips"><button data-q="near">Porte la plus proche</button><button data-q="wc">Toilettes</button><button data-q="asc">Ascenseur</button><button data-q="eau">Eau</button><button data-q="faut" class="${st.wheel ? 'on' : ''}">Fauteuil</button>${city === 'mk' ? '<a href="#/kaaba">Repères du tawaf</a>' : ''}<a href="#/reperes">Mes lieux</a></div>`;
+        <div class="p3chips"><button data-q="near">Porte la plus proche</button><button data-q="lieux">Mes lieux</button><button data-q="wc">Toilettes</button><button data-q="abl">Ablutions</button><button data-q="asc">Ascenseur</button><button data-q="eau">Eau</button><button data-q="faut" class="${st.wheel ? 'on' : ''}">Fauteuil</button>${city === 'mk' ? '<a href="#/kaaba">Repères du tawaf</a>' : ''}<button data-q="perdu">Je suis perdu</button></div>`;
       h.classList.add('on'); h.querySelectorAll('[data-q]').forEach((b) => (b.onclick = () => quick(b.dataset.q))); return; }
-    const d = p ? geoDist(p, tgt) : null, far = !me, brg = ahead() ?? (p ? geoBear(p, tgt) : 0), rel = angD(st.head != null ? st.head : st.cam.az, brg);
+    if (st.start) { const L0 = st.pathLen, key = ['trip', st.start.id, tgt.id, Math.round(L0), st.wheel].join('|'); if (st.hud === key) return; st.hud = key;
+      h.innerHTML = `<div class="p3row"><span class="p3num" style="font-size:15px">A→B</span><div class="p3hm"><small>De ${esc(st.start.t)} à ${esc(tgt.t)}${tgt.sub ? ' · ' + esc(tgt.sub) : ''}</small><b>${fmtDist(L0)}</b><em>≈ ${Math.max(1, Math.round(L0 / (st.wheel ? 55 : 70)))} min${st.wheel ? ' en fauteuil' : ' à pied'}</em></div><button class="p3x" id="p3x" aria-label="Arrêter">✕</button></div>
+        <div class="p3chips"><button id="p3fly">Revoir le survol</button><button id="p3mine">Partir de ma position</button><button id="p3st">Changer le départ</button><button id="p3wh" class="${st.wheel ? 'on' : ''}">Fauteuil</button></div>`;
+      h.classList.add('on'); $('#p3x').onclick = () => { setTarget(null, true); st.mode = 'free'; }; $('#p3fly').onclick = () => fly(); $('#p3mine').onclick = () => { st.start = null; st.hud = ''; route(); intro(false); }; $('#p3st').onclick = () => askStart(); $('#p3wh').onclick = () => quick('faut'); return; }
+    const d = p ? geoDist(p, tgt) : null, far = !p || (!me && d > 20000), brg = ahead() ?? (p ? geoBear(p, tgt) : 0), rel = angD(st.head != null ? st.head : st.cam.az, brg);
     const dir = st.head == null ? 'Cap ' + cardinal(brg).replace(/^(le |la |l’)/, '') : Math.abs(rel) < 18 ? 'Tout droit' : Math.abs(rel) < 50 ? (rel > 0 ? 'Légèrement à droite' : 'Légèrement à gauche') : Math.abs(rel) < 135 ? (rel > 0 ? 'À droite' : 'À gauche') : 'Demi-tour';
-    const arrived = !far && d != null && d < 15, walk = !far && st.pathLen ? Math.max(d, st.pathLen) : d;
+    const arrived = !far && d != null && d < 15, walk = me && st.pathLen ? Math.max(d, st.pathLen) : d;
     const arr = h.querySelector('.p3arr'); if (arr) arr.style.setProperty('--r', rel + 'deg');
     const key = [tgt.id, far, arrived, d == null ? -1 : Math.round(walk / (walk > 200 ? 10 : 2)), dir, st.wheel, p && p.acc > 35].join('|'); if (key === st.hud) return; st.hud = key;
     const g = tgt, maps = `https://www.google.com/maps/dir/?api=1&destination=${g.lat},${g.lng}&travelmode=walking`, tags = [lvTxt(g.lv), g.wc ? 'Accès fauteuil' : '', g.fem ? 'Entrée des femmes' : ''].filter(Boolean);
@@ -339,28 +352,46 @@ export async function mount(view, ctx) {
       <button class="p3x" id="p3x" aria-label="Arrêter">✕</button></div>
       ${tags.length ? `<div class="p3tags">${tags.map((t) => `<i>${t}</i>`).join('')}</div>` : ''}
       ${p && p.acc > 35 && !far ? `<p class="p3warn">Sous les toits le GPS dévie (± ${Math.round(p.acc)} m) : suis aussi les numéros au-dessus des portes.</p>` : ''}
-      <div class="p3act"><a class="p3b" href="${maps}" target="_blank" rel="noopener">Google Maps</a><button class="p3b" id="p3save">Enregistrer</button><button class="p3b ${st.wheel ? 'on' : ''}" id="p3wh">Fauteuil</button></div>`;
+      <div class="p3chips">${st.prev && st.prev.id !== g.id && st.prev.city === city ? `<button id="p3prev">Partir de ${esc(st.prev.t.length > 18 ? st.prev.t.slice(0, 17) + '…' : st.prev.t)}</button>` : ''}<button id="p3st" ${st.prev && st.prev.id !== g.id ? 'class="pl"' : ''}>Choisir le départ</button><button id="p3wh" class="pl ${st.wheel ? 'on' : ''}">Fauteuil</button><button id="p3save" class="pl">Enregistrer</button><a href="${maps}" target="_blank" rel="noopener">Google Maps</a></div>`;
     h.classList.add('on');
     $('#p3x').onclick = () => { setTarget(null, true); st.mode = 'free'; };
-    $('#p3wh').onclick = () => quick('faut');
+    $('#p3wh').onclick = () => quick('faut'); $('#p3st').onclick = () => askStart(); if ($('#p3prev')) $('#p3prev').onclick = () => { buzz(10); setStart(st.prev); };
     $('#p3save').onclick = () => { if (!S.places) S.places = []; if (S.places.some((x) => x.port === g.id)) { toast('Déjà dans tes lieux'); return; } S.places = [{ id: 'p' + Date.now(), n: g.t + (g.sub ? ' · ' + g.sub : ''), ic: 'porte', lat: g.lat, lng: g.lng, t: Date.now(), port: g.id }, ...S.places]; ctx.save(); buzz(15); toast('Ajoutée à tes lieux'); };
     if (!far && d != null && arrived && !st.arrived) { st.arrived = true; buzz([40, 70, 40]); say(`Tu es arrivé : ${g.t}.`); $('#p3').classList.add('arrive'); setTimeout(() => $('#p3') && $('#p3').classList.remove('arrive'), 2600); }
   };
   const quick = (q) => {
     buzz(8); const me = mePos();
+    if (q === 'lieux') return ctx.openPlaces(); if (q === 'perdu') return ctx.openLost();
     if (q === 'faut') { st.wheel = !st.wheel; S.acc = st.wheel; ctx.save(); st.hud = ''; route(); toast(st.wheel ? 'Itinéraires sans marches ni escalators' : 'Mode fauteuil désactivé'); return; }
     const ref = me ? xz(me.lat, me.lng) : [st.cam.x, st.cam.z], d = (x, z) => Math.hypot(x - ref[0], z - ref[1]);
     if (q === 'near') { let L = pins; if (st.wheel && pins.some((p) => p.g.wc)) L = pins.filter((p) => p.g.wc); const b = L.slice().sort((a, c) => d(a.p.x, a.p.z) - d(c.p.x, c.p.z))[0]; if (b) setTarget(b.g); return; }
-    let L = pois.filter((p) => p.k === q || (q === 'asc' && !st.wheel && p.k === 'esc' && false)); if (q === 'wc' && st.wheel && L.some((p) => p.wc)) L = L.filter((p) => p.wc);
+    const kinds = q === 'abl' && city === 'md' ? ['wc'] : [q]; let L = pois.filter((p) => kinds.includes(p.k)); if ((q === 'wc' || q === 'abl') && st.wheel && L.some((p) => p.wc)) L = L.filter((p) => p.wc);
     L.sort((a, c) => d(a.x, a.z) - d(c.x, c.z)); const b = L[0];
-    if (q === 'wc' && b) { const pickL = ['hommes', 'femmes', ''].map((sx) => L.find((p) => wcSex(p) === sx)).filter(Boolean).sort((a, c) => d(a.x, a.z) - d(c.x, c.z)); if (pickL.length > 1) { const res = $('#p3res'); res.innerHTML = pickL.map((p, i) => `<button data-i="${i}"><span class="pnum" style="background:#5b8def;color:#fff">WC</span><span><b>${esc(poiTarget(p).t)}</b><small>${me ? 'à ' + fmtDist(d(p.x, p.z)) : 'les plus proches du centre de la carte'}${p.wc ? ' · fauteuil' : ''}</small></span></button>`).join(''); res.querySelectorAll('[data-i]').forEach((bt) => (bt.onclick = () => { res.innerHTML = ''; setTarget(poiTarget(pickL[+bt.dataset.i])); })); return; } }
+    if (q === 'wc' || q === 'abl') { const rows = (city === 'md' ? L.slice(0, 3) : ['hommes', 'femmes', ''].map((sx) => L.find((p) => wcSex(p) === sx)).filter(Boolean)).map((p) => ({ g: poiTarget(p), dd: d(p.x, p.z), n: q === 'abl' && city === 'mk' ? 'Abl.' : 'WC', b: p.wc ? ' · fauteuil' : '' }));
+      const malls = lieux().filter((l) => /Centre commercial|Souk/.test(l.cat)).map((l) => ({ g: lieuG(l, 'Toilettes à l’intérieur en général, à confirmer sur place'), dd: d(l.x, l.z), n: '▣', b: ' · toilettes probables', a: l.n })).sort((a, c) => a.dd - c.dd).slice(0, 2);
+      const all = [...rows.sort((a, c) => a.dd - c.dd), ...malls]; if (all.length) { const res = $('#p3res'); res.innerHTML = all.map((r, i) => `<button data-i="${i}"><span class="pnum">${r.n}</span><span><b>${esc(r.a || r.g.t)}</b><small>${me ? 'à ' + fmtDist(r.dd) : 'près du centre de la carte'}${r.b}</small></span></button>`).join(''); res.querySelectorAll('[data-i]').forEach((bt) => (bt.onclick = () => { res.innerHTML = ''; setTarget(all[+bt.dataset.i].g); })); return; } }
     if (!b) { toast(city === 'md' ? 'Non renseigné à Médine dans OpenStreetMap' : 'Aucun repère de ce type ici'); return; } setTarget(poiTarget(b));
+  };
+  const askStart = () => { st.pickStart = true; inp.placeholder = 'Départ : hôtel, porte, lieu…'; inp.value = ''; inp.focus(); toast('Tape ton point de départ'); };
+  const fly = async () => { // survol : le trajet en perspective, puis parcouru comme à pied
+    const my = ++st.seq, ok = () => alive && my === st.seq; if (!st.path || st.path.length < 2 || !tgt) return; st.mode = 'intro';
+    const pts = st.path, cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])); const L = cum[cum.length - 1] || 1;
+    const at = (u) => { const d = clamp(u, 0, 1) * L; let i = 1; while (i < pts.length - 1 && cum[i] < d) i++; const k = (d - cum[i - 1]) / Math.max(1e-6, cum[i] - cum[i - 1]); return [lerp(pts[i - 1][0], pts[i][0], k), lerp(pts[i - 1][1], pts[i][1], k)]; };
+    const brg = (p, q) => (deg(Math.atan2(q[0] - p[0], -(q[1] - p[1]))) + 360) % 360, a = pts[0], b = pts[pts.length - 1], mins = Math.max(1, Math.round(L / (st.wheel ? 55 : 70)));
+    cap(`${fmtDist(L)} · ≈ ${mins} min`); await tween({ x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, dist: fitDist(Math.hypot(a[0] - b[0], a[1] - b[1]) * 1.5 + 140), tilt: 38, az: brg(a, b) }, 1700); if (!ok()) return;
+    await tween({ az: st.cam.az + 18 }, 1500); if (!ok()) return;
+    cap('Départ : ' + (st.start ? st.start.t : 'ta position')); await tween({ x: a[0], z: a[1], dist: 300, tilt: 46, az: brg(at(0), at(30 / L)) }, 1700); if (!ok()) return;
+    cap('Survol du trajet'); const dur = clamp(L / 34, 7, 26) * 1000;
+    await new Promise((res) => { const t0 = performance.now(); st.tw = { res, step: (now) => { const k = Math.min(1, (now - t0) / dur), u = k * k * (3 - 2 * k), p = at(u), q = at(u + 32 / L); st.cam.x = p[0]; st.cam.z = p[1]; if (u < 1 - 8 / L) st.cam.az += angD(st.cam.az, brg(p, q)) * 0.07; if (k >= 1) { st.tw = null; res(); } } }; }); if (!ok()) return;
+    cap('Arrivée : ' + tgt.t); buzz(15); await tween({ dist: 260, tilt: 52, az: st.cam.az + 60 }, 2400); if (!ok()) return;
+    st.mode = !st.start && mePos() ? 'guide' : 'free';
   };
   const intro = async (full) => {
     const my = ++st.seq, ok = () => alive && my === st.seq; st.mode = 'intro'; const D0 = fitDist(city === 'mk' ? 760 : 520), me = mePos();
     const A0 = city === 'mk' ? 205 : 8, cz0 = city === 'mk' ? -40 : -60;
     if (full) { Object.assign(st.cam, { x: 0, z: cz0, dist: D0 * 1.9, az: A0 - 70, tilt: 70 }); cap('Vue d’ensemble'); await tween({ az: A0, dist: D0 * 1.05, tilt: 68 }, 3400); if (!ok()) return; cap('Vue du ciel'); await tween({ tilt: 3, dist: D0 * 0.95 }, 1700); if (!ok()) return; }
     if (!tgt) { cap(`${PORTES[city].length} portes`); await tween({ tilt: 64, dist: D0 * 0.78, x: 0, z: cz0, az: A0 }, 1500); st.mode = 'free'; return; }
+    if (!near(tgt)) { cap(tgt.t); st.mode = 'free'; return; }
     const b = xz(tgt.lat, tgt.lng), a = me ? xz(me.lat, me.lng) : null; cap(tgt.t + (tgt.sub ? ' · ' + tgt.sub : ''));
     const cx = a ? (a[0] + b[0]) / 2 : b[0], cz = a ? (a[1] + b[1]) / 2 : b[1], span = a ? Math.hypot(a[0] - b[0], a[1] - b[1]) * 1.5 + 90 : 240, brg = me ? geoBear(me, tgt) : st.cam.az;
     await tween({ x: cx, z: cz, dist: fitDist(span), tilt: 52, az: brg }, 1900); if (!ok()) return;
@@ -374,7 +405,7 @@ export async function mount(view, ctx) {
     $('#p3re').hidden = !(st.mode === 'guide' && now <= st.free); $('#p3n').style.transform = `rotate(${-st.cam.az}deg)`;
     applyCam(); for (const f of world.extra.upd) f(dt);
     const me = mePos(); meG.visible = !!me; if (me) { const [x, z] = xz(me.lat, me.lng), s = clamp(st.cam.dist * 0.016, 1.2, 30), u = meG.userData; meG.position.set(x, 1.6, z); u.w.scale.setScalar(s); u.d.scale.setScalar(s); u.acc.scale.setScalar(Math.max(s * 1.6, Math.min(me.acc || 0, 80))); u.cone.visible = st.head != null; u.cone.scale.setScalar(s * 4.2); u.cone.rotation.z = -rad(st.head || 0);
-      if (tgt && (!st.pathAt || geoDist(st.pathAt, me) > 14)) route(); }
+      if (tgt && !st.start && (!st.pathAt || geoDist(st.pathAt, me) > 14)) route(); }
     if (tgt) { const s = clamp(st.cam.dist * 0.012, 0.8, 16), pu = 1 + 0.25 * Math.sin(now / 300); beam.scale.set(s, 420, s); beam.position.y = 210; beam.material.opacity = 0.34 + 0.12 * Math.sin(now / 500); ring.scale.setScalar(s * 3.2 * pu); }
     routeWidth(); dashT.offset.x -= dt * 0.9;
     if (now - st.visT > 300) { st.visT = now; visUpd(); if (window.__p3ph !== st.ph) { st.ph = window.__p3ph; light(); } }
@@ -401,16 +432,22 @@ export async function mount(view, ctx) {
   const inp = $('#p3in'), res = $('#p3res');
   inp.oninput = () => { const t = nrm(inp.value).trim(); if (!t) { res.innerHTML = ''; return; }
     const G = PORTES.all.filter((g) => (g.num && g.num.split('-').some((x) => x === t || x.startsWith(t))) || g.k.includes(t) || nrm(g.t).includes(t)).sort((a, b) => (a.city === city ? 0 : 1) - (b.city === city ? 0 : 1)).slice(0, 4).map((g) => ({ g, n: g.num || '•', a: g.sub || g.t, b: `${g.t} · ${g.city === 'md' ? 'Médine' : 'La Mecque'}` }));
-    const Lb = t.length < 3 ? [] : labels.filter((l) => nrm(l.name).includes(t)).slice(0, 3).map((l) => { const kx = 111320 * Math.cos(rad(sc.o[0])); return { g: { id: 'lab' + l.name, t: l.name, sub: 'Bâtiment', ar: '', lat: sc.o[0] - l.z / 110574, lng: sc.o[1] + l.x / kx, city }, n: '▣', a: l.name, b: 'Bâtiment' }; });
-    const Pl = extraPins.filter((p) => nrm(p.g.t).includes(t)).slice(0, 2).map((p) => ({ g: p.g, n: '★', a: p.g.t, b: p.g.sub }));
-    const Q = [['wc', 'toilettes wc'], ['asc', 'ascenseur'], ['eau', 'eau zamzam fontaine']].filter(([, k]) => t.length > 1 && k.split(' ').some((w) => w.startsWith(t))).map(([q, k]) => ({ q, n: '➤', a: k.split(' ')[0][0].toUpperCase() + k.split(' ')[0].slice(1) + ' les plus proches', b: 'Le plus proche de toi' }));
-    const L = [...G, ...Pl, ...Q, ...Lb].slice(0, 6); res.innerHTML = L.length ? L.map((x, i) => `<button data-i="${i}"><span class="pnum ${x.g && x.g.fem ? 'fem' : ''}">${esc(x.n)}</span><span><b>${esc(x.a)}</b><small>${esc(x.b)}</small></span></button>`).join('') : '<p>Aucun résultat</p>';
-    res.querySelectorAll('[data-i]').forEach((b) => (b.onclick = async () => { const x = L[+b.dataset.i]; inp.value = ''; res.innerHTML = ''; inp.blur(); if (x.q) return quick(x.q); if (x.g.city !== city) { city = x.g.city; tgt = x.g; await build(); intro(true); } else setTarget(x.g); })); };
+    const me0 = mePos(), ref = me0 ? xz(me0.lat, me0.lng) : [st.cam.x, st.cam.z], dd = (l) => Math.hypot(l.x - ref[0], l.z - ref[1]), ws = t.split(' ').filter((w) => w.length > 1);
+    const Lb = t.length < 3 ? [] : lieux().filter((l) => ws.every((w) => l.k.includes(w))).sort((a, b) => dd(a) - dd(b)).slice(0, 5).map((l) => ({ g: lieuG(l), n: '▣', a: l.n, b: `${l.cat} · ${me0 ? 'à ' + fmtDist(dd(l)) : city === 'md' ? 'Médine' : 'La Mecque'}` }));
+    const Pl = ctx.places().filter((p) => nrm(p.n).includes(t)).slice(0, 2).map((p) => ({ g: placeG(p), n: '★', a: p.n, b: 'Mon lieu' }));
+    const Q = [['wc', 'toilettes wc'], ['abl', 'ablutions woudou wudu'], ['asc', 'ascenseur'], ['eau', 'eau zamzam fontaine']].filter(([, k]) => t.length > 1 && k.split(' ').some((w) => w.startsWith(t))).map(([q, k]) => ({ q, n: '➤', a: k.split(' ')[0][0].toUpperCase() + k.split(' ')[0].slice(1) + ' les plus proches', b: 'Le plus proche de toi' }));
+    const W = t.length >= 3 && navigator.onLine ? [{ web: inp.value.trim(), n: '⌕', a: `Chercher « ${inp.value.trim()} » plus loin`, b: 'Recherche en ligne dans toute la ville' }] : [];
+    const L = [...G, ...Pl, ...Q, ...Lb].slice(0, 7).concat(W); res.innerHTML = L.length ? L.map((x, i) => `<button data-i="${i}"><span class="pnum ${x.g && x.g.fem ? 'fem' : ''}">${esc(x.n)}</span><span><b>${esc(x.a)}</b><small>${esc(x.b)}</small></span></button>`).join('') : '<p>Aucun résultat</p>';
+    res.querySelectorAll('[data-i]').forEach((b) => (b.onclick = async () => { const x = L[+b.dataset.i]; if (x.web) return web(x.web); inp.value = ''; res.innerHTML = ''; inp.blur(); if (st.pickStart && x.g && x.g.city === city) { inp.placeholder = 'Porte, hôtel, resto, souk…'; return setStart(x.g); } if (x.q) return quick(x.q); if (x.g.city !== city) { city = x.g.city; tgt = x.g; await build(); intro(true); } else setTarget(x.g); })); };
+  const web = async (qs) => { res.innerHTML = '<p>Recherche en ligne…</p>'; try { const o = sc.o, r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=6&accept-language=fr&bounded=1&viewbox=${o[1] - 0.2},${o[0] + 0.2},${o[1] + 0.2},${o[0] - 0.2}&q=${encodeURIComponent(qs)}`), J = await r.json();
+      if (!J.length) { res.innerHTML = '<p>Rien trouvé en ligne. Essaie un autre nom, ou Google Maps.</p>'; return; }
+      res.innerHTML = J.map((x, i) => `<button data-w="${i}"><span class="pnum">⌕</span><span><b>${esc(x.display_name.split(',')[0])}</b><small>${esc(x.display_name.split(',').slice(1, 3).join(',').trim())}</small></span></button>`).join('') + '<p style="font-size:11px">© contributeurs OpenStreetMap</p>';
+      res.querySelectorAll('[data-w]').forEach((b) => (b.onclick = () => { const x = J[+b.dataset.w]; inp.value = ''; res.innerHTML = ''; inp.blur(); setTarget({ id: 'web' + x.place_id, t: x.display_name.split(',')[0], sub: 'Résultat en ligne', ar: '', lat: +x.lat, lng: +x.lon, city }); })); } catch { res.innerHTML = '<p>Recherche en ligne impossible pour l’instant.</p>'; } };
   const onNav = () => { if (NAV.head != null) st.head = st.head == null ? NAV.head : st.head + angD(st.head, NAV.head) * 0.35; };
   ctx.navStart(onNav);
   const askComp = () => { if (NAV.needPerm && st.head == null && !st.asked) { st.asked = true; try { NAV.needPerm(); } catch {} } }; askComp(); view.addEventListener('pointerdown', askComp, { capture: true, once: true });
   addEventListener('resize', size);
-  const api = { destroy() { alive = false; cancelAnimationFrame(raf); removeEventListener('resize', size); try { scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { for (const k of ['map', 'emissiveMap']) if (m[k]) m[k].dispose(); m.dispose(); }); }); ren.dispose(); ren.forceContextLoss(); } catch {} }, st, setHead: (v) => { st.head = v; st.hud = ''; }, pickId: (id) => setTarget(PORTES.all.find((g) => g.id === id)), debugPins: () => { const v = new T.Vector3(), r = cvs.getBoundingClientRect(); return pins.filter((p) => p.vis).map((p) => { v.copy(p.p).project(cam); return [Math.round(r.left + ((v.x + 1) / 2) * r.width), Math.round(r.top + ((1 - v.y) / 2) * r.height), p.g.id]; }).filter((q) => q[1] > 140 && q[1] < 700 && q[0] > 30 && q[0] < 380); } };
+  const api = { destroy() { alive = false; cancelAnimationFrame(raf); removeEventListener('resize', size); try { scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { for (const k of ['map', 'emissiveMap']) if (m[k]) m[k].dispose(); m.dispose(); }); }); ren.dispose(); ren.forceContextLoss(); } catch {} }, st, setHead: (v) => { st.head = v; st.hud = ''; }, pickId: (id) => setTarget(PORTES.all.find((g) => g.id === id)), refreshPlaces: () => { if (sc) addPlacePins(); }, pickPlace: (p) => setTarget(placeG(p)), setStart, fly, debugPins: () => { const v = new T.Vector3(), r = cvs.getBoundingClientRect(); return pins.filter((p) => p.vis).map((p) => { v.copy(p.p).project(cam); return [Math.round(r.left + ((v.x + 1) / 2) * r.width), Math.round(r.top + ((1 - v.y) / 2) * r.height), p.g.id]; }).filter((q) => q[1] > 140 && q[1] < 700 && q[0] > 30 && q[0] < 380); } };
   await build();
   if (ctx.near && !tgt) { const p = NAV.pos || (await ctx.getPos().catch(() => null)); if (p && near(p)) { const a = xz(p.lat, p.lng); const b = pins.slice().sort((u, v) => Math.hypot(u.p.x - a[0], u.p.z - a[1]) - Math.hypot(v.p.x - a[0], v.p.z - a[1]))[0]; if (b) setTarget(b.g, true); } }
   raf = requestAnimationFrame(loop); intro(true);
