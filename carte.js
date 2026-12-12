@@ -316,11 +316,28 @@ export async function mount(view, ctx) {
     let pts = [a, b]; const [na, da] = nearest(a), [nb, db] = nearest(b), straight = Math.hypot(a[0] - b[0], a[1] - b[1]);
     if (straight > 40 && da < 90 && db < 90) { const p = dijkstra(sc, sc.adj, na, nb, st.wheel); if (p) { const mid = p.map((i) => [gn[2 * i], -gn[2 * i + 1]]); let len = da + db; for (let i = 1; i < mid.length; i++) len += Math.hypot(mid[i][0] - mid[i - 1][0], mid[i][1] - mid[i - 1][1]); if (len < straight * 3.2 + 150) pts = [a, ...smooth(mid), b]; } }
     let L = 0; const cum = [0]; for (let i = 1; i < pts.length; i++) { L += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); cum.push(L); }
-    st.path = pts; st.pathLen = L; st.pathAt = { lat: me.lat, lng: me.lng };
+    st.path = pts; st.pathLen = L; st.cum = cum; st.seg = 0; st.pathAt = { lat: me.lat, lng: me.lng }; mkSteps();
     const pos = [], uv = [], idx = []; for (let i = 0; i < pts.length; i++) { const p = pts[i], q = pts[Math.min(i + 1, pts.length - 1)], o = pts[Math.max(i - 1, 0)]; let dx = q[0] - o[0], dz = q[1] - o[1]; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; pos.push(p[0] - dz, 1.2, p[1] + dx, p[0] + dz, 1.2, p[1] - dx); uv.push(cum[i] / 10, 0, cum[i] / 10, 1); if (i) { const k = 2 * i; idx.push(k - 2, k - 1, k, k - 1, k + 1, k); } }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.userData = { pts };
     routeM = new T.Mesh(g, new T.MeshBasicMaterial({ map: dashT, transparent: true, depthTest: false, side: T.DoubleSide })); routeM.renderOrder = 25; routeM.frustumCulled = false; ov.add(routeM);
   };
+  const brgP = (p, q) => (deg(Math.atan2(q[0] - p[0], -(q[1] - p[1]))) + 360) % 360;
+  const nameAt = (p) => { let best = null, bd = 42; for (const q of pins) { const d = Math.hypot(q.p.x - p[0], q.p.z - p[1]); if (d < bd) { bd = d; best = (q.g.nums && q.g.nums.length > 1 ? 'au niveau des ' : 'au niveau de la ') + q.g.t.toLowerCase(); } } if (best) return best;
+    bd = 55; for (const l of labels) { const d = Math.hypot(l.x - p[0], l.z - p[1]); if (d < bd) { bd = d; best = 'devant ' + l.name; } } if (best) return best;
+    bd = 30; for (const l of lieux()) { if (!/Hôtel|Supermarché|Pharmacie|Centre commercial|Souk|Hôpital|Station/.test(l.cat)) continue; const d = Math.hypot(l.x - p[0], l.z - p[1]); if (d < bd) { bd = d; best = 'devant ' + l.n; } } return best; };
+  const mkSteps = () => { const pts = st.path, cum = st.cum, S0 = []; st.steps = S0; st.said2 = {}; if (!pts || pts.length < 2) return;
+    S0.push({ at: 0, ic: 0, txt: `Pars vers ${cardinal(brgP(pts[0], pts[1]))}` });
+    for (let i = 1; i < pts.length - 1; i++) { const t = angD(brgP(pts[i - 1], pts[i]), brgP(pts[i], pts[i + 1])), a = Math.abs(t); if (a < 30 || cum[i] - S0[S0.length - 1].at < 14 || cum[cum.length - 1] - cum[i] < 12) continue; const side = t > 0 ? 'droite' : 'gauche', lm = nameAt(pts[i]);
+      S0.push({ at: cum[i], ic: t > 0 ? 1 : -1, txt: (a > 135 ? 'Fais demi-tour' : a < 58 ? `Prends légèrement à ${side}` : `Tourne à ${side}`) + (lm ? ' ' + lm : '') }); }
+    S0.push({ at: cum[cum.length - 1], ic: 2, txt: `Arrivée : ${tgt.t}${tgt.sub && tgt.num ? ' · ' + tgt.sub : ''}` }); };
+  const progress = () => { // où j'en suis sur le chemin
+    const me = mePos(), pts = st.path, cum = st.cum; if (!me || !pts || pts.length < 2 || st.start) return null; const a = xz(me.lat, me.lng); let bi = 0, bt = 0, bd = 1e9;
+    for (let i = 0; i < pts.length - 1; i++) { const dx = pts[i + 1][0] - pts[i][0], dz = pts[i + 1][1] - pts[i][1], l2 = dx * dx + dz * dz || 1e-6, t = clamp(((a[0] - pts[i][0]) * dx + (a[1] - pts[i][1]) * dz) / l2, 0, 1), d = Math.hypot(pts[i][0] + dx * t - a[0], pts[i][1] + dz * t - a[1]); if (d < bd - 0.01) { bd = d; bi = i; bt = t; } }
+    const s = cum[bi] + bt * (cum[bi + 1] - cum[bi]), L = cum[cum.length - 1], nx = st.steps.find((x) => x.at > s + 4) || st.steps[st.steps.length - 1]; return { s, off: bd, rem: L - s, L, nx, to: Math.max(0, nx.at - s) }; };
+  const speak = (k, t, vib) => { if (st.said2[k]) return; st.said2[k] = 1; if (vib) buzz(vib); say(t); };
+  const mNum = (d) => (d < 1000 ? Math.max(10, Math.round(d / 10) * 10) + ' mètres' : (d / 1000).toFixed(1).replace('.', ',') + ' kilomètres');
+  const ghost = (on) => { if (!world || st.ghost === on) return; st.ghost = on; for (const k of ['win', 'glass']) { const m = world.extra.mats[k]; m.transparent = on; m.opacity = on ? 0.3 : 1; m.depthWrite = !on; m.needsUpdate = true; } };
+  const stepsSheet = () => { const L = st.steps || []; const el = document.getElementById('sheet'); if (!el || !L.length) return; ctx.sheet(`<span class="kicker" style="color:var(--teal)">${st.start ? 'De ' + esc(st.start.t) : 'De ta position'}</span><h2 style="margin-top:6px">Vers ${esc(tgt.t)}</h2><p class="muted" style="font-size:13px;margin:4px 0 10px">${fmtDist(st.pathLen)} · ≈ ${Math.max(1, Math.round(st.pathLen / (st.wheel ? 55 : 70)))} min${st.wheel ? ' en fauteuil, sans marches' : ' à pied'}</p><ol class="p3steps">${L.map((x, i) => `<li><span class="si s${x.ic}"></span><span><b>${esc(x.txt)}</b>${i < L.length - 1 ? `<small>puis ${fmtDist(L[i + 1].at - x.at)}</small>` : ''}</span></li>`).join('')}</ol><p class="muted" style="font-size:12px;margin-top:10px">Chemin calculé sur les plans OpenStreetMap. Sur place, les agents peuvent fermer un passage : suis alors leurs indications, Nour recalcule.</p>`); };
   const routeWidth = () => { if (!routeM) return; const w = clamp(st.cam.dist * 0.0036, 0.9, 7); dashT.repeat.x = 2.2 / w; const pts = routeM.geometry.userData.pts, pos = routeM.geometry.attributes.position; for (let i = 0; i < pts.length; i++) { const p = pts[i], q = pts[Math.min(i + 1, pts.length - 1)], o = pts[Math.max(i - 1, 0)]; let dx = q[0] - o[0], dz = q[1] - o[1]; const l = Math.hypot(dx, dz) || 1; dx = (dx / l) * w; dz = (dz / l) * w; pos.setXYZ(2 * i, p[0] - dz, 1.2, p[1] + dx); pos.setXYZ(2 * i + 1, p[0] + dz, 1.2, p[1] - dx); } pos.needsUpdate = true; };
   const ahead = () => { // cap à suivre : point du chemin ~18 m devant
     const me = mePos(); if (!me || !tgt) return null; if (!st.path || st.path.length < 3) return geoBear(me, tgt);
@@ -334,29 +351,34 @@ export async function mount(view, ctx) {
     const h = $('#p3hud'), p = NAV.pos, me = mePos();
     if (!tgt) { const key = 'idle' + city + !!me + st.wheel; if (st.hud === key) return; st.hud = key;
       h.innerHTML = `<div class="p3hi"><b>${city === 'md' ? 'Masjid an-Nabawî' : 'Masjid al-Harâm'}</b><small>${me ? 'Touche une porte ou choisis ci-dessous : Nour te guide.' : 'Touche une porte pour la voir. Le guidage démarre sur place.'}</small></div>
-        <div class="p3chips"><button data-q="near">Porte la plus proche</button><button data-q="lieux">Mes lieux</button><button data-q="wc">Toilettes</button><button data-q="abl">Ablutions</button><button data-q="asc">Ascenseur</button><button data-q="eau">Eau</button><button data-q="faut" class="${st.wheel ? 'on' : ''}">Fauteuil</button>${city === 'mk' ? '<a href="#/kaaba">Repères du tawaf</a>' : ''}<button data-q="perdu">Je suis perdu</button></div>`;
-      h.classList.add('on'); h.querySelectorAll('[data-q]').forEach((b) => (b.onclick = () => quick(b.dataset.q))); return; }
+        <div class="p3chips">${(S.trips || []).filter((x) => x.b.city === city).map((x, i) => `<button class="pl trip" data-trip="${i}">${esc((x.a.t.length > 14 ? x.a.t.slice(0, 13) + '…' : x.a.t) + ' → ' + (x.b.t.length > 14 ? x.b.t.slice(0, 13) + '…' : x.b.t))}</button>`).join('')}<button data-q="near">Porte la plus proche</button><button data-q="lieux">Mes lieux</button><button data-q="wc">Toilettes</button><button data-q="abl">Ablutions</button><button data-q="asc">Ascenseur</button><button data-q="eau">Eau</button><button data-q="faut" class="${st.wheel ? 'on' : ''}">Fauteuil</button>${city === 'mk' ? '<a href="#/kaaba">Repères du tawaf</a>' : ''}<button data-q="perdu">Je suis perdu</button></div>`;
+      h.classList.add('on'); h.querySelectorAll('[data-q]').forEach((b) => (b.onclick = () => quick(b.dataset.q))); h.querySelectorAll('[data-trip]').forEach((b) => (b.onclick = () => { const x = (S.trips || []).filter((y) => y.b.city === city)[+b.dataset.trip]; if (!x) return; buzz(10); const m0 = mePos(); if (m0 && geoDist(m0, x.b) > 25) { st.start = null; setTarget(x.b); } else { st.start = null; setTarget(x.b, true); setStart(x.a); } })); return; }
     if (st.start) { const L0 = st.pathLen, key = ['trip', st.start.id, tgt.id, Math.round(L0), st.wheel].join('|'); if (st.hud === key) return; st.hud = key;
       h.innerHTML = `<div class="p3row"><span class="p3num" style="font-size:15px">A→B</span><div class="p3hm"><small>De ${esc(st.start.t)} à ${esc(tgt.t)}${tgt.sub ? ' · ' + esc(tgt.sub) : ''}</small><b>${fmtDist(L0)}</b><em>≈ ${Math.max(1, Math.round(L0 / (st.wheel ? 55 : 70)))} min${st.wheel ? ' en fauteuil' : ' à pied'}</em></div><button class="p3x" id="p3x" aria-label="Arrêter">✕</button></div>
-        <div class="p3chips"><button id="p3fly">Revoir le survol</button><button id="p3mine">Partir de ma position</button><button id="p3st">Changer le départ</button><button id="p3wh" class="${st.wheel ? 'on' : ''}">Fauteuil</button></div>`;
-      h.classList.add('on'); $('#p3x').onclick = () => { setTarget(null, true); st.mode = 'free'; }; $('#p3fly').onclick = () => fly(); $('#p3mine').onclick = () => { st.start = null; st.hud = ''; route(); intro(false); }; $('#p3st').onclick = () => askStart(); $('#p3wh').onclick = () => quick('faut'); return; }
+        <div class="p3chips"><button id="p3fly">Revoir le survol</button><button id="p3steps">Étapes</button><button id="p3inv">Inverser</button><button id="p3fav">Garder ce trajet</button><button id="p3mine">Partir de ma position</button><button id="p3st">Changer le départ</button><button id="p3wh" class="${st.wheel ? 'on' : ''}">Fauteuil</button></div>`;
+      h.classList.add('on'); $('#p3x').onclick = () => { setTarget(null, true); st.mode = 'free'; }; $('#p3fly').onclick = () => fly(); $('#p3steps').onclick = stepsSheet; $('#p3inv').onclick = () => { const a = st.start, b = tgt; st.start = null; setTarget(a, true); setStart(b); }; $('#p3fav').onclick = () => { const cp = (g) => ({ id: g.id, t: g.t, sub: g.sub || '', ar: g.ar || '', num: g.num || '', lat: g.lat, lng: g.lng, city: g.city }); S.trips = [{ a: cp(st.start), b: cp(tgt) }, ...(S.trips || []).filter((x) => !(x.a.id === st.start.id && x.b.id === tgt.id))].slice(0, 4); ctx.save(); buzz(15); toast('Trajet gardé : tu le retrouves en bas de la carte'); }; $('#p3mine').onclick = () => { st.start = null; st.hud = ''; route(); intro(false); }; $('#p3st').onclick = () => askStart(); $('#p3wh').onclick = () => quick('faut'); return; }
     const d = p ? geoDist(p, tgt) : null, far = !p || (!me && d > 20000), brg = ahead() ?? (p ? geoBear(p, tgt) : 0), rel = angD(st.head != null ? st.head : st.cam.az, brg);
     const dir = st.head == null ? 'Cap ' + cardinal(brg).replace(/^(le |la |l’)/, '') : Math.abs(rel) < 18 ? 'Tout droit' : Math.abs(rel) < 50 ? (rel > 0 ? 'Légèrement à droite' : 'Légèrement à gauche') : Math.abs(rel) < 135 ? (rel > 0 ? 'À droite' : 'À gauche') : 'Demi-tour';
-    const arrived = !far && d != null && d < 15, walk = me && st.pathLen ? Math.max(d, st.pathLen) : d;
+    const G = !far && me ? progress() : null; const arrived = !far && d != null && d < 15, walk = G ? Math.max(d, G.rem) : me && st.pathLen ? Math.max(d, st.pathLen) : d;
     const arr = h.querySelector('.p3arr'); if (arr) arr.style.setProperty('--r', rel + 'deg');
-    const key = [tgt.id, far, arrived, d == null ? -1 : Math.round(walk / (walk > 200 ? 10 : 2)), dir, st.wheel, p && p.acc > 35].join('|'); if (key === st.hud) return; st.hud = key;
+    const bar = h.querySelector('.p3bar i'); if (bar && G) bar.style.width = clamp(100 - (G.rem / G.L) * 100, 2, 100) + '%';
+    const key = [tgt.id, far, arrived, d == null ? -1 : Math.round(walk / (walk > 200 ? 10 : 2)), dir, st.wheel, p && p.acc > 35, G ? G.nx.at + '/' + Math.round(G.to / (G.to > 100 ? 10 : 5)) : ''].join('|'); if (key === st.hud) return; st.hud = key;
     const g = tgt, maps = `https://www.google.com/maps/dir/?api=1&destination=${g.lat},${g.lng}&travelmode=walking`, tags = [lvTxt(g.lv), g.wc ? 'Accès fauteuil' : '', g.fem ? 'Entrée des femmes' : ''].filter(Boolean);
     h.innerHTML = `<div class="p3row">${far || d == null ? `<span class="p3num">${esc(g.num || '➤')}</span>` : arrived ? `<span class="p3ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>` : `<span class="p3arr" style="--r:${rel}deg"><svg viewBox="0 0 40 40"><path d="M20 3l11 30-11-7-11 7z" fill="currentColor"/></svg></span>`}
       <div class="p3hm"><small>${esc(g.t)}${g.sub ? ' · ' + esc(g.sub) : ''} <span dir="rtl">${esc(g.ar || '')}</span></small>
-      ${arrived ? `<b>Tu es arrivé</b><em>${esc(g.t)}</em>` : far || d == null ? `<b class="sm">${d == null ? esc(g.t) : fmtDist(d)}</b><em>${d == null ? 'Active ta localisation pour être guidé' : 'Le guidage s’active quand tu es sur place'}</em>` : `<b>${fmtDist(walk)}</b><em>${dir} · ≈ ${Math.max(1, Math.round(walk / (st.wheel ? 55 : 70)))} min${st.wheel ? ' en fauteuil' : ' à pied'}</em>`}</div>
+      ${arrived ? `<b>Tu es arrivé</b><em>${esc(g.t)}</em>` : far || d == null ? `<b class="sm">${d == null ? esc(g.t) : fmtDist(d)}</b><em>${d == null ? 'Active ta localisation pour être guidé' : 'Le guidage s’active quand tu es sur place'}</em>` : G ? `<b>${G.nx.ic === 2 ? fmtDist(walk) : G.to < 12 ? 'Maintenant' : 'Dans ' + fmtDist(G.to)}</b><em>${esc(G.nx.ic === 2 ? (st.head == null ? dir : dir + ', la destination est proche') : G.nx.txt)}</em><small class="p3rem">Reste ${fmtDist(walk)} · ≈ ${Math.max(1, Math.round(walk / (st.wheel ? 55 : 70)))} min${st.wheel ? ' en fauteuil' : ''}</small>` : `<b>${fmtDist(walk)}</b><em>${dir} · ≈ ${Math.max(1, Math.round(walk / (st.wheel ? 55 : 70)))} min${st.wheel ? ' en fauteuil' : ' à pied'}</em>`}</div>
       <button class="p3x" id="p3x" aria-label="Arrêter">✕</button></div>
+      ${G ? '<div class="p3bar"><i style="width:' + clamp(100 - (G.rem / G.L) * 100, 2, 100) + '%"></i></div>' : ''}
       ${tags.length ? `<div class="p3tags">${tags.map((t) => `<i>${t}</i>`).join('')}</div>` : ''}
       ${p && p.acc > 35 && !far ? `<p class="p3warn">Sous les toits le GPS dévie (± ${Math.round(p.acc)} m) : suis aussi les numéros au-dessus des portes.</p>` : ''}
-      <div class="p3chips">${st.prev && st.prev.id !== g.id && st.prev.city === city ? `<button id="p3prev">Partir de ${esc(st.prev.t.length > 18 ? st.prev.t.slice(0, 17) + '…' : st.prev.t)}</button>` : ''}<button id="p3st" ${st.prev && st.prev.id !== g.id ? 'class="pl"' : ''}>Choisir le départ</button><button id="p3wh" class="pl ${st.wheel ? 'on' : ''}">Fauteuil</button><button id="p3save" class="pl">Enregistrer</button><a href="${maps}" target="_blank" rel="noopener">Google Maps</a></div>`;
+      <div class="p3chips">${st.prev && st.prev.id !== g.id && st.prev.city === city ? `<button id="p3prev">Partir de ${esc(st.prev.t.length > 18 ? st.prev.t.slice(0, 17) + '…' : st.prev.t)}</button>` : ''}${st.steps && st.steps.length > 1 && !far ? '<button id="p3steps" class="pl">Étapes</button>' : ''}<button id="p3st" ${st.prev && st.prev.id !== g.id ? 'class="pl"' : ''}>Choisir le départ</button><button id="p3wh" class="pl ${st.wheel ? 'on' : ''}">Fauteuil</button><button id="p3save" class="pl">Enregistrer</button><a href="${maps}" target="_blank" rel="noopener">Google Maps</a></div>`;
     h.classList.add('on');
     $('#p3x').onclick = () => { setTarget(null, true); st.mode = 'free'; };
-    $('#p3wh').onclick = () => quick('faut'); $('#p3st').onclick = () => askStart(); if ($('#p3prev')) $('#p3prev').onclick = () => { buzz(10); setStart(st.prev); };
+    $('#p3wh').onclick = () => quick('faut'); $('#p3st').onclick = () => askStart(); if ($('#p3steps')) $('#p3steps').onclick = stepsSheet; if ($('#p3prev')) $('#p3prev').onclick = () => { buzz(10); setStart(st.prev); };
     $('#p3save').onclick = () => { if (!S.places) S.places = []; if (S.places.some((x) => x.port === g.id)) { toast('Déjà dans tes lieux'); return; } S.places = [{ id: 'p' + Date.now(), n: g.t + (g.sub ? ' · ' + g.sub : ''), ic: 'porte', lat: g.lat, lng: g.lng, t: Date.now(), port: g.id }, ...S.places]; ctx.save(); buzz(15); toast('Ajoutée à tes lieux'); };
+    if (G && !arrived && st.mode === 'guide') { const n = G.nx, k = n.at.toFixed(0);
+      if (n.ic !== 2 && G.to < 14) speak('now' + k, n.txt.replace(/^Prends/, 'Prends').replace(/^Tourne/, 'Tourne') + ' maintenant.', [30, 60, 30]); else if (n.ic !== 2 && G.to < 55 && G.to > 22) speak('soon' + k, `Dans ${mNum(G.to)}, ${n.txt.charAt(0).toLowerCase() + n.txt.slice(1)}.`, 15); else if (n.ic === 2 && G.rem < 60 && G.rem > 25) speak('end', `${tgt.t} est à ${mNum(G.rem)}.`, 15);
+      const now = performance.now(); if (G.off > 38 && (p.acc || 0) < 45) { if (!st.offT) st.offT = now; else if (now - st.offT > 7000) { st.offT = 0; route(); st.hud = ''; say('Je recalcule le chemin.'); buzz(20); } } else st.offT = 0; }
     if (!far && d != null && arrived && !st.arrived) { st.arrived = true; buzz([40, 70, 40]); say(`Tu es arrivé : ${g.t}.`); $('#p3').classList.add('arrive'); setTimeout(() => $('#p3') && $('#p3').classList.remove('arrive'), 2600); }
   };
   const quick = (q) => {
@@ -381,10 +403,10 @@ export async function mount(view, ctx) {
     cap(`${fmtDist(L)} · ≈ ${mins} min`); await tween({ x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, dist: fitDist(Math.hypot(a[0] - b[0], a[1] - b[1]) * 1.5 + 140), tilt: 38, az: brg(a, b) }, 1700); if (!ok()) return;
     await tween({ az: st.cam.az + 18 }, 1500); if (!ok()) return;
     cap('Départ : ' + (st.start ? st.start.t : 'ta position')); await tween({ x: a[0], z: a[1], dist: 300, tilt: 46, az: brg(at(0), at(30 / L)) }, 1700); if (!ok()) return;
-    cap('Survol du trajet'); const dur = clamp(L / 34, 7, 26) * 1000;
+    st.flying = my; cap('Survol du trajet'); const dur = clamp(L / 34, 7, 26) * 1000;
     await new Promise((res) => { const t0 = performance.now(); st.tw = { res, step: (now) => { const k = Math.min(1, (now - t0) / dur), u = k * k * (3 - 2 * k), p = at(u), q = at(u + 32 / L); st.cam.x = p[0]; st.cam.z = p[1]; if (u < 1 - 8 / L) st.cam.az += angD(st.cam.az, brg(p, q)) * 0.07; if (k >= 1) { st.tw = null; res(); } } }; }); if (!ok()) return;
     cap('Arrivée : ' + tgt.t); buzz(15); await tween({ dist: 260, tilt: 52, az: st.cam.az + 60 }, 2400); if (!ok()) return;
-    st.mode = !st.start && mePos() ? 'guide' : 'free';
+    st.flying = 0; st.mode = !st.start && mePos() ? 'guide' : 'free';
   };
   const intro = async (full) => {
     const my = ++st.seq, ok = () => alive && my === st.seq; st.mode = 'intro'; const D0 = fitDist(city === 'mk' ? 760 : 520), me = mePos();
@@ -395,7 +417,7 @@ export async function mount(view, ctx) {
     const b = xz(tgt.lat, tgt.lng), a = me ? xz(me.lat, me.lng) : null; cap(tgt.t + (tgt.sub ? ' · ' + tgt.sub : ''));
     const cx = a ? (a[0] + b[0]) / 2 : b[0], cz = a ? (a[1] + b[1]) / 2 : b[1], span = a ? Math.hypot(a[0] - b[0], a[1] - b[1]) * 1.5 + 90 : 240, brg = me ? geoBear(me, tgt) : st.cam.az;
     await tween({ x: cx, z: cz, dist: fitDist(span), tilt: 52, az: brg }, 1900); if (!ok()) return;
-    if (me) { cap('Guidage'); st.mode = 'guide'; if (!st.said) { st.said = tgt.id; const d = st.pathLen || geoDist(me, tgt); say(`Direction ${tgt.t}, à ${d < 1000 ? Math.round(d / 10) * 10 + ' mètres' : (d / 1000).toFixed(1).replace('.', ',') + ' kilomètres'}.`); } } else st.mode = 'free';
+    if (me) { cap('Guidage'); st.mode = 'guide'; if (!st.said) { st.said = tgt.id; const d = st.pathLen || geoDist(me, tgt); say(`Direction ${tgt.t}, à ${mNum(d)}. ${st.steps && st.steps[0] ? st.steps[0].txt + '.' : ''}`); } } else st.mode = 'free';
   };
   const follow = () => { const me = mePos(); if (!me) return null; const a = xz(me.lat, me.lng), d = tgt ? geoDist(me, tgt) : 150; return { x: a[0], z: a[1], az: st.head != null ? st.head : ahead() ?? st.cam.az, tilt: 50, dist: clamp(d * 1.5 + 90, 130, 480) }; };
   let last = performance.now();
@@ -403,9 +425,9 @@ export async function mount(view, ctx) {
     raf = 0; if (!alive || !ctx.isActive()) return; raf = requestAnimationFrame(loop); const dt = Math.min(0.1, (now - last) / 1000); last = now; if (!world) return;
     if (st.tw) st.tw.step(now); else if (st.mode === 'guide' && now > st.free) { const f = follow(); if (f) { const k = 1 - Math.pow(0.001, dt); st.cam.x = lerp(st.cam.x, f.x, k); st.cam.z = lerp(st.cam.z, f.z, k); st.cam.az += angD(st.cam.az, f.az) * k; st.cam.tilt = lerp(st.cam.tilt, f.tilt, k); st.cam.dist = lerp(st.cam.dist, f.dist, k * 0.6); } }
     $('#p3re').hidden = !(st.mode === 'guide' && now <= st.free); $('#p3n').style.transform = `rotate(${-st.cam.az}deg)`;
-    applyCam(); for (const f of world.extra.upd) f(dt);
+    ghost(st.mode === 'guide' || !!st.flying); applyCam(); for (const f of world.extra.upd) f(dt);
     const me = mePos(); meG.visible = !!me; if (me) { const [x, z] = xz(me.lat, me.lng), s = clamp(st.cam.dist * 0.016, 1.2, 30), u = meG.userData; meG.position.set(x, 1.6, z); u.w.scale.setScalar(s); u.d.scale.setScalar(s); u.acc.scale.setScalar(Math.max(s * 1.6, Math.min(me.acc || 0, 80))); u.cone.visible = st.head != null; u.cone.scale.setScalar(s * 4.2); u.cone.rotation.z = -rad(st.head || 0);
-      if (tgt && !st.start && (!st.pathAt || geoDist(st.pathAt, me) > 14)) route(); }
+      if (tgt && !st.start && !st.pathAt) { route(); st.hud = ''; } }
     if (tgt) { const s = clamp(st.cam.dist * 0.012, 0.8, 16), pu = 1 + 0.25 * Math.sin(now / 300); beam.scale.set(s, 420, s); beam.position.y = 210; beam.material.opacity = 0.34 + 0.12 * Math.sin(now / 500); ring.scale.setScalar(s * 3.2 * pu); }
     routeWidth(); dashT.offset.x -= dt * 0.9;
     if (now - st.visT > 300) { st.visT = now; visUpd(); if (window.__p3ph !== st.ph) { st.ph = window.__p3ph; light(); } }
@@ -414,7 +436,7 @@ export async function mount(view, ctx) {
   };
   // gestes
   const pts = new Map(); let g0 = null, down = null;
-  const stopTween = () => { if (st.tw) { st.tw = null; st.seq++; if (st.mode === 'intro') st.mode = tgt && mePos() ? 'guide' : 'free'; } };
+  const stopTween = () => { st.flying = 0; if (st.tw) { st.tw = null; st.seq++; if (st.mode === 'intro') st.mode = tgt && mePos() ? 'guide' : 'free'; } };
   cvs.addEventListener('pointerdown', (e) => { cvs.setPointerCapture?.(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); down = { x: e.clientX, y: e.clientY, t: performance.now(), moved: false }; g0 = null; stopTween(); });
   cvs.addEventListener('pointermove', (e) => {
     if (!pts.has(e.pointerId)) return; const prev = pts.get(e.pointerId), cur = { x: e.clientX, y: e.clientY }; pts.set(e.pointerId, cur); const c = st.cam;
