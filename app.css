@@ -2553,3 +2553,23 @@ body.p3open #nourfab,body.p3open #player{display:none}
 .pritc{display:grid;gap:10px}
 .pritc button{text-align:left;border:0;border-radius:18px;padding:16px;background:rgba(242,201,110,.1);box-shadow:inset 0 0 0 1px rgba(242,201,110,.4);color:var(--ink);font:inherit}
 .pritc b{display:block;font-size:18px;font-family:var(--serif,Georgia,serif)}.pritc small{display:block;margin-top:4px;color:var(--mute);line-height:1.4;font-size:13.5px}
+/* choix de l'itinéraire : plein écran, deux villes en images réelles */
+.prask{position:fixed;inset:0;z-index:80;background:#04070f;display:flex;flex-direction:column;gap:10px;padding:calc(18px + var(--safe-t,0px)) 14px calc(16px + var(--safe-b,0px));animation:pvin .6s both;transition:opacity .7s .3s}
+.prask.done{opacity:0}
+.prak{padding:6px 8px 4px}
+.prak small{display:block;font-size:11.5px;letter-spacing:.3em;text-transform:uppercase;color:#f2c96e;font-weight:800}
+.prak b{display:block;margin-top:8px;font-family:var(--serif,Georgia,serif);font-size:clamp(28px,8.4vw,38px);line-height:1.04;color:#fff;letter-spacing:-.6px}
+.prac{position:relative;flex:1 1 0;min-height:0;border:0;padding:0;border-radius:26px;overflow:hidden;text-align:left;color:#fff;font:inherit;background:#0b1020;box-shadow:inset 0 0 0 1px rgba(242,201,110,.35),0 24px 50px -24px #000;animation:prin .8s both cubic-bezier(.2,.9,.2,1);transition:flex .8s cubic-bezier(.2,.9,.2,1),opacity .5s,transform .3s}
+.prac:nth-of-type(2){animation-delay:.14s}
+.prac:active{transform:scale(.985)}
+.prac video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.prac::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(4,8,16,.15) 0,rgba(4,8,16,.25) 40%,rgba(4,8,16,.92) 100%)}
+.prac span{position:absolute;z-index:2;left:20px;right:20px;bottom:16px}
+.prac i{font-style:normal;font-family:var(--serif,Georgia,serif);font-size:15px;font-weight:700;color:#f2c96e;letter-spacing:.2em}
+.prac b{display:inline;font-family:var(--serif,Georgia,serif);font-size:clamp(30px,9.4vw,42px);line-height:1;letter-spacing:-.8px;margin-right:8px}
+.prac b::before{content:"";display:block}
+.prac em{font-family:var(--serif,Georgia,serif);font-style:italic;font-size:clamp(20px,6vw,26px);color:#f2c96e}
+.prac small{display:block;margin-top:8px;font-size:13.5px;line-height:1.4;color:rgba(255,255,255,.86)}
+.prask.done .prac:not(.pick){flex:0 0 0;opacity:0}
+.prask.done .prak,.prask.done p{opacity:0;transition:opacity .3s}
+.prask p{margin:2px 8px 0;font-size:12.5px;color:rgba(255,255,255,.55);text-align:center}

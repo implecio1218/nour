@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '200';
+const APP_V = '201';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -4853,9 +4853,15 @@ async function viewPreparer(q) {
         <div class="prprog"><i style="width:${Math.round(100 * seen / CHS.length)}%"></i></div><small>${seen} sur ${CHS.length} chapitres vus · ${tot} min au total</small>${nvOn() ? `<button class="prdl" id="prdl">${S.prVoix && S.prVoix.v === (S.nvVoice || 'Kore') && S.prVoix.ok ? 'Narration disponible hors ligne ✓' : 'Télécharger la narration (voix naturelle, hors ligne)'}</button>` : ''}</section>
       <div class="prpath">${CHS.map((c, k) => { const ar = ART[c.id] || ART.tawaf, dn = S.prDone && S.prDone[c.id];
         return `<a class="prp2${dn ? ' done' : ''}" href="#/preparer?c=${c.id}" style="background:${ar[0]};animation-delay:${(0.08 * k).toFixed(2)}s"><svg viewBox="0 0 240 120" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">${ar[1]}</svg><span class="prnum">${String(k + 1).padStart(2, '0')}</span><span class="prtx"><b>${esc(c.t)}</b><small>${esc(c.sub)}</small><em><i>▶</i>${c.min} min · ${c.scenes.length} scènes${dn ? ' · vu ✓' : S.prPos && S.prPos[c.id] ? ' · reprendre' : ''}</em></span></a>`; }).join('')}</div>`;
-    const ask = () => sheet(`<span class="kicker" style="color:var(--gold)">Ton voyage</span><h2 style="margin-top:6px">Où commence ton séjour ?</h2><p class="muted" style="margin:8px 0 14px;line-height:1.5">Le parcours suit ton itinéraire : l’ordre des chapitres, l’endroit où tu entres en ihram et les trajets changent selon ta réponse.</p><div class="pritc"><button data-it="mk"><b>La Mecque d’abord</b><small>Vol vers Djeddah, l’ihram se prend en avion. La omra, puis Médine.</small></button><button data-it="md"><b>Médine d’abord</b><small>Quelques jours à Médine, puis l’ihram à Dhoul-Houlayfa et la route vers La Mecque.</small></button></div>`);
-    view.querySelector('#pritin').onclick = () => { ask(); document.querySelectorAll('#sheet [data-it]').forEach((b) => (b.onclick = () => { S.prItin = b.dataset.it; save(); const sh = $('#sheet'); sh.hidden = true; sh.innerHTML = ''; viewPreparer(new URLSearchParams()); })); };
-    if (!S.prItin && !view.dataset.asked) { view.dataset.asked = 1; setTimeout(() => view.querySelector('#pritin') && view.querySelector('#pritin').click(), 900); }
+    const ask = () => { if (document.querySelector('.prask')) return; const o = document.createElement('div'); o.className = 'prask';
+      o.innerHTML = `<div class="prak"><small>Ton voyage</small><b>Où commence<br>ton séjour ?</b></div>
+        <button class="prac" data-it="mk"><video src="data/vid/kaaba-nuit.mp4" muted loop playsinline autoplay></video><span><i>01</i><b>La Mecque</b><em>d’abord</em><small>Vol vers Djeddah. L’ihram se prend en avion, la omra dès l’arrivée, puis Médine.</small></span></button>
+        <button class="prac" data-it="md"><video src="data/vid/medine-dome.mp4" muted loop playsinline autoplay style="object-position:22% 50%"></video><span><i>02</i><b>Médine</b><em>d’abord</em><small>Quelques jours à Médine, puis l’ihram à Dhoul-Houlayfa et la route vers La Mecque.</small></span></button>
+        <p>Le parcours suivra ton itinéraire. Tu pourras changer d’avis.</p>`;
+      document.body.appendChild(o); o.querySelectorAll('video').forEach((v) => v.play().catch(() => {}));
+      o.querySelectorAll('.prac').forEach((b) => (b.onclick = () => { S.prItin = b.dataset.it; save(); buzz(12); b.classList.add('pick'); o.classList.add('done'); setTimeout(() => { o.remove(); viewPreparer(new URLSearchParams()); }, 950); })); };
+    view.querySelector('#pritin').onclick = ask;
+    if (!S.prItin && !view.dataset.asked) { view.dataset.asked = 1; setTimeout(() => route.name === 'preparer' && view.querySelector('#pritin') && ask(), 500); }
     const dl = view.querySelector('#prdl'); if (dl) dl.onclick = async () => { if (dl.dataset.run) { dl.dataset.stop = 1; return; } const all = []; for (const c of CHS) for (const sc of c.scenes) for (const x of prCaps(sc)) all.push(prSay(x)); dl.dataset.run = 1; let done = 0, bad = 0;
       for (const t of all) { if (!dl.isConnected || dl.dataset.stop) break; if (!(await prWarm(t))) bad++; done++; dl.textContent = `Narration : ${done} sur ${all.length}${bad ? ' · ' + bad + ' en échec' : ''} · toucher pour arrêter`; }
       delete dl.dataset.run; const fin = done === all.length && !bad; S.prVoix = { v: S.nvVoice || 'Kore', ok: fin, n: done - bad }; save(); if (dl.isConnected) dl.textContent = fin ? 'Narration disponible hors ligne ✓' : `Narration incomplète (${done - bad} sur ${all.length}) · toucher pour reprendre`; delete dl.dataset.stop; };
