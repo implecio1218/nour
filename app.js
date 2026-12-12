@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '207';
+const APP_V = '208';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -4858,6 +4858,8 @@ async function viewPreparer(q) {
         <p>Le parcours suivra ton itinéraire. Tu pourras changer d’avis.</p>`;
       document.body.appendChild(o); o.querySelectorAll('video').forEach((v) => v.play().catch(() => {}));
       o.querySelectorAll('.prac').forEach((b) => (b.onclick = () => { S.prItin = b.dataset.it; save(); buzz(12); b.classList.add('pick'); o.classList.add('done'); setTimeout(() => { o.remove(); viewPreparer(new URLSearchParams()); }, 950); })); };
+    view.insertAdjacentHTML('beforeend', `<button class="prredo" id="prredo">Tout revoir comme la première fois</button>`);
+    view.querySelector('#prredo').onclick = () => { delete S.prItin; S.prDone = {}; delete S.prPos; save(); try { sessionStorage.removeItem('prCold'); } catch {} delete view.dataset.asked; scrollTo(0, 0); viewPreparer(new URLSearchParams('')); };
     view.querySelector('#pritin').onclick = ask;
     const askAuto = () => { if (!S.prItin && !view.dataset.asked) { view.dataset.asked = 1; setTimeout(() => route.name === 'preparer' && view.querySelector('#pritin') && ask(), 500); } };
     let cold = false; try { cold = !sessionStorage.getItem('prCold'); sessionStorage.setItem('prCold', '1'); } catch {}
