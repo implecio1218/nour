@@ -296,6 +296,7 @@ export async function mount(view, ctx) {
     const e = world.extra; e.mats.win.emissiveIntensity = nt * 1.5; e.mats.plain.emissiveIntensity = nt * 0.16; e.mats.glass.emissiveIntensity = nt * 0.25; e.minMat.emissiveIntensity = nt * 0.75; e.glowPts.material.opacity = nt; if (e.clock) e.clock.emissiveIntensity = 0.2 + nt * 1.6; if (e.green) e.green.material.emissiveIntensity = 0.05 + nt * 0.5; if (e.sdMat) e.sdMat.emissiveIntensity = nt * 0.22; if (e.body) e.body.material.forEach((m) => (m.emissiveIntensity = nt * 0.16));
     flood.intensity = nt * 520; flood.position.set(...e.flood); if (e.umb) { e.umb(nt < 0.5); e.umbMat.emissiveIntensity = nt * 0.3; }
     ren.toneMappingExposure = lerp(0.8, 1.05, nt); st.night = nt;
+    if (ctx.story) { e.mats.plain.color.set('#ecd9b8'); e.mats.win.color.set('#d9c29c'); e.mats.glass.color.set('#c9d2d6'); }
     if (ctx.story && nt > 0.3) { sun.intensity *= lerp(1, 0.07, nt); hemi.intensity *= lerp(1, 0.13, nt); e.mats.win.emissiveIntensity = nt * 5.5; e.mats.plain.emissiveIntensity = nt * 0.05; e.minMat.emissiveIntensity = nt * 3.2; if (e.green) e.green.material.emissiveIntensity = nt * 1.6; if (e.clock) e.clock.emissiveIntensity = nt * 4; if (e.body) e.body.material.forEach((m) => (m.emissiveIntensity = nt * 0.3)); flood.intensity = nt * 520; ren.toneMappingExposure = lerp(0.9, 0.78, nt); scene.fog.density = 0.0004; } else if (ctx.story) scene.fog.density = 0.0005;
   };
   const cap = (t) => { const c = $('#p3cap'); $('#p3capt').textContent = t; c.classList.remove('on'); void c.offsetWidth; c.classList.add('on'); };
@@ -500,7 +501,7 @@ export async function mount(view, ctx) {
   await build();
   if (ctx.query) { inp.value = ctx.query; inp.oninput(); }
   if (ctx.near && !tgt) { const p = NAV.pos || (await ctx.getPos().catch(() => null)); if (p && near(p)) { const a = xz(p.lat, p.lng); const b = pins.slice().sort((u, v) => Math.hypot(u.p.x - a[0], u.p.z - a[1]) - Math.hypot(v.p.x - a[0], v.p.z - a[1]))[0]; if (b) setTarget(b.g, true); } }
-  api.view = async (v) => { if (v.city && v.city !== city) { city = v.city; tgt = null; await build(); if (v.jump) Object.assign(st.cam, v.jump); } st.seq++; st.orbit = 0; await tween({ x: v.x, z: v.z, dist: v.dist, az: v.az, tilt: v.tilt }, v.ms || 2600); st.dollyMin = v.dist * 0.72; st.orbit = v.orbit || 0; };
+  api.view = async (v) => { if (v.city && v.city !== city) { city = v.city; tgt = null; await build(); if (v.jump) Object.assign(st.cam, v.jump); } const my = ++st.seq; st.orbit = 0; await tween({ x: v.x, z: v.z, dist: v.dist, az: v.az, tilt: v.tilt }, v.ms || 2600); if (st.seq !== my) return; if (v.to) { await new Promise((r) => setTimeout(r, v.hold || 900)); if (st.seq !== my) return; await tween(v.to, v.toMs || 15000); if (st.seq !== my) return; } st.dollyMin = (v.to && v.to.dist || v.dist) * 0.8; st.orbit = v.orbit || 0; };
   api.phase = (ph) => { window.__p3ph = ph; st.ph = ph; if (world) light(); };
   raf = requestAnimationFrame(loop); if (ctx.story) { st.mode = 'free'; Object.assign(st.cam, { x: 0, z: 0, dist: 2600, az: 120, tilt: 74 }); } else intro(true);
   return api;

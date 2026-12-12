@@ -2452,3 +2452,14 @@ body.p3open #nourfab,body.p3open #player{display:none}
 .prgrade[data-ph=dusk]{background:linear-gradient(180deg,#a99be0,#ffd2b0)}
 .prgrade[data-ph=dawn]{background:linear-gradient(180deg,#b9c2f2,#ffe0cc)}
 .prgrade[data-ph=gold]{background:linear-gradient(180deg,#fff0d2,#ffdfae)}
+/* carte : corps défilant + navigation fixe */
+.prcard{display:flex;flex-direction:column;overflow:hidden}
+.prbody{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;mask-image:linear-gradient(180deg,#000 calc(100% - 26px),transparent)}
+.prnav{position:static;background:none;padding:10px 0 0;flex:none}
+.prsum{flex:none}
+.prfold{flex:none;margin:-34px 0 6px}
+.prbody>*{transition:opacity .6s,max-height .7s cubic-bezier(.2,.9,.2,1)}
+.prcard.intro .prbody>p,.prcard.intro .prbody>ol,.prcard.intro .prbody>.prq,.prcard.intro .prbody>.prsrc,.prcard.intro .prbody>.prnote,.prcard.fold .prbody>p,.prcard.fold .prbody>ol,.prcard.fold .prbody>.prq,.prcard.fold .prbody>.prsrc,.prcard.fold .prbody>.prnote,.prcard.fold .prbody>.prgain{max-height:0!important;opacity:0;overflow:hidden;margin:0!important;padding-top:0!important;padding-bottom:0!important;animation:none}
+.prbody>p,.prbody>.prsteps li,.prbody>.prnote,.prbody .prq button{animation:prin .8s .9s both cubic-bezier(.2,.9,.2,1)}
+.prviz{height:24vh}
+.prcard.hasviz{max-height:calc(100vh - 96px - 24vh - 36px - var(--safe-t,0px))}
