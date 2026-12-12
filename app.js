@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '181';
+const APP_V = '182';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -4800,8 +4800,24 @@ async function viewPreparer(q) {
   const view = $('#view'); if (!PARC) PARC = await (await fetch('data/parcours.json')).json(); await portes();
   const ch = PARC.ch.find((c) => c.id === q.get('c')) || null;
   if (!ch) { document.body.classList.remove('p3open');
-    view.innerHTML = `<section class="prhero"><a class="icon-btn glass" href="#/omra" aria-label="Retour">${I.back}</a><span class="kicker" style="color:var(--gold);margin-top:14px;display:block">À tête reposée, avant de partir</span><h1>Me préparer</h1><p>Vis ta omra avant de la vivre : chaque lieu, chaque geste, chaque récompense, avec sa preuve.</p></section>
-      <div class="prlist">${PARC.ch.map((c, k) => `<a class="prc" href="#/preparer?c=${c.id}"><span class="prn">${k + 1}</span><span><b>${esc(c.t)}</b><small>${esc(c.sub)}</small><em>${c.scenes.length} scènes · ${c.min} min${S.prDone && S.prDone[c.id] ? ' · vu' : ''}</em></span></a>`).join('')}</div>`; return; }
+    const ART = {
+      depart: ['linear-gradient(160deg,#0a1230 0%,#1b2f6b 55%,#e58a5a 130%)', '<path d="M10 92 Q120 10 230 60" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1.5" stroke-dasharray="3 6"/><g transform="translate(206 50) rotate(24)"><path d="M0 0 L26 6 L0 12 L4 6 Z" fill="#fff"/><path d="M8 6 L-2 -8 L4 -8 L16 5 Z M8 6 L-2 20 L4 20 L16 7 Z" fill="#fff"/></g><circle cx="40" cy="30" r="1.4" fill="#fff"/><circle cx="90" cy="18" r="1" fill="#fff"/><circle cx="150" cy="26" r="1.2" fill="#fff"/><circle cx="118" cy="44" r=".9" fill="#fff"/>'],
+      ihram: ['linear-gradient(160deg,#3b4a6e 0%,#c9b79a 70%,#fff3da 120%)', '<path d="M150 118 C150 70 166 44 190 44 C214 44 230 70 230 118 Z" fill="rgba(255,255,255,.92)"/><path d="M162 118 C166 84 178 62 196 52" fill="none" stroke="rgba(120,100,70,.35)" stroke-width="2"/><path d="M176 118 C180 90 190 72 206 62" fill="none" stroke="rgba(120,100,70,.3)" stroke-width="2"/><circle cx="190" cy="30" r="12" fill="rgba(255,255,255,.92)"/>'],
+      tawaf: ['radial-gradient(120% 120% at 78% 60%,#f2c96e 0%,#7a5a1e 34%,#0b0f1c 78%)', '<ellipse cx="190" cy="78" rx="62" ry="22" fill="none" stroke="rgba(255,255,255,.5)" stroke-width="1.2" stroke-dasharray="2 5"/><ellipse cx="190" cy="78" rx="44" ry="15" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1.2" stroke-dasharray="2 5"/><path d="M168 46 L190 38 L212 46 L212 84 L190 94 L168 84 Z" fill="#0c0c10"/><path d="M168 46 L190 54 L212 46 M190 54 L190 94" stroke="rgba(255,255,255,.14)" fill="none"/><path d="M168 56 L190 64 L212 56" stroke="#e9b955" stroke-width="3" fill="none"/>'],
+      sai: ['linear-gradient(160deg,#2a1a3e 0%,#b0543e 60%,#f6b26b 115%)', '<path d="M118 118 Q138 70 158 118 Z" fill="rgba(20,10,24,.75)"/><path d="M196 118 Q216 76 236 118 Z" fill="rgba(20,10,24,.75)"/><path d="M138 84 Q177 40 216 88" fill="none" stroke="#fff" stroke-width="1.6" stroke-dasharray="3 6"/><circle cx="138" cy="84" r="3.5" fill="#fff"/><circle cx="216" cy="88" r="3.5" fill="#f2c96e"/><rect x="168" y="100" width="4" height="18" fill="#3dd6c0"/><rect x="184" y="100" width="4" height="18" fill="#3dd6c0"/>'],
+      sortie: ['linear-gradient(160deg,#07272b 0%,#12746a 65%,#9ff0d8 125%)', '<circle cx="190" cy="74" r="34" fill="none" stroke="rgba(255,255,255,.85)" stroke-width="2"/><path d="M174 75 L186 87 L208 62" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="190" cy="74" r="48" fill="none" stroke="rgba(255,255,255,.25)" stroke-dasharray="2 7"/>'],
+      surplace: ['linear-gradient(160deg,#061a14 0%,#0f5a3c 60%,#e9b955 135%)', '<rect x="150" y="26" width="7" height="92" fill="rgba(255,255,255,.9)"/><path d="M146 26 L153.5 8 L161 26 Z" fill="rgba(255,255,255,.9)"/><rect x="146" y="52" width="15" height="4" fill="rgba(255,255,255,.9)"/><path d="M172 118 L172 92 Q200 52 228 92 L228 118 Z" fill="#1c8a55"/><path d="M200 60 L200 50" stroke="#f2c96e" stroke-width="2"/><circle cx="200" cy="47" r="3" fill="#f2c96e"/>'],
+    };
+    const seen = PARC.ch.filter((c) => S.prDone && S.prDone[c.id]).length, tot = PARC.ch.reduce((n, c) => n + c.min, 0);
+    view.innerHTML = `<section class="prhero2"><canvas id="prsky"></canvas><a class="icon-btn glass" href="#/omra" aria-label="Retour">${I.back}</a>
+        <span class="kicker">À tête reposée, avant de partir</span><h1>Vis ta omra<br><em>avant de la vivre</em></h1>
+        <p>Chaque lieu, chaque geste, chaque récompense. Avec sa preuve.</p>
+        <div class="prprog"><i style="width:${Math.round(100 * seen / PARC.ch.length)}%"></i></div><small>${seen} sur ${PARC.ch.length} chapitres vus · ${tot} min au total</small></section>
+      <div class="prpath">${PARC.ch.map((c, k) => { const ar = ART[c.id] || ART.tawaf, dn = S.prDone && S.prDone[c.id];
+        return `<a class="prp2${dn ? ' done' : ''}" href="#/preparer?c=${c.id}" style="background:${ar[0]};animation-delay:${(0.08 * k).toFixed(2)}s"><svg viewBox="0 0 240 120" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">${ar[1]}</svg><span class="prnum">${String(k + 1).padStart(2, '0')}</span><span class="prtx"><b>${esc(c.t)}</b><small>${esc(c.sub)}</small><em><i>▶</i>${c.min} min · ${c.scenes.length} scènes${dn ? ' · vu ✓' : ''}</em></span></a>`; }).join('')}</div>`;
+    const sk = view.querySelector('#prsky'); if (sk) { const g = sk.getContext('2d'); sk.width = sk.clientWidth; sk.height = sk.clientHeight; const st = []; for (let k = 0; k < 90; k++) st.push([Math.random() * sk.width, Math.random() * sk.height, Math.random() * 1.3 + 0.2, Math.random() * 6.28]);
+      const tk = (now) => { if (!sk.isConnected) return; requestAnimationFrame(tk); g.clearRect(0, 0, sk.width, sk.height); for (const s of st) { g.globalAlpha = 0.25 + 0.75 * Math.abs(Math.sin(now / 900 + s[3])); g.fillStyle = '#fff'; g.beginPath(); g.arc(s[0], s[1], s[2], 0, 6.28); g.fill(); } }; requestAnimationFrame(tk); }
+    return; }
   document.body.classList.add('reading', 'p3open'); if (P3.gl) { try { P3.gl.destroy(); } catch {} P3.gl = null; }
   let gl = null; try { const mod = await import('./carte.js?v=' + APP_V); P3.on = true; gl = P3.gl = await mod.mount(view, { story: true, city: ch.scenes[0].city, target: null, near: false, query: '', PORTES, NAV, S, save, esc, nrm, geoDist, geoBear, fmtDist, cardinal, say: () => {}, buzz, toast, plIcon, getPos, navStart: () => {}, backIcon: I.back, sheet, keepAwake, places: () => [], openPlaces() {}, openLost() {}, members: () => [], isActive: () => P3.on && route.name === 'preparer', onTarget() {} }); } catch (er) { console.error('parcours', er); }
   const root = view.querySelector('#p3') || view; if (!gl) { view.innerHTML = '<div class="p3 gl story" id="p3" style="background:radial-gradient(120% 80% at 50% 0%,#14324a,#050b14)"></div>'; }
