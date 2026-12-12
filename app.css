@@ -2520,3 +2520,36 @@ body.p3open #nourfab,body.p3open #player{display:none}
 /* avec un schéma : la carte commence toujours sous le schéma, jamais par-dessus */
 .prcard.cine.hasviz{max-height:calc(100dvh - 88px - 22vh - 12px - var(--safe-t,0px));padding-top:18px;background:linear-gradient(180deg,rgba(4,8,16,.55) 0,rgba(4,8,16,.9) 60px)}
 @media (max-height:760px){ .prcard.cine.hasviz{max-height:calc(100dvh - 78px - 19vh - 10px - var(--safe-t,0px));padding-top:14px} }
+/* cinématique de voyage */
+.prvoy{position:absolute;inset:0;z-index:9;background:#060b1a;overflow:hidden;animation:pvin .7s both;transition:opacity .8s}
+.prvoy.out{opacity:0}
+@keyframes pvin{from{opacity:0}to{opacity:1}}
+.prvoy svg{position:absolute;inset:0;width:100%;height:100%}
+.prvoy #pvg{transform-origin:0 0;will-change:transform}
+.pvsky{position:absolute;inset:0;z-index:2;pointer-events:none;background:radial-gradient(120% 80% at 50% 0,rgba(120,160,230,.35),transparent 60%);animation:pvsk 5.6s both}
+@keyframes pvsk{0%{opacity:0}30%{opacity:1}66%{opacity:1}100%{opacity:0}}
+.pvcl{position:absolute;inset:-20%;z-index:3;pointer-events:none;background:radial-gradient(28% 12% at 22% 30%,rgba(255,255,255,.5),transparent 70%),radial-gradient(34% 14% at 74% 22%,rgba(255,255,255,.42),transparent 70%),radial-gradient(40% 16% at 50% 62%,rgba(255,255,255,.5),transparent 70%),radial-gradient(30% 12% at 84% 74%,rgba(255,255,255,.4),transparent 70%),radial-gradient(30% 12% at 12% 82%,rgba(255,255,255,.4),transparent 70%);filter:blur(14px);animation:pvc 5.6s both cubic-bezier(.6,0,.3,1)}
+@keyframes pvc{0%{opacity:0;transform:scale(2.6)}16%{opacity:.95;transform:scale(1.7)}32%{opacity:.12;transform:scale(1)}64%{opacity:.12;transform:scale(1)}82%{opacity:.95;transform:scale(1.7)}100%{opacity:0;transform:scale(2.8)}}
+.pvtx{position:absolute;left:0;right:0;bottom:13%;z-index:4;text-align:center;padding:0 26px;animation:pvt 5.6s both}
+@keyframes pvt{0%,24%{opacity:0;transform:translateY(14px)}34%,70%{opacity:1;transform:none}82%,100%{opacity:0}}
+.pvtx small{display:block;font-size:11.5px;letter-spacing:.3em;text-transform:uppercase;color:#f2c96e;font-weight:800}
+.pvtx b{display:block;margin-top:8px;font-family:var(--serif,Georgia,serif);font-size:30px;line-height:1.1;color:#fff;text-shadow:0 4px 30px #000}
+/* génériques typés + format cinéma */
+.prgen::before,.prgen::after{content:"";position:absolute;left:0;right:0;height:11vh;background:#000;animation:prlb 4.3s both}
+.prgen::before{top:0}.prgen::after{bottom:0}
+@keyframes prlb{0%{transform:scaleY(0)}12%,80%{transform:scaleY(1)}100%{transform:scaleY(0)}}
+.prgen::before{transform-origin:50% 0}.prgen::after{transform-origin:50% 100%}
+.prgen.blanc{background:radial-gradient(90% 60% at 50% 50%,rgba(255,255,255,.96),rgba(255,250,238,.9));animation:prgo 4.3s forwards}
+.prgen.blanc b{color:#1a1408;text-shadow:none}.prgen.blanc span{color:rgba(40,30,10,.8)}.prgen.blanc small{color:#a8792a}
+.prgen.iris{clip-path:circle(0 at 50% 50%);animation:prir 4.3s forwards}
+@keyframes prir{0%{clip-path:circle(0 at 50% 50%);opacity:1}22%{clip-path:circle(75% at 50% 50%)}82%{clip-path:circle(140% at 50% 50%);opacity:1}100%{clip-path:circle(140% at 50% 50%);opacity:0}}
+.prgen.gliss{animation:prgl 4.3s forwards}
+@keyframes prgl{0%{transform:translateX(-100%);opacity:1}16%,82%{transform:none;opacity:1}100%{transform:translateX(100%);opacity:1}}
+/* entre deux scènes : fondu doux, plus de noir */
+.prflash.go{animation:prfl2 1s ease-out}
+@keyframes prfl2{0%{opacity:.42}100%{opacity:0}}
+/* itinéraire */
+.pritin{display:inline-block;margin:0 0 14px;border:0;border-radius:16px;padding:9px 14px;background:rgba(61,214,192,.14);box-shadow:inset 0 0 0 1px rgba(61,214,192,.45);color:#bff7ee;font:inherit;font-size:13.5px;font-weight:800}
+.pritc{display:grid;gap:10px}
+.pritc button{text-align:left;border:0;border-radius:18px;padding:16px;background:rgba(242,201,110,.1);box-shadow:inset 0 0 0 1px rgba(242,201,110,.4);color:var(--ink);font:inherit}
+.pritc b{display:block;font-size:18px;font-family:var(--serif,Georgia,serif)}.pritc small{display:block;margin-top:4px;color:var(--mute);line-height:1.4;font-size:13.5px}
