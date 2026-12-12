@@ -325,7 +325,7 @@ export async function mount(view, ctx) {
     const h = $('#p3hud'), p = NAV.pos, me = mePos();
     if (!tgt) { const key = 'idle' + city + !!me + st.wheel; if (st.hud === key) return; st.hud = key;
       h.innerHTML = `<div class="p3hi"><b>${city === 'md' ? 'Masjid an-Nabawî' : 'Masjid al-Harâm'}</b><small>${me ? 'Touche une porte ou choisis ci-dessous : Nour te guide.' : 'Touche une porte pour la voir. Le guidage démarre sur place.'}</small></div>
-        <div class="p3chips"><button data-q="near">Porte la plus proche</button><button data-q="wc">Toilettes</button><button data-q="asc">Ascenseur</button><button data-q="eau">Eau</button><button data-q="faut" class="${st.wheel ? 'on' : ''}">Fauteuil</button><a href="#/reperes">Mes lieux</a></div>`;
+        <div class="p3chips"><button data-q="near">Porte la plus proche</button><button data-q="wc">Toilettes</button><button data-q="asc">Ascenseur</button><button data-q="eau">Eau</button><button data-q="faut" class="${st.wheel ? 'on' : ''}">Fauteuil</button>${city === 'mk' ? '<a href="#/kaaba">Repères du tawaf</a>' : ''}<a href="#/reperes">Mes lieux</a></div>`;
       h.classList.add('on'); h.querySelectorAll('[data-q]').forEach((b) => (b.onclick = () => quick(b.dataset.q))); return; }
     const d = p ? geoDist(p, tgt) : null, far = !me, brg = ahead() ?? (p ? geoBear(p, tgt) : 0), rel = angD(st.head != null ? st.head : st.cam.az, brg);
     const dir = st.head == null ? 'Cap ' + cardinal(brg).replace(/^(le |la |l’)/, '') : Math.abs(rel) < 18 ? 'Tout droit' : Math.abs(rel) < 50 ? (rel > 0 ? 'Légèrement à droite' : 'Légèrement à gauche') : Math.abs(rel) < 135 ? (rel > 0 ? 'À droite' : 'À gauche') : 'Demi-tour';
