@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '162';
+const APP_V = '163';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -5192,7 +5192,6 @@ async function viewOmra() {
       <a class="srow" href="#/depart"><span class="num" style="color:#5ab0ff;background:rgba(90,176,255,.14)"><span>${CHECK}</span></span><span class="mid"><b>Avant le départ</b><small>La checklist : papiers, ihram, fauteuil, Nour prêt</small></span></a>
       <a class="srow" href="#/kaaba"><span class="num" style="color:#7ff0dd;background:rgba(127,240,221,.14)"><span>${IC.compass}</span></span><span class="mid"><b>Me situer autour de la Kaaba</b><small>Repères du tawaf et ta position, avec la boussole</small></span></a>
       <a class="srow" href="#/groupe"><span class="num" style="color:#ff8fb1;background:rgba(255,143,177,.14)"><span style="font-size:18px">👥</span></span><span class="mid"><b>Mon groupe</b><small>Rendez-vous, se retrouver dans la foule</small></span></a>
-      <a class="srow" href="#/traduire"><span class="num" style="color:#3dd6c0;background:rgba(61,214,192,.14)"><span style="font:800 15px system-ui">ع⇄</span></span><span class="mid"><b>Traduire</b><small>Parler avec le personnel, un chauffeur, un pèlerin</small></span></a>
       <a class="srow" href="#/reperes"><span class="num"><span>${plIcon('rdv', 20)}</span></span><span class="mid"><b>Me repérer</b><small>Mes lieux, boussole, itinéraire, je suis perdu</small></span></a>
       ${po || pt ? '<button class="ghost" id="oreset">Recommencer depuis le début</button>' : ''}
     </div>
