@@ -2426,3 +2426,5 @@ body.p3open #nourfab,body.p3open #player{display:none}
 .prsteps.vf li.ok::before{content:"✓";background:#3dd6c0;color:#04201b}
 .prsteps.vf li.no{background:rgba(226,87,76,.16);box-shadow:inset 0 0 0 1px rgba(226,87,76,.4);color:#ffd9d4}
 .prsteps.vf li.ok{background:rgba(61,214,192,.13);box-shadow:inset 0 0 0 1px rgba(61,214,192,.4);margin-bottom:6px}
+.prnav{position:sticky;bottom:0;padding:10px 0 2px;background:linear-gradient(180deg,transparent,rgba(4,8,16,.96) 40%)}
+.prsum{display:block;text-align:center;margin-top:10px;color:rgba(255,255,255,.7);font-size:13px;font-weight:700}
