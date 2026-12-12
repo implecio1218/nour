@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '192';
+const APP_V = '193';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -4893,7 +4893,7 @@ async function viewPreparer(q) {
     capEl.onclick = () => showCap(ck < caps.length - 1 ? ck + 1 : 0);
     const mb = ui.querySelector('#prmore'); if (mb) mb.onclick = () => { clearTimeout(cT); sheet(`<span class="kicker" style="color:var(--gold)">${esc(sc.k)}</span><h2 style="margin-top:6px">${esc(sc.t)}</h2>${sc.note ? `<p class="prdnote">${esc(sc.note)}</p>` : ''}${(sc.q || []).map((x) => `<div class="prdq"><b>${esc(x.q)}</b><p>${esc(x.a)}</p><small>${esc(x.s)}</small></div>`).join('')}${sc.src && sc.src.length ? `<span class="kicker" style="display:block;margin-top:16px;color:var(--teal)">Preuves</span><div class="prsl">${sc.src.map((x) => `<div><b>${esc(x.l)}</b>${x.r ? `<small>${esc(x.r)}</small>` : ''}${x.u ? `<a href="${x.u}" target="_blank" rel="noopener">Lire à la source</a>` : ''}</div>`).join('')}</div>` : ''}`); };
     const n = ui.querySelector('#prn'); if (n) setTimeout(() => { if (!n.isConnected) return; count(n, sc.gain.n); setTimeout(() => snd('bell'), sc.gain.n > 1000 ? 2200 : 900); const dc = ui.querySelector('#prdots'); if (dc) dots(dc, sc.gain.n); }, 900);
-    let vd = host.querySelector('.prvid'); if (sc.vid) { if (!vd) { vd = document.createElement('video'); vd.className = 'prvid'; vd.muted = true; vd.loop = true; vd.playsInline = true; vd.setAttribute('playsinline', ''); host.insertBefore(vd, grade); } if (vd.dataset.s !== sc.vid) { vd.dataset.s = sc.vid; vd.src = 'data/vid/' + sc.vid; vd.classList.remove('on'); vd.oncanplay = () => vd.classList.add('on'); vd.onerror = () => vd.remove(); vd.play().catch(() => {}); } } else if (vd) vd.remove();
+    let vd = host.querySelector('.prvid'); if (sc.vid) { if (!vd) { vd = document.createElement('video'); vd.className = 'prvid'; vd.muted = true; vd.loop = true; vd.playsInline = true; vd.setAttribute('playsinline', ''); host.insertBefore(vd, grade); } if (vd.dataset.s !== sc.vid) { vd.dataset.s = sc.vid; vd.src = 'data/vid/' + sc.vid; vd.style.objectPosition = sc.vpos || '50% 50%'; vd.classList.remove('on'); vd.oncanplay = () => vd.classList.add('on'); vd.onerror = () => vd.remove(); vd.play().catch(() => {}); } } else if (vd) vd.remove();
     fph = sc.ph; fx.dataset.ph = sc.ph; grade.dataset.ph = sc.vid ? 'day' : sc.ph; const fl = fx.querySelector('.prflash'); fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go');
     try { nvStop && nvStop(); speechSynthesis.cancel(); } catch {} snd('whoosh'); vizRun(sc.viz); setTimeout(() => showCap(0), sc.gain ? 2600 : 1500);
     if (gl) { try { gl.phase(sc.ph); await gl.view({ ...sc.cam, city: sc.city, orbit: sc.orbit, to: sc.to, toMs: sc.toMs, ms: 2800, jump: { x: sc.cam.x, z: sc.cam.z, dist: sc.cam.dist * 2.2, az: sc.cam.az - 50, tilt: 74 } }); } catch (er) { console.error(er); } }
