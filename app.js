@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '172';
+const APP_V = '173';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -680,12 +680,12 @@ ${inKSA() ? `<div class="trip"><span class="kicker" style="color:#7ff0dd">En voy
     <div id="hday" class="hday"><div class="dayc skel"></div></div>
     <div id="hqa" class="hcq"></div>
     <div class="tiles3">
-      <a class="t3" href="#/adhkar" style="--c:#f2d68c"><span class="t3i">${adWin(new Date()).m === 'matin' ? IC.sun : IC.moon}</span><b>Adhkar</b><small>${adWin(new Date()).m === 'matin' ? 'du matin' : 'du soir'}</small></a>
-      <a class="t3" href="#/tasbih" style="--c:#2bb673"><span class="t3i">${IC.beads}</span><b>Tasbih</b><small>Compteurs</small></a>
+      <a class="t3" href="#/adhkar" style="--c:#e8c26a"><span class="t3i">${adWin(new Date()).m === 'matin' ? IC.sun : IC.moon}</span><b>Adhkar</b><small>${adWin(new Date()).m === 'matin' ? 'du matin' : 'du soir'}</small></a>
+      <a class="t3" href="#/tasbih" style="--c:#3dd6c0"><span class="t3i">${IC.beads}</span><b>Tasbih</b><small>Compteurs</small></a>
       <a class="t3" href="#/prieres" style="--c:#e8c26a"><span class="t3i">${IC.compass}</span><b>Prières</b><small>et qibla</small></a>
-      <a class="t3" href="#/douas/perso" style="--c:#ff8fb1"><span class="t3i">${SEC_ICON.perso}</span><b>Mes douas</b><small>Personnelles</small></a>
-      <a class="t3" href="#/roqya" style="--c:#3dd6c0"><span class="t3i">${SEC_ICON.protec}</span><b>Roqya</b><small>Légiférée</small></a>
-      <a class="t3" href="#/apprendre" style="--c:#c98cff"><span class="t3i">${I.book}</span><b>Apprendre</b><small>Noms, hadiths</small></a>
+      <a class="t3" href="#/douas/perso" style="--c:#3dd6c0"><span class="t3i">${SEC_ICON.perso}</span><b>Mes douas</b><small>Personnelles</small></a>
+      <a class="t3" href="#/roqya" style="--c:#e8c26a"><span class="t3i">${SEC_ICON.protec}</span><b>Roqya</b><small>Légiférée</small></a>
+      <a class="t3" href="#/apprendre" style="--c:#3dd6c0"><span class="t3i">${I.book}</span><b>Apprendre</b><small>Noms, hadiths</small></a>
     </div>
     <div id="homex" class="homex"></div>`;
   homeExtras(); homePrayer(); homeDay(); homeRem(); try { homeGroupe(); } catch {} try { homeEcoute(); } catch {} try { homeFajr(); fajrSync().then(() => route.name === 'home' && homeFajr()); } catch {}
@@ -1405,7 +1405,7 @@ const SEC_ICON = {
   nature: ic('<path d="M7 15a4 4 0 01-.5-8A6 6 0 0118 7a4 4 0 01-1 8z"/><path d="M8 19v2M12 18v3M16 19v2"/>'),
   dhikr: ic('<circle cx="12" cy="5" r="2"/><circle cx="18" cy="9" r="2"/><circle cx="18" cy="16" r="2"/><circle cx="12" cy="20" r="2"/><circle cx="6" cy="16" r="2"/><circle cx="6" cy="9" r="2"/>'),
 };
-const SEC_COL = { coran: '#5ab0ff', sunna: '#c98cff', besoins: '#3dd6c0', matsoir: '#e8c26a', nuit: '#8fa8ff', jour: '#5ab0ff', priere: '#2bb673', epreuve: '#ff9c7a', protec: '#3dd6c0', malade: '#b7c3d9', repas: '#f2b46b', social: '#ff8fb1', voyage: '#7fd1ff', hajj: '#e8c26a', nature: '#6fd3a8', dhikr: '#c98cff' };
+const SEC_COL = { coran: '#e8c26a', sunna: '#3dd6c0', besoins: '#3dd6c0', matsoir: '#e8c26a', nuit: '#e8c26a', jour: '#3dd6c0', priere: '#3dd6c0', epreuve: '#e8c26a', protec: '#e8c26a', malade: '#3dd6c0', repas: '#3dd6c0', social: '#e8c26a', voyage: '#e8c26a', hajj: '#3dd6c0', nature: '#3dd6c0', dhikr: '#e8c26a' };
 
 function showSeg(acc) {
   return ''; // remplacé par les pastilles ع · Ph · Fr sur chaque carte
