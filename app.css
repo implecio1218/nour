@@ -2312,3 +2312,4 @@ body.p3open #nourfab,body.p3open #player{display:none}
 .p3tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.p3tags i{font-style:normal;font-size:12px;font-weight:700;padding:4px 9px;border-radius:10px;background:rgba(61,214,192,.14);color:#7ff0dd}
 .p3load{position:absolute;inset:0;z-index:8;display:grid;place-content:center;justify-items:center;gap:14px;background:#0a1626;color:rgba(255,255,255,.75);font-size:14px}.p3load[hidden]{display:none}
 .p3load i{width:38px;height:38px;border-radius:50%;border:3px solid rgba(61,214,192,.25);border-top-color:#3dd6c0;animation:nspin .9s linear infinite}
+.p3hm b.sm{font-size:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
