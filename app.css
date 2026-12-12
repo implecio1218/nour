@@ -2172,3 +2172,12 @@ button.daynext{width:100%;border:0;font:inherit;color:#14120c;text-align:left;cu
 .nghelp{margin:10px 0 4px}.nghelp>div{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .nchip{border:0;border-radius:999px;padding:8px 12px;background:rgba(255,255,255,.07);color:var(--ink);font:inherit;font-size:13.5px;font-weight:600;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}.nchip:active{background:rgba(232,194,106,.2)}
 .ngok b{font-size:17px}
+.psearch{display:flex;gap:8px;margin-top:10px}.psearch input{flex:1;min-width:0;height:46px;border:0;border-radius:14px;padding:0 14px;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.09);color:var(--ink);font:inherit;font-size:16px}.psearch input:focus{outline:0;box-shadow:inset 0 0 0 1.5px rgba(61,214,192,.6)}
+.pallb{flex:none;border:0;border-radius:14px;padding:0 16px;background:rgba(61,214,192,.14);color:var(--teal);font:inherit;font-weight:800}
+.plist2{display:grid;gap:6px;margin-top:8px}
+.prow{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border:0;border-radius:16px;background:rgba(255,255,255,.045);color:var(--ink);font:inherit;text-align:left}.prow:active{background:rgba(61,214,192,.12)}
+.pnum{flex:none;min-width:46px;height:46px;padding:0 6px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(150deg,#3dd6c0,#1f9f8f);color:#06201c;font-weight:900;font-size:16px;letter-spacing:-.3px}.pnum.fem{background:linear-gradient(150deg,#f0b6d0,#c97aa0)}
+.pmid{flex:1;min-width:0}.pmid b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pmid small{display:block;color:var(--mute);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pdist{flex:none;display:flex;align-items:center;gap:6px;color:var(--teal);font-weight:800;font-size:13.5px}.pdist .parr{width:22px;height:22px;display:block;transform:rotate(var(--r));transition:transform .4s}.pdist .parr svg{width:100%;height:100%}
+.pnear{margin-top:8px;padding:10px;border-radius:18px;background:linear-gradient(150deg,rgba(61,214,192,.14),rgba(61,214,192,.04));box-shadow:inset 0 0 0 1px rgba(61,214,192,.25)}.pnear .kicker{display:block;margin:0 4px 6px;color:var(--teal)}.pnear .prow{background:none;padding:4px}
+.pnote{color:var(--mute);font-size:13px;line-height:1.45;margin:10px 2px}.psrc{color:var(--mute);font-size:11px;margin:10px 2px 0;opacity:.75}

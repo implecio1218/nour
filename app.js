@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '158';
+const APP_V = '159';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -2499,6 +2499,14 @@ async function nourGesture(q0) {
     const tg = t && L.find((x) => k(x.name || '').includes(k(t)) || k(t).includes(k(x.name || '') || '#'));
     return { html: ngOk(tg ? `Groupe « ${esc(tg.name)} »` : 'Ton groupe'), run: () => { if (tg && gMe() && tg.gid !== gMe().gid) gUse(tg); ngGo('#/groupe'); } };
   }
+  // portes des mosquées
+  if (has(/\b(porte|portes|bab|gate)\b/) && !isQ && !has(/^(dis|envoie|ecris|previens|fixe|donne|propose)\b/) && !has(/\b(doua|invocation|en entrant|en sortant)\b/)) {
+    if (has(/(plus proche|la plus pres|proche de moi|a cote)/)) { await portes(); return { html: ngOk('La porte la plus proche'), run: () => ngGo('#/reperes', '#psec', async () => { const p = NAV.pos || (await getPos()); const c = p && p.lat > 23 ? 'md' : 'mk'; const nr = p ? portNear(p, c) : null; if (nr) portGuide(nr.g); else portAll(c); }) }; }
+    const pg = await portFind(n);
+    if (pg) return { html: ngOk(pg.t + (pg.sub ? ' · ' + esc(pg.sub) : ''), pg.city === 'md' ? 'Mosquée du Prophète ﷺ · la flèche te guide' : 'Masjid al-Harâm · la flèche te guide'), run: () => ngGo('#/reperes', '#psec', () => portGuide(pg)) };
+    const pn = n.match(/\b(porte|bab|gate)\s*(n|numero)?\s*(\d{1,3})\b/); if (pn) { const c = portCity(n); return { html: ngOk(`Porte ${pn[3]} introuvable`, `Elle n’existe pas (ou plus) ${c === 'md' ? 'à la Mosquée du Prophète ﷺ' : 'au Haram'} dans les données OpenStreetMap. Voici la liste.`), run: () => ngGo('#/reperes', '#psec', async () => { await portes(); portAll(c); }) }; }
+    if (has(/^(les |toutes les |liste des )?portes/) || /^(ouvre|montre|affiche) (les |la liste des )?portes/.test(n)) return { html: ngOk('Les portes'), run: () => ngGo('#/reperes', '#psec', async () => { await portes(); portAll(portCity(n)); }) };
+  }
   // repères
   if (has(/(enregistre|sauvegarde|memorise|note|garde|retiens|marque)\w* (ma position|cet endroit|ce lieu|ici|l endroit|mon hotel|l hotel|la porte|cette porte|le parking|ou je suis|ou je me suis gare|mon emplacement|la voiture)/)) return { html: ngOk('J’enregistre ce lieu', 'Choisis son nom : hôtel, porte, rendez-vous…'), run: () => ngGo('#/reperes', '#padd2', (b) => b && b.click()) };
   if (has(/(ramene|guide|emmene|conduis|amene)\w* moi|ou est (mon hotel|l hotel|la porte|ma porte|le parking|ma voiture)|retrouve (mon hotel|l hotel|ma porte|le parking)|(direction|chemin) (de |vers )?(l |mon )?hotel|rentrer a l hotel|mes (lieux|reperes)/)) return { html: ngOk('Tes repères', 'La flèche te guide'), run: () => ngGo('#/reperes') };
@@ -2600,7 +2608,7 @@ async function ngQa(cmd) { closeNour(); await qaRun(cmd); if (NG_PLAY.has(cmd.ac
 function ngHelp() {
   const ex = [['Coran', ['Mets sourate Maryam', 'Mets Al-Kahf par Mishary', 'Pause', 'Sourate suivante', 'Arrête-toi à la fin de la sourate', 'Ouvre la sourate Yâ-Sîn', 'Reprends ma lecture', 'Cherche dans le Coran patience', 'Mode voiture']],
     ['Adhkar et dhikr', ['Adhkar du matin', 'Adhkar du soir en voiture', 'Tasbih istighfar', 'Mets la roqya']],
-    ['Omra', ['Commence ma omra', 'Fais un tawaf', 'Visite de Médine', 'Ma checklist', 'Enregistre mon hôtel', 'Ramène-moi à l’hôtel', 'Je suis perdu']],
+    ['Omra', ['Commence ma omra', 'Fais un tawaf', 'Va à la porte 79', 'Porte la plus proche', 'Visite de Médine', 'Ma checklist', 'Enregistre mon hôtel', 'Ramène-moi à l’hôtel', 'Je suis perdu']],
     ['Groupe', ['Dis au groupe qu’on se retrouve à la porte 79', 'Envoie ma position au groupe', 'Fais l’appel', 'Fixe un rendez-vous', 'Où sont les autres', 'Ouvre le groupe Famille']],
     ['Et aussi', ['Traduis où sont les toilettes en arabe', 'Cherche un hadith sur la patience', 'Les 99 noms', 'Quiz', 'Change la voix de Nour', 'Active les rappels', 'Partage Nour']]];
   return `<p class="nlead">Voici ce que je fais pour toi, à l’écrit ou à la voix :</p>${ex.map(([t, L]) => `<div class="nghelp"><span class="kicker">${t}</span><div>${L.map((x) => `<button class="nchip" data-ask="${esc(x)}">${esc(x)}</button>`).join('')}</div></div>`).join('')}`;
@@ -3669,6 +3677,7 @@ function gRdvForm() {
     upd();
     pn.querySelector('#grdvok').onclick = async () => {
       const c = calc(); if (!c) return; const tx = pn.querySelector('#gpltx').value.trim(); const b = pn.querySelector('#grdvok'); b.disabled = true;
+      if (!here && /\b(porte|bab|gate)\b|^porte/i.test(tx || place)) { try { const pg = await portFind(tx || place); if (pg) here = { lat: pg.lat, lng: pg.lng }; } catch {} }
       const r = await gApi('rdv', { ...gAuthB(), place: tx || place, note: pn.querySelector('#gnote').value.trim(), tgt, at: +c.at, rel: c.rel, lat: here?.lat, lng: here?.lng, tz: Intl.DateTimeFormat().resolvedOptions().timeZone }).catch(() => ({ ok: false }));
       if (!r.ok) { b.disabled = false; toast('Pas envoyé : vérifie ton réseau'); return; }
       closeSheet(); toast('Rendez-vous envoyé au groupe'); buzz([30, 40, 30]); gRefresh();
@@ -3683,10 +3692,10 @@ function gShareStart(mins, untilTs) {
 }
 function gShareStop(auto) { if (G.share && G.share.watch != null) navigator.geolocation.clearWatch(G.share.watch); G.share = null; store.set('grp.share', 0); if (gMe()) gApi('pos', { ...gAuthB(), until: 0 }).catch(() => {}); if (auto) toast('Partage de position terminé'); }
 function gResume() { const u = store.get('grp.share', 0); if (u > Date.now() && !G.share && gMe()) gShareStart(0, u); }
-function gNav(m) {
-  sheet(`<h2>Rejoindre ${esc(m.name)}</h2><div class="gnav"><div class="gnarr" id="gnarr">${I.back}</div><b id="gndist">…</b><small id="gnhint">Tiens le téléphone à plat devant toi</small></div>
-    <a class="act" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${m.pos.lat},${m.pos.lng}&travelmode=walking">${plIcon('rdv', 20)}<span style="flex:1">Itinéraire dans Google Maps</span></a>`, (pn) => {
-    let head = null, me = G.myPos; const upd = () => { if (!pn.isConnected) return stop(); if (!me) return; const d = geoDist(me, m.pos), br = geoBear(me, m.pos); pn.querySelector('#gndist').textContent = fmtDist(d); const a = pn.querySelector('#gnarr'); a.style.transform = `rotate(${(head == null ? br : br - head) + 180}deg)`; pn.querySelector('#gnhint').textContent = head == null ? `Vers ${cardinal(br)}` : d < 25 ? 'Tu y es presque : regarde autour de toi' : 'Suis la flèche'; };
+function gNav(m, extra) {
+  sheet(`<h2>${m.title ? esc(m.title) : 'Rejoindre ' + esc(m.name)}</h2><div class="gnav"><div class="gnarr" id="gnarr">${I.back}</div><b id="gndist">…</b><small id="gnhint">Tiens le téléphone à plat devant toi</small></div>
+    <a class="act" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${m.pos.lat},${m.pos.lng}&travelmode=walking">${plIcon('rdv', 20)}<span style="flex:1">Itinéraire dans Google Maps</span></a>${extra && extra.html ? extra.html : ''}`, (pn) => { if (extra && extra.bind) extra.bind(pn);
+    let head = null, me = G.myPos || (NAV.pos ? { lat: NAV.pos.lat, lng: NAV.pos.lng } : null); const upd = () => { if (!pn.isConnected) return stop(); if (!me) return; const d = geoDist(me, m.pos), br = geoBear(me, m.pos); pn.querySelector('#gndist').textContent = fmtDist(d); const a = pn.querySelector('#gnarr'); a.style.transform = `rotate(${(head == null ? br : br - head) + 180}deg)`; pn.querySelector('#gnhint').textContent = head == null ? `Vers ${cardinal(br)}` : d < 25 ? 'Tu y es presque : regarde autour de toi' : 'Suis la flèche'; };
     const w = navigator.geolocation ? navigator.geolocation.watchPosition((p) => { me = { lat: p.coords.latitude, lng: p.coords.longitude }; G.myPos = me; upd(); }, () => {}, { enableHighAccuracy: true }) : null;
     const h = (e) => { const v = e.webkitCompassHeading != null ? e.webkitCompassHeading : e.absolute || e.type === 'deviceorientationabsolute' ? 360 - e.alpha : null; if (v != null) { head = v; upd(); } };
     const ev = 'ondeviceorientationabsolute' in window ? 'deviceorientationabsolute' : 'deviceorientation'; window.addEventListener(ev, h);
@@ -4704,6 +4713,51 @@ function navStart(onUpd) {
   if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) NAV.needPerm = () => DeviceOrientationEvent.requestPermission().then((r) => r !== 'denied' && go3()).catch(() => {});
   else go3();
 }
+/* ---------- Portes du Haram et de la Mosquée du Prophète ﷺ (OpenStreetMap, hors ligne) ---------- */
+let PORTES = null;
+async function portes() {
+  if (PORTES) return PORTES; const d = await (await fetch('data/portes.json')).json();
+  const sh = (fr) => fr.replace(/^(Porte|Pont) (du |de la |de |d’)/, (m, a) => (a === 'Pont' ? 'Pont de ' : '')).replace(/^./, (c) => c.toUpperCase());
+  const mk = d.mk.map((g) => ({ city: 'mk', id: 'mk' + (g.n ?? nrm(g.fr).replace(/[^a-z]/g, '')), num: g.n ? String(g.n) : '', nums: g.n ? [g.n] : [], t: g.n ? `Porte ${g.n}` : g.fr, sub: g.n && g.fr ? sh(g.fr) : '', ar: g.ar, k: nrm((g.k || '') + ' ' + g.fr), lat: g.lat, lng: g.lng, main: !!g.m }));
+  const md = d.md.map((g) => ({ city: 'md', id: 'md' + g.ns[0], num: g.ns.join('-'), nums: g.ns, t: `${g.ns.length > 1 ? 'Portes' : 'Porte'} ${g.ns.join('-')}`, sub: g.fr + (g.f ? ' · entrée des femmes' : ''), ar: g.ar, k: nrm(g.k + ' ' + g.fr), lat: g.lat, lng: g.lng, main: true, fem: !!g.f }));
+  PORTES = { mk, md, all: [...mk, ...md], src: d.src }; return PORTES;
+}
+function portCity(text) { const t = nrm(text || ''); if (/medine|madin|nabawi|prophete|rawda|baqi/.test(t)) return 'md'; if (/mecque|makka|haram|kaaba/.test(t)) return 'mk'; const p = NAV.pos || store.get('pos', null); return p && p.lat > 23 ? 'md' : 'mk'; }
+async function portFind(text, city) {
+  const P = await portes(); const t = nrm(text || '').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim(); const c = city || portCity(text); const L = P[c];
+  const m = t.match(/\b(porte|portes|bab|gate|entree|sortie)\s*(n|no|numero|num)?\s*(\d{1,3})\b/) || t.match(/^(\d{1,3})$/);
+  if (m) { const k = +(m[3] || m[1]); return L.find((g) => g.nums.includes(k)) || null; }
+  const q = t.replace(/\b(la|le|les|du|de|des|d|porte|portes|bab|gate|au|a|vers|jusqu|jusqua|emmene|moi|va|aller|ou|est|se|trouve|direction|guide|ramene|conduis|amene|mosquee|haram|medine|prophete|mecque|roi|malik|king|al|el|an|as|ar|ash|at)\b/g, ' ').replace(/\s+/g, ' ').trim();
+  if (q.length < 3) return null; const ws = q.split(' ').filter((w) => w.length >= 3);
+  let best = null, bs = 0; for (const g of L) { if (!g.k.trim()) continue; const sc = ws.filter((w) => g.k.includes(w)).length; if (sc > bs || (sc === bs && sc && g.main && best && !best.main)) { best = g; bs = sc; } }
+  return bs ? best : null;
+}
+function portNear(pos, city) { if (!PORTES || !pos) return null; const L = PORTES[city || (pos.lat > 23 ? 'md' : 'mk')]; let b = null, bd = 1e9; for (const g of L) { const d = geoDist(pos, g); if (d < bd) { bd = d; b = g; } } return b ? { g: b, d: bd } : null; }
+function portRow(g, pos) {
+  const d = pos ? geoDist(pos, g) : null, b = pos ? geoBear(pos, g) : 0, rot = NAV.head != null ? b - NAV.head : b;
+  return `<button class="prow" data-port="${g.id}"><span class="pnum ${g.fem ? 'fem' : ''}">${esc(g.num || '•')}</span><span class="pmid"><b>${esc(g.sub || g.t)}</b><small>${g.sub ? esc(g.t) + ' · ' : ''}<span dir="rtl">${esc(g.ar)}</span></small></span>${d != null && d < 5000 ? `<span class="pdist">${d < 20 ? 'Ici' : fmtDist(d)}<i class="parr" style="--r:${rot}deg"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 4l9 26-9-6-9 6z" fill="currentColor"/></svg></i></span>` : ''}</button>`;
+}
+async function portGuide(g) {
+  const P = await portes(); if (typeof g === 'string') g = P.all.find((x) => x.id === g); if (!g) return;
+  gNav({ name: g.t + (g.sub ? ' · ' + g.sub : ''), title: `Vers la ${g.t.charAt(0).toLowerCase() + g.t.slice(1)}`, pos: { lat: g.lat, lng: g.lng } }, {
+    html: `<p class="pnote">${g.fem ? 'Entrée réservée aux femmes. ' : ''}Sous les toits, le GPS dévie : suis aussi les numéros affichés au-dessus des portes.</p><button class="act" id="psave">${plIcon('porte', 20)}<span style="flex:1">Enregistrer dans mes lieux</span></button><p class="psrc">${esc(P.src)}</p>`,
+    bind: (pn) => { pn.querySelector('#psave').onclick = () => { if (!S.places) S.places = []; if (S.places.some((x) => x.port === g.id)) { toast('Déjà dans tes lieux'); return; } S.places = [{ id: 'p' + Date.now(), n: g.t + (g.sub ? ' · ' + g.sub : ''), ic: 'porte', lat: g.lat, lng: g.lng, t: Date.now(), port: g.id }, ...S.places]; save(); buzz(15); toast('Ajoutée à tes lieux'); }; },
+  });
+}
+function portAll(city0) {
+  let city = city0 || portCity(''), q = '';
+  const body = () => { const L = PORTES[city]; const pos = NAV.pos && (NAV.pos.lat > 23) === (city === 'md') ? NAV.pos : null; const t = nrm(q).trim();
+    let R = t ? L.filter((g) => (g.num && g.num.split('-').some((x) => x === t || x.startsWith(t))) || g.k.includes(t) || nrm(g.t).includes(t)) : L.slice();
+    if (pos && !t) R.sort((a, b) => geoDist(pos, a) - geoDist(pos, b)); else if (!t) R.sort((a, b) => (a.main === b.main ? 0 : a.main ? -1 : 1) || (a.nums[0] || 999) - (b.nums[0] || 999));
+    return R.length ? R.map((g) => portRow(g, pos)).join('') : '<p class="muted">Aucune porte ne correspond.</p>'; };
+  sheet(`<h2>Portes</h2><div class="seg" style="grid-template-columns:1fr 1fr;margin:6px 0 10px"><button data-pc="mk" aria-selected="${city === 'mk'}">La Mecque</button><button data-pc="md" aria-selected="${city === 'md'}">Médine</button></div>
+    <input class="nomin" id="paq" placeholder="Numéro ou nom : 79, roi Fahd, Marwa…" inputmode="search" autocomplete="off"><div class="plist2" id="pal"></div><p class="psrc">${esc(PORTES.src)} · certaines portes changent de numéro avec les travaux</p>`, (pn) => {
+    const draw = () => { pn.querySelector('#pal').innerHTML = body(); pn.querySelectorAll('[data-port]').forEach((b) => (b.onclick = () => portGuide(b.dataset.port))); };
+    pn.querySelectorAll('[data-pc]').forEach((b) => (b.onclick = () => { city = b.dataset.pc; pn.querySelectorAll('[data-pc]').forEach((x) => x.setAttribute('aria-selected', x === b)); draw(); }));
+    pn.querySelector('#paq').oninput = (e) => { q = e.target.value; draw(); };
+    draw();
+  });
+}
 async function viewReperes() {
   const view = $('#view'); if (!S.places) S.places = [];
   const LOST_GOALS = [['mataf', 'Le mataf', 'tawaf', PL_IC.kaaba], ['masa', 'Le Mas’â', 'sa’i', '<path d="M4 18c3-6 13-6 16 0M6 18v-3M18 18v-3M9 9h6"/>'], ['sortie', 'Ma sortie', 'porte', PL_IC.porte], ['wc', 'Ablutions', 'toilettes', '<path d="M12 3s5 6 5 10a5 5 0 0 1-10 0c0-4 5-10 5-10z"/>'], ['zamzam', 'Zamzam', 'eau', '<path d="M7 3h10l-1.5 17a2 2 0 0 1-2 2h-3a2 2 0 0 1-2-2z"/><path d="M7.5 8h9"/>'], ['lift', 'Ascenseur', 'fauteuil', '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 9l3-3 3 3M9 15l3 3 3-3"/>']];
@@ -4724,6 +4778,9 @@ async function viewReperes() {
       <button class="rshot" id="lgo"><span class="rsi"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span><span style="flex:1;min-width:0"><b>Prendre la photo</b><small>Nour lit les panneaux et te dit quoi faire</small></span></button>
       <input type="file" id="lfile" accept="image/*" capture="environment" hidden><div id="lres"></div></section>
 
+    ${PORTES ? (() => { const city = NAV.pos && NAV.pos.lat > 23 ? 'md' : 'mk'; const nr = hasPos && geoDist(NAV.pos, PORTES[city][0]) < 3000 ? portNear(NAV.pos, city) : null; return `<section class="rsec" id="psec"><div class="rsh"><h2>Portes ${city === 'md' ? 'du Masjid an-Nabawî' : 'du Haram'}</h2><small>${PORTES[city].length} portes · hors ligne</small></div>
+      ${nr ? `<div class="pnear"><span class="kicker">La plus proche</span>${portRow(nr.g, NAV.pos)}</div>` : ''}
+      <div class="psearch"><input id="pq" placeholder="Numéro ou nom : 79, roi Fahd, Marwa…" inputmode="search" autocomplete="off"><button class="pallb" id="pall">Toutes</button></div><div id="pres" class="plist2"></div></section>`; })() : ''}
     <section class="rsec"><div class="rsh"><h2>Mes lieux</h2><small>${NAV.head != null ? 'Les flèches suivent ton téléphone' : 'Flèches orientées nord en haut'}</small></div>
       ${NAV.needPerm && NAV.head == null ? '<button class="act" id="rcomp">Activer la boussole</button>' : ''}
       <div class="plist">${P.map((p) => { const d = hasPos ? geoDist(NAV.pos, p) : null; const b = hasPos ? geoBear(NAV.pos, p) : 0; const rot = NAV.head != null ? b - NAV.head : b;
@@ -4744,6 +4801,9 @@ async function viewReperes() {
     view.querySelectorAll('[data-g]').forEach((b) => (b.onclick = () => { goal = b.dataset.g; S.lostGoal2 = goal; save(); view.querySelectorAll('[data-g]').forEach((x) => x.classList.toggle('on', x === b)); }));
     view.querySelectorAll('[data-r]').forEach((b) => (b.onclick = () => { ref = b.dataset.r; S.lostRef = ref; save(); view.querySelectorAll('[data-r]').forEach((x) => x.classList.toggle('on', x === b)); }));
     const rc = $('#rcomp'); if (rc) rc.onclick = () => NAV.needPerm && NAV.needPerm();
+    view.querySelectorAll('#psec [data-port]').forEach((b) => (b.onclick = () => portGuide(b.dataset.port)));
+    const pq = $('#pq'); if (pq) { const city = NAV.pos && NAV.pos.lat > 23 ? 'md' : 'mk'; pq.oninput = () => { const t = nrm(pq.value).trim(); const box = $('#pres'); if (!t) { box.innerHTML = ''; return; } const L = PORTES[city].filter((g) => (g.num && g.num.split('-').some((x) => x === t || x.startsWith(t))) || g.k.includes(t) || nrm(g.t).includes(t)).slice(0, 6); box.innerHTML = L.length ? L.map((g) => portRow(g, NAV.pos)).join('') : '<p class="muted" style="margin:8px 2px">Aucune porte ne correspond.</p>'; box.querySelectorAll('[data-port]').forEach((b) => (b.onclick = () => portGuide(b.dataset.port))); }; if (S.pq) { pq.value = S.pq; pq.oninput(); } pq.addEventListener('input', () => { S.pq = pq.value; }); }
+    const pa = $('#pall'); if (pa) pa.onclick = () => portAll();
     $('#lgo').onclick = () => {
       const out = $('#lres');
       if (!aiOK()) { out.innerHTML = `<div class="nwarn" style="margin-top:12px">Ajoute d’abord ta clé Claude dans les Réglages : c’est elle qui permet à Nour de lire la photo.</div>`; return; }
@@ -4794,7 +4854,7 @@ async function viewReperes() {
       try { if (navigator.share) await navigator.share({ title: 'Ma position', text, url }); else { await navigator.clipboard.writeText(`${text} ${url}`); toast('Lien de ta position copié'); } } catch {}
     };
   };
-  draw(); navStart(upd);
+  draw(); navStart(upd); if (!PORTES) portes().then(() => route.name === 'reperes' && upd()).catch(() => {});
 }
 const LOST_LOST_SYS = () => LOST_SYS;
 
