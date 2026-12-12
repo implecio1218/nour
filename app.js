@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '189';
+const APP_V = '190';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -4863,22 +4863,26 @@ async function viewPreparer(q) {
   const count = (el, n) => { const t0 = performance.now(), d = n > 1000 ? 2200 : 900; const f = (now) => { const k = Math.min(1, (now - t0) / d), e = 1 - Math.pow(1 - k, 4); el.textContent = Math.round(n * e).toLocaleString('fr-FR'); if (k < 1 && el.isConnected) requestAnimationFrame(f); }; requestAnimationFrame(f); };
   const draw = async () => { const sc = ch.scenes[i], my = ++tok; history.replaceState(null, '', `#/preparer?c=${ch.id}&s=${i}`); S.prPos = { ...(S.prPos || {}), [ch.id]: sc.end ? 0 : i }; save();
     ui.innerHTML = `<div class="prtop"><div class="prbar">${ch.scenes.map((_, k) => `<i class="${k < i ? 'd' : k === i ? 'c' : ''}"></i>`).join('')}</div><div class="prh"><a class="prx" href="#/preparer" aria-label="Fermer">✕</a><span>${esc(ch.t)} · ${i + 1}/${ch.scenes.length}</span><button class="prv ${voice ? 'on' : ''}" id="prv" aria-label="Voix">${voice ? '🔊' : '🔇'}</button></div></div>
-      ${sc.viz && VIZ[sc.viz] ? `<div class="prviz">${VIZ[sc.viz]()}</div>` : ''}<div class="prcard intro${sc.viz ? ' hasviz' : ''}"><button class="prfold" id="prfold" aria-label="Réduire ou déplier le texte"><i></i></button><div class="prbody"><span class="kicker"><i></i>${esc(sc.k)}</span><h2>${words(sc.t, 0.35)}</h2>
+      ${sc.viz && VIZ[sc.viz] ? `<div class="prviz">${VIZ[sc.viz]()}</div>` : ''}<div class="prcard cine${sc.viz ? ' hasviz' : ''}"><div class="prbody"><span class="kicker"><i></i>${esc(sc.k)}</span><h2>${words(sc.t, 0.35)}</h2>
         ${sc.gain ? `<div class="prgain">${sc.gain.pre ? `<small>${esc(sc.gain.pre)}</small>` : ''}<b id="prn">0</b><span>${esc(sc.gain.u)}</span>${sc.gain.n >= 1000 ? `<canvas class="prdots" id="prdots"></canvas><em>Chaque point est une prière.</em>` : ''}</div>` : ''}
-        ${sc.b ? `<p>${esc(sc.b)}</p>` : ''}
-        ${sc.steps ? `<ol class="prsteps${/^[✕✓]/.test(sc.steps[0]) ? ' vf' : ''}">${sc.steps.map((x) => `<li class="${x[0] === '✕' ? 'no' : x[0] === '✓' ? 'ok' : ''}">${esc(x.replace(/^[✕✓]\s*/, ''))}</li>`).join('')}</ol>` : ''}
-        ${sc.note ? `<p class="prnote">${esc(sc.note)}</p>` : ''}
-        ${sc.q ? `<div class="prq">${sc.q.map((x, k) => `<button data-q="${k}">${esc(x.q)}</button>`).join('')}</div>` : ''}
-        ${sc.src && sc.src.length ? `<button class="prsrc" id="prsrc">Preuves · ${sc.src.length} source${sc.src.length > 1 ? 's' : ''}</button>` : ''}
+        <div class="prcap" id="prcap"></div><div class="prcd" id="prcd"></div>
+        ${sc.note || sc.q || (sc.src && sc.src.length) ? `<button class="prmore" id="prmore">${sc.q ? 'Et si… ? · ' : ''}Détail et preuves</button>` : ''}
         </div><div class="prnav"><button id="prp" ${i ? '' : 'disabled'} aria-label="Précédent">‹</button><button id="prnx" class="go">${sc.end ? (nxt ? 'Chapitre suivant' : 'Terminer') : 'Continuer'}</button></div>${sc.end && nxt ? `<a class="prsum" href="#/preparer">Suivant : ${esc(nxt.t)} · revenir au sommaire</a>` : ''}</div>`;
     ui.querySelector('#prv').onclick = () => { voice = !voice; S.prVoice = voice; save(); if (!voice) { try { nvStop && nvStop(); speechSynthesis.cancel(); } catch {} } draw(); };
     ui.querySelector('#prp').onclick = () => { if (i) { i--; buzz(8); draw(); } };
     ui.querySelector('#prnx').onclick = () => { buzz(10); if (i < ch.scenes.length - 1) { i++; draw(); } else { S.prDone = { ...(S.prDone || {}), [ch.id]: Date.now() }; save(); try { nvStop && nvStop(); speechSynthesis.cancel(); } catch {} location.hash = nxt ? '#/preparer?c=' + nxt.id + '&s=0' : '#/preparer'; } };
-    const sb = ui.querySelector('#prsrc'); if (sb) sb.onclick = () => sheet(`<span class="kicker" style="color:var(--gold)">Preuves</span><h2 style="margin-top:6px">${esc(sc.t)}</h2><div class="prsl">${sc.src.map((x) => `<div><b>${esc(x.l)}</b>${x.r ? `<small>${esc(x.r)}</small>` : ''}${x.u ? `<a href="${x.u}" target="_blank" rel="noopener">Lire à la source</a>` : ''}</div>`).join('')}</div>`);
-    ui.querySelectorAll('[data-q]').forEach((b) => (b.onclick = () => { const x = sc.q[+b.dataset.q]; sheet(`<span class="kicker" style="color:var(--teal)">Et si…</span><h2 style="margin-top:6px">${esc(x.q)}</h2><p style="line-height:1.55;margin-top:10px">${esc(x.a)}</p><p class="muted" style="font-size:12.5px;margin-top:10px">${esc(x.s)}</p>`); }));
+    const caps = [...(sc.b ? (sc.b.match(/[^.!?]+[.!?]+(?:\s*»)?|[^.!?]+$/g) || [sc.b]).map((x) => x.trim()).filter(Boolean) : []), ...(sc.steps || [])];
+    for (let k = caps.length - 2; k >= 0; k--) if (caps[k].length < 28 && !/^[✕✓]/.test(caps[k]) && !/^[✕✓]/.test(caps[k + 1]) && !(sc.steps || []).includes(caps[k])) { caps[k] += ' ' + caps[k + 1]; caps.splice(k + 1, 1); }
+    const capEl = ui.querySelector('#prcap'), cdEl = ui.querySelector('#prcd'); let ck = -1, cT = 0;
+    const showCap = (k) => { clearTimeout(cT); if (my !== tok || !capEl.isConnected || !caps.length) return; ck = Math.max(0, Math.min(caps.length - 1, k)); const x = caps[ck], no = x[0] === '✕', ok = x[0] === '✓', tx = x.replace(/^[✕✓]\s*/, '');
+      capEl.className = 'prcap' + (no ? ' no' : ok ? ' ok' : ''); capEl.innerHTML = `<span>${no ? '<i>✕</i>' : ok ? '<i>✓</i>' : ''}${esc(tx)}</span>`; cdEl.innerHTML = caps.length > 1 ? caps.map((_, q) => `<i class="${q === ck ? 'c' : q < ck ? 'd' : ''}"></i>`).join('') : '';
+      const min = Math.max(2600, tx.length * 62), go = () => { if (my === tok && ck < caps.length - 1) showCap(ck + 1); else if (my === tok) ui.querySelector('#prnx').classList.add('ready'); };
+      if (voice) { let done = false, t0 = Date.now(); const fin = () => { if (done) return; done = true; cT = setTimeout(go, Math.max(350, min * 0.55 - (Date.now() - t0))); }; try { Promise.resolve(say((no ? 'À éviter : ' : ok ? 'À faire : ' : '') + tx)).then(fin, fin); } catch { fin(); } cT = setTimeout(fin, min * 1.9 + 1500); } else cT = setTimeout(go, min); };
+    capEl.onclick = () => showCap(ck < caps.length - 1 ? ck + 1 : 0);
+    const mb = ui.querySelector('#prmore'); if (mb) mb.onclick = () => { clearTimeout(cT); sheet(`<span class="kicker" style="color:var(--gold)">${esc(sc.k)}</span><h2 style="margin-top:6px">${esc(sc.t)}</h2>${sc.note ? `<p class="prdnote">${esc(sc.note)}</p>` : ''}${(sc.q || []).map((x) => `<div class="prdq"><b>${esc(x.q)}</b><p>${esc(x.a)}</p><small>${esc(x.s)}</small></div>`).join('')}${sc.src && sc.src.length ? `<span class="kicker" style="display:block;margin-top:16px;color:var(--teal)">Preuves</span><div class="prsl">${sc.src.map((x) => `<div><b>${esc(x.l)}</b>${x.r ? `<small>${esc(x.r)}</small>` : ''}${x.u ? `<a href="${x.u}" target="_blank" rel="noopener">Lire à la source</a>` : ''}</div>`).join('')}</div>` : ''}`); };
     const n = ui.querySelector('#prn'); if (n) setTimeout(() => { if (!n.isConnected) return; count(n, sc.gain.n); setTimeout(() => snd('bell'), sc.gain.n > 1000 ? 2200 : 900); const dc = ui.querySelector('#prdots'); if (dc) dots(dc, sc.gain.n); }, 900);
     fph = sc.ph; fx.dataset.ph = sc.ph; grade.dataset.ph = sc.ph; const fl = fx.querySelector('.prflash'); fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go');
-    speak(sc); snd('whoosh'); vizRun(sc.viz); const cd = ui.querySelector('.prcard'); setTimeout(() => cd.isConnected && my === tok && cd.classList.remove('intro'), 2300); ui.querySelector('#prfold').onclick = () => { cd.classList.remove('intro'); cd.classList.toggle('fold'); };
+    try { nvStop && nvStop(); speechSynthesis.cancel(); } catch {} snd('whoosh'); vizRun(sc.viz); setTimeout(() => showCap(0), sc.gain ? 2600 : 1500);
     if (gl) { try { gl.phase(sc.ph); await gl.view({ ...sc.cam, city: sc.city, orbit: sc.orbit, to: sc.to, toMs: sc.toMs, ms: 2800, jump: { x: sc.cam.x, z: sc.cam.z, dist: sc.cam.dist * 2.2, az: sc.cam.az - 50, tilt: 74 } }); } catch (er) { console.error(er); } }
   };
   let tx = null; ui.addEventListener('touchstart', (e) => { tx = e.touches.length === 1 ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, { passive: true }); ui.addEventListener('touchend', (e) => { if (!tx) return; const dx = e.changedTouches[0].clientX - tx[0], dy = e.changedTouches[0].clientY - tx[1]; tx = null; if (Math.abs(dx) > 70 && Math.abs(dx) > 2 * Math.abs(dy)) { const b = ui.querySelector(dx < 0 ? '#prnx' : '#prp'); if (b && !b.disabled) b.click(); } }, { passive: true });

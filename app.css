@@ -2463,3 +2463,22 @@ body.p3open #nourfab,body.p3open #player{display:none}
 .prbody>p,.prbody>.prsteps li,.prbody>.prnote,.prbody .prq button{animation:prin .8s .9s both cubic-bezier(.2,.9,.2,1)}
 .prviz{height:24vh}
 .prcard.hasviz{max-height:calc(100vh - 96px - 24vh - 36px - var(--safe-t,0px))}
+/* mode cinéma : une idée à la fois */
+.prcard.cine{background:linear-gradient(180deg,transparent 0,rgba(4,8,16,.55) 90px,rgba(4,8,16,.86) 100%);padding-top:70px;max-height:none;overflow:visible}
+.prcard.cine .prbody{overflow:visible;mask-image:none}
+.prcard.cine h2{font-size:38px;line-height:1.05;margin:10px 0 14px;letter-spacing:-.6px}
+.prcap{min-height:6.3em;display:flex;align-items:flex-start;cursor:pointer}
+.prcap span{display:block;font-size:20px;line-height:1.42;font-weight:500;color:#fff;text-shadow:0 2px 16px rgba(0,0,0,.85);animation:prcp .7s cubic-bezier(.2,.9,.2,1)}
+@keyframes prcp{from{opacity:0;transform:translateY(12px);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+.prcap i{font-style:normal;display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;margin-right:10px;font-size:14px;font-weight:900;vertical-align:2px}
+.prcap.no i{background:#e2574c;color:#fff}.prcap.ok i{background:#3dd6c0;color:#04201b}
+.prcap.no span{color:#ffd9d4}.prcap.ok span{color:#d6fff7}
+.prcd{display:flex;gap:5px;height:4px;margin:6px 0 12px}.prcd i{width:16px;height:3px;border-radius:2px;background:rgba(255,255,255,.22);transition:background .4s,width .4s}.prcd i.d{background:rgba(242,201,110,.6)}.prcd i.c{background:#f2c96e;width:28px}
+.prmore{align-self:flex-start;border:0;border-radius:16px;padding:8px 14px;margin-bottom:6px;background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22);color:#fff;font:inherit;font-size:13px;font-weight:700}
+.prcard.cine .prgain{margin:-4px 0 10px}.prcard.cine .prgain b{font-size:70px}
+.prnav .go{transition:box-shadow .5s}.prnav .go.ready{box-shadow:0 0 0 3px rgba(242,201,110,.35),0 10px 40px -6px rgba(242,201,110,.95)}
+.prdnote{margin-top:12px;padding:12px 14px;border-radius:14px;background:rgba(242,201,110,.1);box-shadow:inset 0 0 0 1px rgba(242,201,110,.3);line-height:1.5}
+.prdq{margin-top:14px;padding:12px 14px;border-radius:14px;background:rgba(61,214,192,.08);box-shadow:inset 0 0 0 1px rgba(61,214,192,.3)}.prdq b{display:block;color:var(--teal)}.prdq p{margin:6px 0;line-height:1.5}.prdq small{color:var(--mute)}
+.prviz{height:22vh;top:calc(88px + var(--safe-t,0px))}
+.prfx::before{content:"";position:absolute;left:0;right:0;top:0;height:9vh;background:linear-gradient(180deg,rgba(2,5,12,.8),transparent)}
+.prcard.cine .prdots{height:40px;margin-top:6px}
