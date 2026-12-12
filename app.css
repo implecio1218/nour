@@ -2365,3 +2365,35 @@ body.p3open #nourfab,body.p3open #player{display:none}
 .prc{display:flex;gap:14px;align-items:center;padding:16px;border-radius:22px;text-decoration:none;color:var(--ink);background:radial-gradient(120% 120% at 0% 0%,rgba(242,201,110,.18),transparent 60%),#141b2c;box-shadow:inset 0 0 0 1px rgba(242,201,110,.3)}
 .prn{flex:none;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(150deg,#ffe3a1,#e2ad48);color:#2a1a00;font-size:18px}
 .prc b{display:block;font-size:19px}.prc small{display:block;color:var(--mute);font-size:13.5px;margin:2px 0;line-height:1.35}.prc em{font-style:normal;color:var(--gold);font-size:12.5px;font-weight:700}
+/* parcours : couche cinéma */
+.prfx{position:absolute;inset:0;z-index:3;pointer-events:none;overflow:hidden}
+.prfx canvas{position:absolute;inset:0;width:100%;height:100%}
+.prvig{position:absolute;inset:0;background:radial-gradient(120% 85% at 50% 38%,transparent 45%,rgba(2,5,12,.62) 100%)}
+.prgrain{position:absolute;inset:-60px;opacity:.11;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");animation:prgr .5s steps(4) infinite}
+@keyframes prgr{0%{transform:translate(0,0)}25%{transform:translate(-22px,14px)}50%{transform:translate(18px,-26px)}75%{transform:translate(-12px,-10px)}100%{transform:translate(0,0)}}
+.prleak{position:absolute;inset:0;mix-blend-mode:screen;opacity:.55;transition:background 2s;animation:prlk 9s ease-in-out infinite alternate}
+@keyframes prlk{from{transform:translate(-4%,-2%) scale(1)}to{transform:translate(5%,3%) scale(1.12)}}
+.prfx[data-ph=dawn] .prleak{background:radial-gradient(60% 40% at 85% 8%,rgba(255,170,120,.55),transparent 70%)}
+.prfx[data-ph=day] .prleak{background:radial-gradient(55% 36% at 82% 4%,rgba(255,244,210,.5),transparent 70%)}
+.prfx[data-ph=gold] .prleak{background:radial-gradient(70% 45% at 12% 10%,rgba(255,176,70,.6),transparent 70%)}
+.prfx[data-ph=dusk] .prleak{background:radial-gradient(70% 45% at 15% 12%,rgba(255,110,90,.45),transparent 70%),radial-gradient(60% 40% at 90% 0,rgba(120,90,220,.35),transparent 70%)}
+.prfx[data-ph=night] .prleak{background:radial-gradient(60% 34% at 50% 36%,rgba(255,214,140,.28),transparent 70%)}
+.prflash{position:absolute;inset:0;background:#02050c;opacity:0}
+.prflash.go{animation:prfl 1.5s ease-out}
+@keyframes prfl{0%{opacity:.92}100%{opacity:0}}
+.prcard .kicker{display:flex;align-items:center;gap:10px}
+.prcard .kicker i{height:2px;width:0;background:#f2c96e;border-radius:1px;animation:prln .9s .15s cubic-bezier(.2,.9,.2,1) forwards}
+@keyframes prln{to{width:34px}}
+.prw{display:inline-block;opacity:0;filter:blur(10px);transform:translateY(14px);animation:prwd .8s cubic-bezier(.2,.9,.2,1) forwards}
+@keyframes prwd{to{opacity:1;filter:none;transform:none}}
+.prcard h2{font-size:34px;letter-spacing:-.4px}
+.prcard>p,.prsteps li,.prnote,.prq button{animation:prin .8s .9s both cubic-bezier(.2,.9,.2,1)}
+.prsteps li:nth-child(2){animation-delay:1.05s}.prsteps li:nth-child(3){animation-delay:1.2s}.prsteps li:nth-child(4){animation-delay:1.35s}.prsteps li:nth-child(5){animation-delay:1.5s}
+.prgain b{animation:prpl 2.6s 1s ease-out both}
+@keyframes prpl{0%{filter:drop-shadow(0 0 0 rgba(242,201,110,0))}60%{filter:drop-shadow(0 0 46px rgba(255,214,130,.95))}100%{filter:drop-shadow(0 4px 22px rgba(242,201,110,.45))}}
+.prdots{display:block;width:100%;height:76px;margin-top:10px;border-radius:10px;background:rgba(4,8,16,.55);image-rendering:pixelated}
+.prgain em{display:block;font-style:normal;font-size:12px;color:rgba(255,255,255,.6);margin-top:4px}
+.prnav .go{position:relative;overflow:hidden}
+.prnav .go::after{content:"";position:absolute;top:0;bottom:0;width:40%;left:-60%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);animation:prsh 3.2s 2s infinite}
+@keyframes prsh{to{left:130%}}
+@media (prefers-reduced-motion:reduce){.prgrain,.prleak,.prnav .go::after{animation:none}.prw{animation-duration:.01s}}

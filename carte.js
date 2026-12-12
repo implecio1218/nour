@@ -252,7 +252,7 @@ export async function mount(view, ctx) {
   ren.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); ren.shadowMap.enabled = true; ren.shadowMap.type = T.PCFSoftShadowMap; ren.toneMapping = T.ACESFilmicToneMapping; ren.toneMappingExposure = 0.92; ren.outputColorSpace = T.SRGBColorSpace;
   const scene = new T.Scene(), cam = new T.PerspectiveCamera(38, 1, 2, 30000), sky = skyDome(); scene.add(sky);
   const sun = new T.DirectionalLight('#fff', 3), hemi = new T.HemisphereLight('#fff', '#ccc', 1), flood = new T.PointLight('#ffe9c8', 0, 1400, 1.0); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.6; scene.add(sun, sun.target, hemi, flood);
-  scene.fog = new T.FogExp2('#cfe3f2', 0.00028);
+  scene.fog = new T.FogExp2('#cfe3f2', 0.00028); if (ctx.story) scene.fog.density = 0.0005;
   const size = () => { const w = view.clientWidth || innerWidth, h = innerHeight; ren.setSize(w, h, false); cvs.style.width = w + 'px'; cvs.style.height = h + 'px'; cam.aspect = w / h; cam.updateProjectionMatrix(); }; size();
   const xz = (la, lo) => { const kx = 111320 * Math.cos(rad(sc.o[0])); return [(lo - sc.o[1]) * kx, -(la - sc.o[0]) * 110574]; };
   // marqueurs

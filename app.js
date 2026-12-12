@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '176';
+const APP_V = '177';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -4805,14 +4805,26 @@ async function viewPreparer(q) {
   document.body.classList.add('reading', 'p3open'); if (P3.gl) { try { P3.gl.destroy(); } catch {} P3.gl = null; }
   let gl = null; try { const mod = await import('./carte.js?v=' + APP_V); P3.on = true; gl = P3.gl = await mod.mount(view, { story: true, city: ch.scenes[0].city, target: null, near: false, query: '', PORTES, NAV, S, save, esc, nrm, geoDist, geoBear, fmtDist, cardinal, say: () => {}, buzz, toast, plIcon, getPos, navStart: () => {}, backIcon: I.back, sheet, keepAwake, places: () => [], openPlaces() {}, openLost() {}, members: () => [], isActive: () => P3.on && route.name === 'preparer', onTarget() {} }); } catch (er) { console.error('parcours', er); }
   const root = view.querySelector('#p3') || view; if (!gl) { view.innerHTML = '<div class="p3 gl story" id="p3" style="background:radial-gradient(120% 80% at 50% 0%,#14324a,#050b14)"></div>'; }
-  const host = view.querySelector('#p3'); const ui = document.createElement('div'); ui.className = 'pr'; host.appendChild(ui);
+  const host = view.querySelector('#p3');
+  const fx = document.createElement('div'); fx.className = 'prfx'; fx.innerHTML = '<canvas id="prfxc"></canvas><i class="prvig"></i><i class="prgrain"></i><i class="prleak"></i><i class="prflash"></i>'; host.appendChild(fx);
+  const ui = document.createElement('div'); ui.className = 'pr'; host.appendChild(ui);
+  const fc = fx.querySelector('canvas'), fg = fc.getContext('2d'); let fph = 'day', fW = 0, fH = 0; const dust = [], stars = [];
+  const fsize = () => { fW = fc.width = host.clientWidth; fH = fc.height = host.clientHeight; stars.length = 0; for (let k = 0; k < 110; k++) stars.push([Math.random() * fW, Math.random() * fH * 0.5, Math.random() * 1.3 + 0.3, Math.random() * 6.28]); }; fsize();
+  for (let k = 0; k < 46; k++) dust.push({ x: Math.random(), y: Math.random(), r: Math.random() * 1.8 + 0.5, v: Math.random() * 0.012 + 0.004, p: Math.random() * 6.28 });
+  const ftick = (now) => { if (!fc.isConnected) return; requestAnimationFrame(ftick); if (fc.width !== host.clientWidth) fsize(); fg.clearRect(0, 0, fW, fH); const t = now / 1000, dark = fph === 'night' ? 1 : fph === 'dusk' || fph === 'dawn' ? 0.45 : 0;
+    if (dark) for (const st of stars) { fg.globalAlpha = dark * (0.35 + 0.65 * Math.abs(Math.sin(t * 0.7 + st[3]))) * (1 - st[1] / (fH * 0.5)); fg.fillStyle = '#fff'; fg.beginPath(); fg.arc(st[0], st[1], st[2], 0, 6.28); fg.fill(); }
+    for (const d of dust) { d.y -= d.v / 60; if (d.y < -0.02) { d.y = 1.02; d.x = Math.random(); } const x = (d.x + Math.sin(t * 0.4 + d.p) * 0.02) * fW, y = d.y * fH; fg.globalAlpha = (0.25 + 0.4 * Math.abs(Math.sin(t + d.p))) * (fph === 'day' ? 0.55 : 1); const g = fg.createRadialGradient(x, y, 0, x, y, d.r * 4); g.addColorStop(0, '#ffe9b0'); g.addColorStop(1, 'rgba(255,220,140,0)'); fg.fillStyle = g; fg.beginPath(); fg.arc(x, y, d.r * 4, 0, 6.28); fg.fill(); }
+    fg.globalAlpha = 1; }; requestAnimationFrame(ftick);
+  const words = (t, d0) => esc(t).split(' ').map((w, k) => `<span class="prw" style="animation-delay:${(d0 + k * 0.07).toFixed(2)}s">${w}</span>`).join(' ');
+  const dots = (cv, n) => { const big = n >= 50000, cols = big ? 500 : 50, rows = n / cols, sc = big ? 1 : 6; cv.width = cols * sc; cv.height = rows * sc; const g = cv.getContext('2d'), order = new Uint32Array(n); for (let k = 0; k < n; k++) order[k] = k; for (let k = n - 1; k > 0; k--) { const j = (Math.random() * (k + 1)) | 0, x = order[k]; order[k] = order[j]; order[j] = x; }
+    let done = 0; const t0 = performance.now(), dur = big ? 2600 : 1400; const f = (now) => { if (!cv.isConnected) return; const k = Math.min(1, (now - t0) / dur), to = Math.round(n * (1 - Math.pow(1 - k, 3))); for (; done < to; done++) { const id = order[done], x = id % cols, y = (id / cols) | 0; { const r = Math.random(); g.fillStyle = r < 0.1 ? '#fff6d8' : r < 0.45 ? '#e9b955' : r < 0.8 ? '#a8792a' : '#5c4217'; } if (big) g.fillRect(x, y, 1, 1); else { g.beginPath(); g.arc(x * sc + 3, y * sc + 3, 1.9, 0, 6.28); g.fill(); } } if (k < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); };
   let i = Math.min(ch.scenes.length - 1, Math.max(0, +(q.get('s') || 0))), voice = S.prVoice !== false, tok = 0;
   const speak = (sc) => { try { nvStop && nvStop(); speechSynthesis.cancel(); } catch {} if (!voice) return; const t = [sc.t + '.', sc.gain ? `${sc.gain.pre ? sc.gain.pre + ' ' : ''}${sc.gain.n.toLocaleString('fr-FR')} ${sc.gain.u}.` : '', sc.b, sc.steps ? sc.steps.join(' ') : '', sc.note || ''].filter(Boolean).join(' '); say(t); };
   const count = (el, n) => { const t0 = performance.now(), d = n > 1000 ? 2200 : 900; const f = (now) => { const k = Math.min(1, (now - t0) / d), e = 1 - Math.pow(1 - k, 4); el.textContent = Math.round(n * e).toLocaleString('fr-FR'); if (k < 1 && el.isConnected) requestAnimationFrame(f); }; requestAnimationFrame(f); };
   const draw = async () => { const sc = ch.scenes[i], my = ++tok; history.replaceState(null, '', `#/preparer?c=${ch.id}&s=${i}`);
     ui.innerHTML = `<div class="prtop"><div class="prbar">${ch.scenes.map((_, k) => `<i class="${k < i ? 'd' : k === i ? 'c' : ''}"></i>`).join('')}</div><div class="prh"><a class="prx" href="#/preparer" aria-label="Fermer">✕</a><span>${esc(ch.t)} · ${i + 1}/${ch.scenes.length}</span><button class="prv ${voice ? 'on' : ''}" id="prv" aria-label="Voix">${voice ? '🔊' : '🔇'}</button></div></div>
-      <div class="prcard"><span class="kicker">${esc(sc.k)}</span><h2>${esc(sc.t)}</h2>
-        ${sc.gain ? `<div class="prgain">${sc.gain.pre ? `<small>${esc(sc.gain.pre)}</small>` : ''}<b id="prn">0</b><span>${esc(sc.gain.u)}</span></div>` : ''}
+      <div class="prcard"><span class="kicker"><i></i>${esc(sc.k)}</span><h2>${words(sc.t, 0.35)}</h2>
+        ${sc.gain ? `<div class="prgain">${sc.gain.pre ? `<small>${esc(sc.gain.pre)}</small>` : ''}<b id="prn">0</b><span>${esc(sc.gain.u)}</span>${sc.gain.n >= 1000 ? `<canvas class="prdots" id="prdots"></canvas><em>Chaque point est une prière.</em>` : ''}</div>` : ''}
         <p>${esc(sc.b)}</p>
         ${sc.steps ? `<ol class="prsteps">${sc.steps.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}
         ${sc.note ? `<p class="prnote">${esc(sc.note)}</p>` : ''}
@@ -4824,7 +4836,8 @@ async function viewPreparer(q) {
     ui.querySelector('#prnx').onclick = () => { buzz(10); if (i < ch.scenes.length - 1) { i++; draw(); } else { S.prDone = { ...(S.prDone || {}), [ch.id]: Date.now() }; save(); try { nvStop && nvStop(); speechSynthesis.cancel(); } catch {} location.hash = '#/preparer'; } };
     const sb = ui.querySelector('#prsrc'); if (sb) sb.onclick = () => sheet(`<span class="kicker" style="color:var(--gold)">Preuves</span><h2 style="margin-top:6px">${esc(sc.t)}</h2><div class="prsl">${sc.src.map((x) => `<div><b>${esc(x.l)}</b>${x.r ? `<small>${esc(x.r)}</small>` : ''}${x.u ? `<a href="${x.u}" target="_blank" rel="noopener">Lire à la source</a>` : ''}</div>`).join('')}</div>`);
     ui.querySelectorAll('[data-q]').forEach((b) => (b.onclick = () => { const x = sc.q[+b.dataset.q]; sheet(`<span class="kicker" style="color:var(--teal)">Et si…</span><h2 style="margin-top:6px">${esc(x.q)}</h2><p style="line-height:1.55;margin-top:10px">${esc(x.a)}</p><p class="muted" style="font-size:12.5px;margin-top:10px">${esc(x.s)}</p>`); }));
-    const n = ui.querySelector('#prn'); if (n) setTimeout(() => n.isConnected && count(n, sc.gain.n), 700);
+    const n = ui.querySelector('#prn'); if (n) setTimeout(() => { if (!n.isConnected) return; count(n, sc.gain.n); const dc = ui.querySelector('#prdots'); if (dc) dots(dc, sc.gain.n); }, 900);
+    fph = sc.ph; fx.dataset.ph = sc.ph; const fl = fx.querySelector('.prflash'); fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go');
     speak(sc);
     if (gl) { try { gl.phase(sc.ph); await gl.view({ ...sc.cam, city: sc.city, orbit: sc.orbit, ms: 2800, jump: { x: sc.cam.x, z: sc.cam.z, dist: sc.cam.dist * 2.2, az: sc.cam.az - 50, tilt: 74 } }); } catch (er) { console.error(er); } }
   };
