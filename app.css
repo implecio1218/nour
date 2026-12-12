@@ -2499,3 +2499,24 @@ body.p3open #nourfab,body.p3open #player{display:none}
 @keyframes prgo{0%,82%{opacity:1}100%{opacity:0}}
 .pr.wait .prcard,.pr.wait .prviz{opacity:0}
 .pr .prcard{transition:opacity .9s}
+/* la carte ne dépasse jamais l'écran : le texte défile, le bouton reste visible */
+.pr{height:100%}
+.prcard.cine{max-height:calc(100dvh - 96px - var(--safe-t,0px));overflow:hidden;display:flex;flex-direction:column;padding-bottom:calc(18px + var(--safe-b,0px))}
+.prcard.cine.hasviz{max-height:calc(100dvh - 96px - var(--safe-t,0px))}
+.prcard.cine .prbody{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.prcard.cine .prnav,.prcard.cine .prsum{flex:none}
+.prcard.cine h2{font-size:clamp(26px,8.6vw,38px)}
+.prcard.cine .prgain b{font-size:clamp(44px,16vw,70px)}
+@media (max-height:760px){
+  .prcard.cine{padding-top:44px}
+  .prcard.cine h2{font-size:clamp(24px,7.4vw,31px);margin:8px 0 10px}
+  .prcard.cine .prgain b{font-size:clamp(40px,13vw,54px)}
+  .prcard.cine .prdots,.prcard.cine .prgain em{display:none}
+  .prcap{min-height:4.6em}.prcap span{font-size:17.5px;line-height:1.38}
+  .prcd{margin:4px 0 8px}.prmore{padding:6px 12px;font-size:12.5px}
+  .prnav button{height:48px}.prnav #prp{width:48px}
+  .prviz{height:19vh;top:calc(78px + var(--safe-t,0px))}
+}
+/* avec un schéma : la carte commence toujours sous le schéma, jamais par-dessus */
+.prcard.cine.hasviz{max-height:calc(100dvh - 88px - 22vh - 12px - var(--safe-t,0px));padding-top:18px;background:linear-gradient(180deg,rgba(4,8,16,.55) 0,rgba(4,8,16,.9) 60px)}
+@media (max-height:760px){ .prcard.cine.hasviz{max-height:calc(100dvh - 78px - 19vh - 10px - var(--safe-t,0px));padding-top:14px} }
