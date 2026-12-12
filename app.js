@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '206';
+const APP_V = '207';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -4847,8 +4847,8 @@ async function viewPreparer(q) {
     const seen = CHS.filter((c) => S.prDone && S.prDone[c.id]).length, tot = CHS.reduce((n, c) => n + c.min, 0);
     view.innerHTML = `<section class="prhero2"><canvas id="prsky"></canvas><a class="icon-btn glass" href="#/omra" aria-label="Retour">${I.back}</a>
         <span class="kicker">À tête reposée, avant de partir</span><h1>Vis ta omra<br><em>avant de la vivre</em></h1>
-        <p>Chaque lieu, chaque geste, chaque récompense. Avec sa preuve.</p>
-        <div class="prprog"><i style="width:${Math.round(100 * seen / CHS.length)}%"></i></div><small>${seen} sur ${CHS.length} chapitres vus · ${tot} min au total</small><div class="prset${nvOn() ? '' : ' one'}"><button id="pritin"><small>Itinéraire</small><b>${S.prItin ? (S.prItin === 'md' ? 'Médine d’abord' : 'La Mecque d’abord') : 'À choisir'}</b><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>${nvOn() ? `<button id="prdl"><small>Voix hors ligne</small><b>${S.prVoix && S.prVoix.v === (S.nvVoice || 'Kore') && S.prVoix.ok ? 'Disponible ✓' : 'Télécharger'}</b><svg viewBox="0 0 24 24"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg><i></i></button>` : ''}</div></section>
+        
+        <div class="prprog"><i style="width:${Math.round(100 * seen / CHS.length)}%"></i></div><small>${seen} sur ${CHS.length} chapitres · ${tot} min</small><div class="prset${nvOn() ? '' : ' one'}"><button id="pritin"><small>Itinéraire</small><b>${S.prItin ? (S.prItin === 'md' ? 'Médine d’abord' : 'La Mecque d’abord') : 'À choisir'}</b><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>${nvOn() ? `<button id="prdl"><small>Voix hors ligne</small><b>${S.prVoix && S.prVoix.v === (S.nvVoice || 'Kore') && S.prVoix.ok ? 'Voix hors ligne ✓' : 'Voix hors ligne'}</b><svg viewBox="0 0 24 24"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg><i></i></button>` : ''}</div></section>
       <div class="prpath">${CHS.map((c, k) => { const ar = ART[c.id] || ART.tawaf, dn = S.prDone && S.prDone[c.id];
         return `<a class="prp2${dn ? ' done' : ''}" href="#/preparer?c=${c.id}" style="background:${ar[0]};animation-delay:${(0.08 * k).toFixed(2)}s"><svg viewBox="0 0 240 120" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">${ar[1]}</svg><span class="prnum">${String(k + 1).padStart(2, '0')}</span><span class="prtx"><b>${esc(c.t)}</b><small>${esc(c.sub)}</small><em><i>▶</i>${c.min} min · ${c.scenes.length} scènes${dn ? ' · vu ✓' : S.prPos && S.prPos[c.id] ? ' · reprendre' : ''}</em></span></a>`; }).join('')}</div>`;
     const ask = () => { if (document.querySelector('.prask')) return; const o = document.createElement('div'); o.className = 'prask';
@@ -4864,7 +4864,7 @@ async function viewPreparer(q) {
     if (cold && !matchMedia('(prefers-reduced-motion: reduce)').matches) { const co = document.createElement('div'); co.className = 'prcold'; co.innerHTML = `<video src="data/vid/kaaba-haut.mp4" muted loop playsinline autoplay></video><i></i><div><small>Nour</small><b>Un jour, tu seras là.</b><span>Prépare-toi comme si c’était demain.</span></div><em>Toucher pour passer</em>`; document.body.appendChild(co); let done = false; const fin = () => { if (done) return; done = true; co.classList.add('out'); setTimeout(() => co.remove(), 900); askAuto(); }; co.onclick = fin; setTimeout(fin, 7500); const ob = setInterval(() => { if (route.name !== 'preparer' || !co.isConnected) { clearInterval(ob); co.remove(); } }, 400); } else askAuto();
     const dl = view.querySelector('#prdl'), dlv = dl && dl.querySelector('b'), dlp = dl && dl.querySelector('i'); if (dl) dl.onclick = async () => { if (dl.dataset.run) { dl.dataset.stop = 1; return; } const all = []; for (const c of CHS) for (const sc of c.scenes) for (const x of prCaps(sc)) all.push(prSay(x)); dl.dataset.run = 1; let done = 0, bad = 0;
       for (const t of all) { if (!dl.isConnected || dl.dataset.stop) break; if (!(await prWarm(t))) bad++; done++; dlv.textContent = `${done} sur ${all.length}${bad ? ' · ' + bad + ' échecs' : ''}`; dlp.style.width = (100 * done / all.length) + '%'; }
-      delete dl.dataset.run; const fin = done === all.length && !bad; S.prVoix = { v: S.nvVoice || 'Kore', ok: fin, n: done - bad }; save(); if (dl.isConnected) { dlv.textContent = fin ? 'Disponible ✓' : `Reprendre (${done - bad} sur ${all.length})`; dlp.style.width = '0'; } delete dl.dataset.stop; };
+      delete dl.dataset.run; const fin = done === all.length && !bad; S.prVoix = { v: S.nvVoice || 'Kore', ok: fin, n: done - bad }; save(); if (dl.isConnected) { dlv.textContent = fin ? 'Voix hors ligne ✓' : `Reprendre (${done - bad} sur ${all.length})`; dlp.style.width = '0'; } delete dl.dataset.stop; };
     const sk = view.querySelector('#prsky'); if (sk) { const g = sk.getContext('2d'); sk.width = sk.clientWidth; sk.height = sk.clientHeight; const st = []; for (let k = 0; k < 90; k++) st.push([Math.random() * sk.width, Math.random() * sk.height, Math.random() * 1.3 + 0.2, Math.random() * 6.28]);
       const tk = (now) => { if (!sk.isConnected) return; requestAnimationFrame(tk); g.clearRect(0, 0, sk.width, sk.height); for (const s of st) { g.globalAlpha = 0.25 + 0.75 * Math.abs(Math.sin(now / 900 + s[3])); g.fillStyle = '#fff'; g.beginPath(); g.arc(s[0], s[1], s[2], 0, 6.28); g.fill(); } }; requestAnimationFrame(tk); }
     return; }
