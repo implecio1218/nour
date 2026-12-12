@@ -2299,3 +2299,16 @@ body.p3open #nourfab,body.p3open #player{display:none}
 .p3.ph-night .p3box.up .f{box-shadow:0 0 18px rgba(63,210,122,.35)}
 .p3spire .b{transform:translateZ(196px) rotateZ(calc(var(--R) * -1)) rotateX(calc(var(--T) * -1)) translate(-50%,-100%)}
 .p3spire .b i{width:6px;height:46px;border-radius:3px 3px 1px 1px;background:linear-gradient(180deg,#fff3c4,#d6a640);box-shadow:0 0 12px rgba(242,201,110,.8)}
+/* Carte 3D réaliste */
+.p3.gl{background:#0a1626}.p3.gl::after{display:none}
+#p3gl{position:absolute;inset:0;display:block;touch-action:none}
+.p3side{position:absolute;right:12px;top:calc(120px + var(--safe-t,0px));z-index:5;display:grid;gap:8px}
+.p3side button{width:44px;height:44px;border:0;border-radius:50%;background:#0e1b2c;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),0 6px 18px -6px rgba(0,0,0,.5);color:#3dd6c0;display:grid;place-items:center}.p3side svg{width:22px;height:22px}
+.p3chips{display:flex;gap:7px;margin-top:11px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.p3chips::-webkit-scrollbar{display:none}
+.p3chips button,.p3chips a{flex:none;height:38px;padding:0 13px;border:0;border-radius:19px;background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1);color:#fff;font:inherit;font-weight:700;font-size:13.5px;text-decoration:none;display:flex;align-items:center}
+.p3chips button:first-child{background:linear-gradient(150deg,#3dd6c0,#1f9f8f);color:#04201b}
+.p3chips .on,.p3b.on{background:rgba(242,201,110,.2);box-shadow:inset 0 0 0 1.5px #f2c96e;color:#f2c96e}
+.p3x{flex:none;align-self:flex-start;width:34px;height:34px;border:0;border-radius:50%;background:rgba(255,255,255,.08);color:rgba(255,255,255,.7);font-size:14px}
+.p3tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.p3tags i{font-style:normal;font-size:12px;font-weight:700;padding:4px 9px;border-radius:10px;background:rgba(61,214,192,.14);color:#7ff0dd}
+.p3load{position:absolute;inset:0;z-index:8;display:grid;place-content:center;justify-items:center;gap:14px;background:#0a1626;color:rgba(255,255,255,.75);font-size:14px}.p3load[hidden]{display:none}
+.p3load i{width:38px;height:38px;border-radius:50%;border:3px solid rgba(61,214,192,.25);border-top-color:#3dd6c0;animation:nspin .9s linear infinite}

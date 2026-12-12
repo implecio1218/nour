@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '164';
+const APP_V = '165';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -471,7 +471,7 @@ async function go() {
   D.stop(); if (P.queue) { P.el.pause(); P.queue = null; }
   if (CAR.on && !h.startsWith('#/voiture')) { carStop(); keepAwake(false); }
   if (!h.startsWith('#/reperes') && !h.startsWith('#/porte')) navStop();
-  if (!h.startsWith('#/porte')) { P3.on = false; document.body.classList.remove('p3open'); }
+  if (!h.startsWith('#/porte')) { P3.on = false; document.body.classList.remove('p3open'); if (P3.gl) { try { P3.gl.destroy(); } catch {} P3.gl = null; } }
   if (!h.startsWith('#/kaaba') && typeof kbStop === 'function') kbStop();
   if (!h.startsWith('#/omra/run') && typeof autoStop === 'function') autoStop();
   closeSheet(); if (typeof closeNour === 'function' && document.getElementById('nour')) closeNour();
@@ -673,7 +673,7 @@ async function viewHome() {
       <a id="hprayer" class="hpl" href="#/prieres"><span class="hplt">Que ta journée soit bénie.</span></a>
     </section>
 ${!inKSA() && (S.goal === 'prepa' || S.goal === 'omra') ? `<a class="gomra" href="${S.goal === 'prepa' ? '#/depart' : '#/omra/run?m=o'}"><span class="gok">${S.goal === 'prepa' ? 'Je prépare ma omra' : 'Ma omra'}</span><b>${S.goal === 'prepa' ? 'Avant le départ : la checklist' : store.get('omra.pos.o', 0) ? 'Reprendre ma omra' : 'Commencer ma omra'}</b><small>${S.goal === 'prepa' ? 'Papiers, ihram, téléphone, douas à préparer' : 'Une étape par écran, jusqu’à la fin'}</small><span class="chev">›</span></a>` : ''}
-${inKSA() ? `<div class="trip"><span class="kicker" style="color:#7ff0dd">En voyage</span><div class="tripr"><a href="#/traduire"><span class="trhg"><b>ع</b></span><b>Traduire</b></a><a href="#/reperes"><span class="trpi">${plIcon('rdv', 20)}</span><b>Me repérer</b></a><a href="#/omra"><span class="trpi">${TABS[2][2].replace(/width="25" height="25"/, 'width="20" height="20"')}</span><b>Ma omra</b></a></div></div>` : ''}
+${inKSA() ? `<div class="trip"><span class="kicker" style="color:#7ff0dd">En voyage</span><div class="tripr"><a href="#/traduire"><span class="trhg"><b>ع</b></span><b>Traduire</b></a><a href="#/porte"><span class="trpi">${plIcon('rdv', 20)}</span><b>Me repérer</b></a><a href="#/omra"><span class="trpi">${TABS[2][2].replace(/width="25" height="25"/, 'width="20" height="20"')}</span><b>Ma omra</b></a></div></div>` : ''}
     <div id="hinstall"></div>
     <div id="hgrp"></div>
     <div id="hfajr"></div>
@@ -2503,11 +2503,11 @@ async function nourGesture(q0) {
   }
   // portes des mosquées
   if (has(/\b(porte|portes|bab|gate)\b/) && !isQ && !has(/^(dis|envoie|ecris|previens|fixe|donne|propose)\b/) && !has(/\b(doua|invocation|en entrant|en sortant)\b/)) {
-    if (has(/(plus proche|la plus pres|proche de moi|a cote)/)) { await portes(); return { html: ngOk('La porte la plus proche'), run: () => ngGo('#/porte?near=1', '#p3w') }; }
+    if (has(/(plus proche|la plus pres|proche de moi|a cote)/)) { await portes(); return { html: ngOk('La porte la plus proche'), run: () => ngGo('#/porte?near=1', '#p3') }; }
     const pg = await portFind(n);
-    if (pg) return { html: ngOk(pg.t + (pg.sub ? ' · ' + esc(pg.sub) : ''), pg.city === 'md' ? 'Mosquée du Prophète ﷺ · la flèche te guide' : 'Masjid al-Harâm · la flèche te guide'), run: () => ngGo('#/porte?g=' + pg.id, '#p3w') };
-    const pn = n.match(/\b(porte|bab|gate)\s*(n|numero)?\s*(\d{1,3})\b/); if (pn) { const c = portCity(n); return { html: ngOk(`Porte ${pn[3]} introuvable`, `Elle n’existe pas (ou plus) ${c === 'md' ? 'à la Mosquée du Prophète ﷺ' : 'au Haram'} dans les données OpenStreetMap. Voici la liste.`), run: () => ngGo('#/porte?c=' + c, '#p3w') }; }
-    if (has(/^(les |toutes les |liste des )?portes/) || /^(ouvre|montre|affiche) (les |la liste des )?portes/.test(n)) return { html: ngOk('Les portes'), run: () => ngGo('#/porte?c=' + portCity(n), '#p3w') };
+    if (pg) return { html: ngOk(pg.t + (pg.sub ? ' · ' + esc(pg.sub) : ''), pg.city === 'md' ? 'Mosquée du Prophète ﷺ · la flèche te guide' : 'Masjid al-Harâm · la flèche te guide'), run: () => ngGo('#/porte?g=' + pg.id, '#p3') };
+    const pn = n.match(/\b(porte|bab|gate)\s*(n|numero)?\s*(\d{1,3})\b/); if (pn) { const c = portCity(n); return { html: ngOk(`Porte ${pn[3]} introuvable`, `Elle n’existe pas (ou plus) ${c === 'md' ? 'à la Mosquée du Prophète ﷺ' : 'au Haram'} dans les données OpenStreetMap. Voici la liste.`), run: () => ngGo('#/porte?c=' + c, '#p3') }; }
+    if (has(/^(les |toutes les |liste des )?portes/) || /^(ouvre|montre|affiche) (les |la liste des )?portes/.test(n)) return { html: ngOk('Les portes'), run: () => ngGo('#/porte?c=' + portCity(n), '#p3') };
   }
   // repères
   if (has(/(enregistre|sauvegarde|memorise|note|garde|retiens|marque)\w* (ma position|cet endroit|ce lieu|ici|l endroit|mon hotel|l hotel|la porte|cette porte|le parking|ou je suis|ou je me suis gare|mon emplacement|la voiture)/)) return { html: ngOk('J’enregistre ce lieu', 'Choisis son nom : hôtel, porte, rendez-vous…'), run: () => ngGo('#/reperes', '#padd2', (b) => b && b.click()) };
@@ -4720,7 +4720,7 @@ let PORTES = null;
 async function portes() {
   if (PORTES) return PORTES; const d = await (await fetch('data/portes.json')).json();
   const sh = (fr) => fr.replace(/^(Porte|Pont) (du |de la |de |d’)/, (m, a) => (a === 'Pont' ? 'Pont de ' : '')).replace(/^./, (c) => c.toUpperCase());
-  const mk = d.mk.map((g) => ({ city: 'mk', id: 'mk' + (g.n ?? nrm(g.fr).replace(/[^a-z]/g, '')), num: g.n ? String(g.n) : '', nums: g.n ? [g.n] : [], t: g.n ? `Porte ${g.n}` : g.fr, sub: g.n && g.fr ? sh(g.fr) : '', ar: g.ar, k: nrm((g.k || '') + ' ' + g.fr), lat: g.lat, lng: g.lng, main: !!g.m }));
+  const mk = d.mk.map((g) => ({ city: 'mk', id: 'mk' + (g.n ?? nrm(g.fr).replace(/[^a-z]/g, '')), num: g.n ? String(g.n) : '', nums: g.n ? [g.n] : [], t: g.n ? `Porte ${g.n}` : g.fr, sub: g.n && g.fr ? sh(g.fr) : '', ar: g.ar, k: nrm((g.k || '') + ' ' + g.fr), lat: g.lat, lng: g.lng, main: !!g.m, lv: g.lv || '', wc: !!g.wc }));
   const md = d.md.map((g) => ({ city: 'md', id: 'md' + g.ns[0], num: g.ns.join('-'), nums: g.ns, t: `${g.ns.length > 1 ? 'Portes' : 'Porte'} ${g.ns.join('-')}`, sub: g.fr + (g.f ? ' · entrée des femmes' : ''), ar: g.ar, k: nrm(g.k + ' ' + g.fr), lat: g.lat, lng: g.lng, main: true, fem: !!g.f }));
   PORTES = { mk, md, all: [...mk, ...md], src: d.src, ol: d.ol, dome: d.dome }; return PORTES;
 }
@@ -4777,6 +4777,22 @@ function p3Path(rings, xy) { return rings.map((r) => 'M' + r.map(([la, lo]) => x
 function p3Phase() { if (window.__p3ph) return window.__p3ph; const h = (new Date().getUTCHours() + 3 + new Date().getUTCMinutes() / 60) % 24; return h < 5 || h >= 19.6 ? 'night' : h < 6.6 ? 'dawn' : h < 16.3 ? 'day' : h < 18.2 ? 'gold' : 'dusk'; }
 async function viewPorte(q) {
   await portes(); const view = $('#view'); document.body.classList.add('reading', 'p3open');
+  if (P3.gl) { try { P3.gl.destroy(); } catch {} P3.gl = null; }
+  if (!window.__p3off && !S.p3lite) {
+    try {
+      const mod = await import('./carte.js?v=' + APP_V);
+      const t0 = q.get('g') ? PORTES.all.find((g) => g.id === q.get('g')) : null;
+      P3.on = true; window.__P3 = P3;
+      P3.gl = await mod.mount(view, { city: t0 ? t0.city : q.get('c') || portCity(''), target: t0, near: q.get('near') === '1', PORTES, NAV, S, save, esc, nrm, geoDist, geoBear, fmtDist, cardinal, say, buzz, toast, plIcon, getPos, navStart, backIcon: I.back,
+        places: () => (S.places || []), members: () => (G.st && G.st.members ? G.st.members.filter((m) => m.pos && m.mid !== (G.st.me || '')) : []),
+        isActive: () => P3.on && route.name === 'porte', onTarget: (g) => { try { history.replaceState(null, '', g && /^(mk|md)/.test(g.id) ? '#/porte?g=' + g.id : '#/porte?c=' + (g ? g.city : portCity(''))); } catch {} } });
+      P3.st = P3.gl.st; P3.setHead = P3.gl.setHead; return;
+    } catch (er) { console.error('carte 3D', er); P3.gl = null; }
+  }
+  return viewPorteLite(q);
+}
+async function viewPorteLite(q) {
+  const view = $('#view');
   let tgt = q.get('g') ? PORTES.all.find((g) => g.id === q.get('g')) : null;
   let city = tgt ? tgt.city : q.get('c') || portCity('');
   const st = { t0: performance.now(), nbT: 0, C: { T: 58, R: -40, S: 0.5, x: 0, y: 0 }, mode: 'intro', free: 0, head: null, raf: 0, tw: null, near: q.get('near') === '1', said: '', arrived: false, aligned: false, hud: '' };
@@ -4811,7 +4827,7 @@ async function viewPorte(q) {
       <div class="p3bb p3beam" id="p3beam" hidden><span class="b"><i></i></span></div>
       ${P.map(pin).join('')}
     </div>`;
-    w = $('#p3w');
+    w = $('#p3');
     stage.querySelectorAll('.p3pin').forEach((b) => (b.onclick = (e) => { e.stopPropagation(); if (st.moved) return; pick(PORTES.all.find((g) => g.id === b.dataset.id)); }));
     view.querySelector('#p3city').textContent = city === 'md' ? 'Médine' : 'La Mecque';
     view.querySelector('#p3sub').textContent = city === 'md' ? 'Masjid an-Nabawî' : 'Masjid al-Harâm';
@@ -4958,7 +4974,7 @@ async function viewReperes() {
       <input type="file" id="lfile" accept="image/*" capture="environment" hidden><div id="lres"></div></section>
 
     ${PORTES ? (() => { const city = portInMd(NAV.pos) ? 'md' : 'mk'; const nr = hasPos && geoDist(NAV.pos, PORTES[city][0]) < 3000 ? portNear(NAV.pos, city) : null; return `<section class="rsec" id="psec">
-      <a class="p3card" href="#/porte?c=${city}${nr ? '&near=1' : ''}"><span class="p3cv" aria-hidden="true"><i></i><i></i><i></i><b></b></span><span class="p3ct"><small>${city === 'md' ? 'Masjid an-Nabawî ﷺ' : 'Masjid al-Harâm'} · hors ligne</small><b>Portes en 3D</b><em>${nr ? `La plus proche : ${esc(nr.g.t)} · ${fmtDist(nr.d)}` : `${PORTES[city].length} portes · touche, Nour te guide`}</em></span><span class="p3go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span></a></section>`; })() : ''}
+      <a class="p3card" href="#/porte?c=${city}${nr ? '&near=1' : ''}"><span class="p3cv" aria-hidden="true"><i></i><i></i><i></i><b></b></span><span class="p3ct"><small>${city === 'md' ? 'Masjid an-Nabawî ﷺ' : 'Masjid al-Harâm'} · hors ligne</small><b>Carte 3D</b><em>${nr ? `La plus proche : ${esc(nr.g.t)} · ${fmtDist(nr.d)}` : `${PORTES[city].length} portes · touche, Nour te guide`}</em></span><span class="p3go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span></a></section>`; })() : ''}
     <section class="rsec"><div class="rsh"><h2>Mes lieux</h2><small>${NAV.head != null ? 'Les flèches suivent ton téléphone' : 'Flèches orientées nord en haut'}</small></div>
       ${NAV.needPerm && NAV.head == null ? '<button class="act" id="rcomp">Activer la boussole</button>' : ''}
       <div class="plist">${P.map((p) => { const d = hasPos ? geoDist(NAV.pos, p) : null; const b = hasPos ? geoBear(NAV.pos, p) : 0; const rot = NAV.head != null ? b - NAV.head : b;
@@ -5196,7 +5212,7 @@ async function viewOmra() {
       <a class="srow" href="#/depart"><span class="num" style="color:#5ab0ff;background:rgba(90,176,255,.14)"><span>${CHECK}</span></span><span class="mid"><b>Avant le départ</b><small>La checklist : papiers, ihram, fauteuil, Nour prêt</small></span></a>
       <a class="srow" href="#/kaaba"><span class="num" style="color:#7ff0dd;background:rgba(127,240,221,.14)"><span>${IC.compass}</span></span><span class="mid"><b>Me situer autour de la Kaaba</b><small>Repères du tawaf et ta position, avec la boussole</small></span></a>
       <a class="srow" href="#/groupe"><span class="num" style="color:#ff8fb1;background:rgba(255,143,177,.14)"><span style="font-size:18px">👥</span></span><span class="mid"><b>Mon groupe</b><small>Rendez-vous, se retrouver dans la foule</small></span></a>
-      <a class="srow" href="#/reperes"><span class="num"><span>${plIcon('rdv', 20)}</span></span><span class="mid"><b>Me repérer</b><small>Mes lieux, boussole, itinéraire, je suis perdu</small></span></a>
+      <a class="srow" href="#/porte"><span class="num"><span>${plIcon('rdv', 20)}</span></span><span class="mid"><b>Me repérer</b><small>Carte 3D : portes, mes lieux, mon groupe, guidage</small></span></a>
       ${po || pt ? '<button class="ghost" id="oreset">Recommencer depuis le début</button>' : ''}
     </div>
     <p class="muted" style="font-size:12.5px;line-height:1.5;padding:14px 20px 0">Basé sur le Coran et la Sunna authentique. Chaque formule indique sa source. Pense à garder l'écran allumé : l'appli le fait pendant le pas-à-pas.</p>`;
