@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '160';
+const APP_V = '161';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -470,7 +470,8 @@ async function go() {
   document.body.classList.remove('reading', 'sunmode'); if (route.name === 'continu') keepAwake(false);
   D.stop(); if (P.queue) { P.el.pause(); P.queue = null; }
   if (CAR.on && !h.startsWith('#/voiture')) { carStop(); keepAwake(false); }
-  if (!h.startsWith('#/reperes')) navStop();
+  if (!h.startsWith('#/reperes') && !h.startsWith('#/porte')) navStop();
+  if (!h.startsWith('#/porte')) { P3.on = false; document.body.classList.remove('p3open'); }
   if (!h.startsWith('#/kaaba') && typeof kbStop === 'function') kbStop();
   if (!h.startsWith('#/omra/run') && typeof autoStop === 'function') autoStop();
   closeSheet(); if (typeof closeNour === 'function' && document.getElementById('nour')) closeNour();
@@ -507,6 +508,7 @@ async function go() {
   else if (p[0] === 'kaaba') { route = { name: 'kaaba' }; await viewKaaba(); window.scrollTo(0, 0); }
   else if (p[0] === 'traduire') { route = { name: 'traduire' }; await viewTraduire(); }
   else if (p[0] === 'reperes') { route = { name: 'reperes' }; await viewReperes(); window.scrollTo(0, 0); }
+  else if (p[0] === 'porte') { route = { name: 'porte' }; await viewPorte(q); window.scrollTo(0, 0); }
   else if (p[0] === 'reglages') { route = { name: 'reglages' }; if (q.get('n')) S.radvOpen = true; await viewReglages(); if (q.get('r')) $('#remset')?.scrollIntoView({ block: 'center' }); if (q.get('n')) $('#nomin')?.focus(); }
   else if (p[0] === 'prieres') { route = { name: 'prieres' }; await viewPrieres(); }
   else if (p[0] === 'routine') { route = { name: 'routine' }; await viewRoutine(p, q); }
@@ -2501,11 +2503,11 @@ async function nourGesture(q0) {
   }
   // portes des mosquées
   if (has(/\b(porte|portes|bab|gate)\b/) && !isQ && !has(/^(dis|envoie|ecris|previens|fixe|donne|propose)\b/) && !has(/\b(doua|invocation|en entrant|en sortant)\b/)) {
-    if (has(/(plus proche|la plus pres|proche de moi|a cote)/)) { await portes(); return { html: ngOk('La porte la plus proche'), run: () => ngGo('#/reperes', '#psec', async () => { const p = NAV.pos || (await getPos()); const c = portInMd(p) ? 'md' : 'mk'; const nr = p ? portNear(p, c) : null; if (nr) portGuide(nr.g); else portAll(c); }) }; }
+    if (has(/(plus proche|la plus pres|proche de moi|a cote)/)) { await portes(); return { html: ngOk('La porte la plus proche'), run: () => ngGo('#/porte?near=1', '#p3w') }; }
     const pg = await portFind(n);
-    if (pg) return { html: ngOk(pg.t + (pg.sub ? ' · ' + esc(pg.sub) : ''), pg.city === 'md' ? 'Mosquée du Prophète ﷺ · la flèche te guide' : 'Masjid al-Harâm · la flèche te guide'), run: () => ngGo('#/reperes', '#psec', () => portGuide(pg)) };
-    const pn = n.match(/\b(porte|bab|gate)\s*(n|numero)?\s*(\d{1,3})\b/); if (pn) { const c = portCity(n); return { html: ngOk(`Porte ${pn[3]} introuvable`, `Elle n’existe pas (ou plus) ${c === 'md' ? 'à la Mosquée du Prophète ﷺ' : 'au Haram'} dans les données OpenStreetMap. Voici la liste.`), run: () => ngGo('#/reperes', '#psec', async () => { await portes(); portAll(c); }) }; }
-    if (has(/^(les |toutes les |liste des )?portes/) || /^(ouvre|montre|affiche) (les |la liste des )?portes/.test(n)) return { html: ngOk('Les portes'), run: () => ngGo('#/reperes', '#psec', async () => { await portes(); portAll(portCity(n)); }) };
+    if (pg) return { html: ngOk(pg.t + (pg.sub ? ' · ' + esc(pg.sub) : ''), pg.city === 'md' ? 'Mosquée du Prophète ﷺ · la flèche te guide' : 'Masjid al-Harâm · la flèche te guide'), run: () => ngGo('#/porte?g=' + pg.id, '#p3w') };
+    const pn = n.match(/\b(porte|bab|gate)\s*(n|numero)?\s*(\d{1,3})\b/); if (pn) { const c = portCity(n); return { html: ngOk(`Porte ${pn[3]} introuvable`, `Elle n’existe pas (ou plus) ${c === 'md' ? 'à la Mosquée du Prophète ﷺ' : 'au Haram'} dans les données OpenStreetMap. Voici la liste.`), run: () => ngGo('#/porte?c=' + c, '#p3w') }; }
+    if (has(/^(les |toutes les |liste des )?portes/) || /^(ouvre|montre|affiche) (les |la liste des )?portes/.test(n)) return { html: ngOk('Les portes'), run: () => ngGo('#/porte?c=' + portCity(n), '#p3w') };
   }
   // repères
   if (has(/(enregistre|sauvegarde|memorise|note|garde|retiens|marque)\w* (ma position|cet endroit|ce lieu|ici|l endroit|mon hotel|l hotel|la porte|cette porte|le parking|ou je suis|ou je me suis gare|mon emplacement|la voiture)/)) return { html: ngOk('J’enregistre ce lieu', 'Choisis son nom : hôtel, porte, rendez-vous…'), run: () => ngGo('#/reperes', '#padd2', (b) => b && b.click()) };
@@ -4720,7 +4722,7 @@ async function portes() {
   const sh = (fr) => fr.replace(/^(Porte|Pont) (du |de la |de |d’)/, (m, a) => (a === 'Pont' ? 'Pont de ' : '')).replace(/^./, (c) => c.toUpperCase());
   const mk = d.mk.map((g) => ({ city: 'mk', id: 'mk' + (g.n ?? nrm(g.fr).replace(/[^a-z]/g, '')), num: g.n ? String(g.n) : '', nums: g.n ? [g.n] : [], t: g.n ? `Porte ${g.n}` : g.fr, sub: g.n && g.fr ? sh(g.fr) : '', ar: g.ar, k: nrm((g.k || '') + ' ' + g.fr), lat: g.lat, lng: g.lng, main: !!g.m }));
   const md = d.md.map((g) => ({ city: 'md', id: 'md' + g.ns[0], num: g.ns.join('-'), nums: g.ns, t: `${g.ns.length > 1 ? 'Portes' : 'Porte'} ${g.ns.join('-')}`, sub: g.fr + (g.f ? ' · entrée des femmes' : ''), ar: g.ar, k: nrm(g.k + ' ' + g.fr), lat: g.lat, lng: g.lng, main: true, fem: !!g.f }));
-  PORTES = { mk, md, all: [...mk, ...md], src: d.src }; return PORTES;
+  PORTES = { mk, md, all: [...mk, ...md], src: d.src, ol: d.ol, dome: d.dome }; return PORTES;
 }
 function portInMd(p) { return !!p && p.lat > 23.6 && p.lat < 25.5 && p.lng > 38.5 && p.lng < 40.8; }
 function portCity(text) { const t = nrm(text || ''); if (/medine|madin|nabawi|prophete|rawda|baqi/.test(t)) return 'md'; if (/mecque|makka|haram|kaaba/.test(t)) return 'mk'; const p = NAV.pos || store.get('pos', null); return portInMd(p) ? 'md' : 'mk'; }
@@ -4740,6 +4742,7 @@ function portRow(g, pos) {
 }
 async function portGuide(g) {
   const P = await portes(); if (typeof g === 'string') g = P.all.find((x) => x.id === g); if (!g) return;
+  if (!window.__p3off) { location.hash = '#/porte?g=' + g.id; return; }
   gNav({ name: g.t + (g.sub ? ' · ' + g.sub : ''), title: `Vers la ${g.t.charAt(0).toLowerCase() + g.t.slice(1)}`, pos: { lat: g.lat, lng: g.lng } }, {
     html: `<p class="pnote">${g.fem ? 'Entrée réservée aux femmes. ' : ''}Sous les toits, le GPS dévie : suis aussi les numéros affichés au-dessus des portes.</p><button class="act" id="psave">${plIcon('porte', 20)}<span style="flex:1">Enregistrer dans mes lieux</span></button><p class="psrc">${esc(P.src)}</p>`,
     bind: (pn) => { pn.querySelector('#psave').onclick = () => { if (!S.places) S.places = []; if (S.places.some((x) => x.port === g.id)) { toast('Déjà dans tes lieux'); return; } S.places = [{ id: 'p' + Date.now(), n: g.t + (g.sub ? ' · ' + g.sub : ''), ic: 'porte', lat: g.lat, lng: g.lng, t: Date.now(), port: g.id }, ...S.places]; save(); buzz(15); toast('Ajoutée à tes lieux'); }; },
@@ -4758,6 +4761,176 @@ function portAll(city0) {
     pn.querySelector('#paq').oninput = (e) => { q = e.target.value; draw(); };
     draw();
   });
+}
+/* ---------- Portes en 3D : vue d'ensemble, vue du ciel, zoom, guidage ---------- */
+const P3 = { on: false };
+function p3World(city) {
+  const ol = PORTES.ol[city]; const pts = ol.flat(2); let a = 90, b = -90, c = 180, d = -180;
+  for (const [la, lo] of pts) { a = Math.min(a, la); b = Math.max(b, la); c = Math.min(c, lo); d = Math.max(d, lo); }
+  const lat0 = (a + b) / 2, lng0 = (c + d) / 2, kx = 111320 * Math.cos(rad(lat0)), ky = 110574, M = 160;
+  const W = Math.round((d - c) * kx + 2 * M), H = Math.round((b - a) * ky + 2 * M);
+  const xy = (la, lo) => [(lo - lng0) * kx + W / 2, -(la - lat0) * ky + H / 2];
+  const ll = (x, y) => ({ lat: lat0 - (y - H / 2) / ky, lng: lng0 + (x - W / 2) / kx });
+  return { city, W, H, xy, ll, cx: W / 2, cy: H / 2 };
+}
+function p3Path(rings, xy) { return rings.map((r) => 'M' + r.map(([la, lo]) => xy(la, lo).map((v) => v.toFixed(1)).join(' ')).join('L') + 'Z').join(''); }
+async function viewPorte(q) {
+  await portes(); const view = $('#view'); document.body.classList.add('reading', 'p3open');
+  let tgt = q.get('g') ? PORTES.all.find((g) => g.id === q.get('g')) : null;
+  let city = tgt ? tgt.city : q.get('c') || portCity('');
+  const st = { t0: performance.now(), nbT: 0, C: { T: 58, R: -40, S: 0.5, x: 0, y: 0 }, mode: 'intro', free: 0, head: null, raf: 0, tw: null, near: q.get('near') === '1', said: '', arrived: false, aligned: false, hud: '' };
+  P3.on = true; P3.st = st; window.__P3 = P3; P3.setHead = (v) => { st.head = v; st.hud = ''; kick(); };
+  let Wd, w, stage;
+  const vw = () => innerWidth, vh = () => innerHeight;
+  const HB = 30; // hauteur des toits (m, stylisée)
+  const build = () => {
+    Wd = p3World(city); const P = PORTES[city]; const ol = PORTES.ol[city];
+    const all = ol.map((poly) => p3Path(poly, Wd.xy)).join('');
+    const holes = ol.filter((poly) => poly.length > 1).map((poly) => p3Path(poly.slice(1), Wd.xy)).join('');
+    const N = 13; let lay = '';
+    for (let i = 0; i < N; i++) {
+      const top = i === N - 1, t = i / (N - 1);
+      const col = top ? 'url(#p3roof)' : `rgb(${Math.round(70 + 120 * t)},${Math.round(84 + 112 * t)},${Math.round(96 + 98 * t)})`;
+      lay += `<svg class="p3l" width="${Wd.W}" height="${Wd.H}" viewBox="0 0 ${Wd.W} ${Wd.H}" style="transform:translateZ(${((i + 1) * HB / N).toFixed(2)}px)">${top ? `<defs><linearGradient id="p3roof" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4efe2"/><stop offset="1" stop-color="#cfc6b0"/></linearGradient></defs>` : ''}<path d="${all}" fill="${col}" fill-rule="evenodd" ${top ? 'stroke="#fff8e6" stroke-width="1.2" stroke-opacity=".7"' : ''}/></svg>`;
+    }
+    const pin = (g) => { const [x, y] = Wd.xy(g.lat, g.lng); return `<button class="p3pin ${g.main ? 'main' : ''} ${g.fem ? 'fem' : ''}" data-id="${g.id}" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px" aria-label="${esc(g.t)}"><span class="b"><b>${esc(g.num || '•')}</b><i></i></span></button>`; };
+    const k = city === 'mk' ? Wd.xy(21.422487, 39.826206) : Wd.xy(PORTES.dome[0], PORTES.dome[1]);
+    const center = city === 'mk' ? `<div class="p3kaaba" style="left:${k[0]}px;top:${k[1]}px"><i class="f t"></i><i class="f n"></i><i class="f s"></i><i class="f w"></i><i class="f e"></i></div>`
+      : `<div class="p3bb p3dome" style="left:${k[0]}px;top:${k[1]}px"><span class="b"><i></i></span></div>`;
+    stage.innerHTML = `<div class="p3w" id="p3w" style="width:${Wd.W}px;height:${Wd.H}px">
+      <div class="p3gnd"></div>
+      <svg class="p3l" width="${Wd.W}" height="${Wd.H}" style="transform:translateZ(.2px)"><path d="${all}" fill="#000" fill-opacity=".35" fill-rule="evenodd" transform="translate(6 8)"/>${holes ? `<path d="${holes}" fill="#f1ede3"/>` : ''}</svg>
+      ${lay}
+      ${center}
+      <svg class="p3l p3rt" width="${Wd.W}" height="${Wd.H}" style="transform:translateZ(${HB + 1.5}px)"><path id="p3rg" d="" /><path id="p3rl" d="" /></svg>
+      <div class="p3me" id="p3me" hidden><i class="cone" id="p3cone"></i><i class="ring"></i><i class="dot"></i></div>
+      <div class="p3bb p3beam" id="p3beam" hidden><span class="b"><i></i></span></div>
+      ${P.map(pin).join('')}
+    </div>`;
+    w = $('#p3w');
+    stage.querySelectorAll('.p3pin').forEach((b) => (b.onclick = (e) => { e.stopPropagation(); if (st.moved) return; pick(PORTES.all.find((g) => g.id === b.dataset.id)); }));
+    view.querySelector('#p3city').textContent = city === 'md' ? 'Médine' : 'La Mecque';
+    view.querySelector('#p3sub').textContent = city === 'md' ? 'Masjid an-Nabawî' : 'Masjid al-Harâm';
+  };
+  view.innerHTML = `<div class="p3" id="p3">
+    <div class="p3stage" id="p3st"></div>
+    <div class="p3top">
+      <a class="icon-btn glass" href="#/reperes" aria-label="Retour">${I.back}</a>
+      <div class="p3q"><input id="p3in" placeholder="Porte 79, Fahd, Marwa…" inputmode="search" autocomplete="off"><div class="p3res" id="p3res"></div></div>
+      <button class="p3city" id="p3city">La Mecque</button>
+    </div>
+    <div class="p3cap" id="p3cap"><small id="p3sub"></small><b id="p3capt"></b></div>
+    <button class="p3re" id="p3re" hidden aria-label="Recentrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
+    <div class="p3hud" id="p3hud"></div>
+  </div>`;
+  stage = $('#p3st'); build();
+  const cap = (t) => { const c = $('#p3cap'); $('#p3capt').textContent = t; c.classList.remove('on'); void c.offsetWidth; c.classList.add('on'); };
+  const fitS = (span) => Math.min(vw(), vh() * 0.78) / Math.max(span, 60);
+  const apply = () => { const { T, R, S, x, y } = st.C; w.style.transform = `rotateX(${T}deg) rotateZ(${R}deg) scale3d(${S},${S},${S}) translate(${-x}px,${-y}px)`; w.style.setProperty('--T', T + 'deg'); w.style.setProperty('--R', R + 'deg'); w.style.setProperty('--S', S); $('#p3').classList.toggle('zn', S > 1.25); };
+  const angD = (a, b) => ((b - a + 540) % 360) - 180;
+  const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+  const tween = (to, ms) => new Promise((res) => { const from = { ...st.C }; const dR = to.R != null ? angD(from.R, to.R) : 0; const t0 = performance.now(); st.tw = { res, step: (now) => { const k = Math.min(1, (now - t0) / ms), e = ease(k); for (const p of ['T', 'S', 'x', 'y']) if (to[p] != null) st.C[p] = from[p] + (to[p] - from[p]) * e; if (to.R != null) st.C.R = from.R + dR * e; if (k >= 1) { st.tw = null; res(); } } }; kick(); });
+  const me = () => (NAV.pos && geoDist(NAV.pos, { lat: Wd.ll(Wd.cx, Wd.cy).lat, lng: Wd.ll(Wd.cx, Wd.cy).lng }) < 4000 ? NAV.pos : null);
+  const meXY = () => { const p = me(); return p ? Wd.xy(p.lat, p.lng) : null; };
+  const setRoute = (draw) => {
+    const a = meXY(), rg = $('#p3rg'), rl = $('#p3rl'), beam = $('#p3beam');
+    if (tgt && tgt.city === city) { const [x, y] = Wd.xy(tgt.lat, tgt.lng); beam.hidden = false; beam.style.left = x + 'px'; beam.style.top = y + 'px'; } else beam.hidden = true;
+    stage.querySelectorAll('.p3pin').forEach((b) => b.classList.toggle('sel', !!tgt && b.dataset.id === tgt.id));
+    if (!a || !tgt) { rg.setAttribute('d', ''); rl.setAttribute('d', ''); return; }
+    const b = Wd.xy(tgt.lat, tgt.lng), d = `M${a[0].toFixed(1)} ${a[1].toFixed(1)}L${b[0].toFixed(1)} ${b[1].toFixed(1)}`;
+    rg.setAttribute('d', d); rl.setAttribute('d', d);
+    if (draw) { const L = Math.hypot(b[0] - a[0], b[1] - a[1]); rl.style.transition = 'none'; rl.style.strokeDasharray = `${L} ${L}`; rl.style.strokeDashoffset = L; void rl.getBoundingClientRect(); rl.style.transition = 'stroke-dashoffset 1.4s cubic-bezier(.6,0,.2,1)'; rl.style.strokeDashoffset = 0; setTimeout(() => { rl.style.transition = ''; rl.style.strokeDasharray = ''; rl.style.strokeDashoffset = ''; rl.classList.add('flow'); }, 1500); }
+  };
+  const hud = () => {
+    const h = $('#p3hud'); const p = NAV.pos;
+    if (!tgt) { const html = `<div class="p3hi"><b>${PORTES[city].length} portes</b><small>Touche une porte, ou cherche-la en haut.${NAV.pos && !me() ? ' Le guidage démarre sur place.' : ''}</small></div>`; if (st.hud !== html) { h.innerHTML = html; st.hud = html; } h.classList.add('on'); return; }
+    const d = p ? geoDist(p, tgt) : null, far = !me(); const brg = p ? geoBear(p, tgt) : 0;
+    const ref = st.head != null ? st.head : -st.C.R; const rel = angD(ref, brg);
+    const dir = st.head == null ? 'Cap ' + cardinal(brg).replace(/^(le |la |l’)/, '') : Math.abs(rel) < 15 ? 'Tout droit' : Math.abs(rel) < 45 ? (rel > 0 ? 'Légèrement à droite' : 'Légèrement à gauche') : Math.abs(rel) < 135 ? (rel > 0 ? 'À droite' : 'À gauche') : 'Derrière toi';
+    const arrived = !far && d != null && d < 15;
+    const key = [tgt.id, far, arrived, st.head == null && performance.now() - st.t0 > 3000, d == null ? -1 : Math.round(d / (d > 200 ? 10 : 2)), dir, p && p.acc > 35].join('|');
+    const arr = h.querySelector('.p3arr'); if (arr) arr.style.setProperty('--r', rel + 'deg');
+    if (key === st.hud) return; st.hud = key;
+    const g = tgt; const maps = `https://www.google.com/maps/dir/?api=1&destination=${g.lat},${g.lng}&travelmode=walking`;
+    h.innerHTML = `<div class="p3row">${far || d == null ? `<span class="p3num">${esc(g.num || '•')}</span>` : arrived ? `<span class="p3ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>` : `<span class="p3arr" style="--r:${rel}deg"><svg viewBox="0 0 40 40"><path d="M20 3l11 30-11-7-11 7z" fill="currentColor"/></svg></span>`}
+      <div class="p3hm"><small>${esc(g.t)}${g.sub ? ' · ' + esc(g.sub) : ''} <span dir="rtl">${esc(g.ar)}</span></small>
+      ${arrived ? `<b>Tu es arrivé</b><em>Bienvenue à la ${esc(g.t.toLowerCase())}</em>` : far || d == null ? `<b>${d == null ? 'Position inconnue' : fmtDist(d)}</b><em>${d == null ? 'Active ta localisation pour être guidé' : 'Le guidage s’active quand tu es sur place'}</em>` : `<b>${fmtDist(d)}</b><em>${dir} · ≈ ${Math.max(1, Math.round(d / 70))} min à pied</em>`}</div></div>
+      ${p && p.acc > 35 && !far ? `<p class="p3warn">Sous les toits le GPS dévie (± ${Math.round(p.acc)} m) : suis aussi les numéros au-dessus des portes.</p>` : ''}
+      <div class="p3act"><a class="p3b" href="${maps}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>Itinéraire</a><button class="p3b" id="p3save">${plIcon('porte', 18)}Enregistrer</button>${NAV.needPerm && st.head == null && !far && performance.now() - st.t0 > 3000 ? '<button class="p3b" id="p3comp">Boussole</button>' : ''}</div>`;
+    h.classList.add('on');
+    const sv = $('#p3save'); if (sv) sv.onclick = () => { if (!S.places) S.places = []; if (S.places.some((x) => x.port === g.id)) { toast('Déjà dans tes lieux'); return; } S.places = [{ id: 'p' + Date.now(), n: g.t + (g.sub ? ' · ' + g.sub : ''), ic: 'porte', lat: g.lat, lng: g.lng, t: Date.now(), port: g.id }, ...S.places]; save(); buzz(15); toast('Ajoutée à tes lieux'); };
+    const cp = $('#p3comp'); if (cp) cp.onclick = () => NAV.needPerm();
+    if (!far && d != null) {
+      if (arrived && !st.arrived) { st.arrived = true; buzz([40, 70, 40]); say(`Tu es arrivé à la ${g.t.toLowerCase()}.`); $('#p3').classList.add('arrive'); setTimeout(() => $('#p3') && $('#p3').classList.remove('arrive'), 2600); }
+      const al = st.head != null && Math.abs(rel) < 15; if (al && !st.aligned) buzz(18); st.aligned = al;
+    }
+  };
+  const followTarget = () => { const a = meXY(); if (!a) return null; const dd = tgt && NAV.pos ? geoDist(NAV.pos, tgt) : 150; return { x: a[0], y: a[1], R: -(st.head != null ? st.head : tgt && NAV.pos ? geoBear(NAV.pos, tgt) : 0), T: 60, S: Math.min(3.2, Math.max(1.2, vh() / (dd * 2.4 + 120))) }; };
+  const loop = (now) => {
+    st.raf = 0; if (!P3.on || route.name !== 'porte') return;
+    if (st.tw) st.tw.step(now);
+    else if (st.mode === 'guide' && now > st.free) {
+      const f = followTarget(); if (f) { const k = 0.08; st.C.x += (f.x - st.C.x) * k; st.C.y += (f.y - st.C.y) * k; st.C.R += angD(st.C.R, f.R) * k; st.C.T += (f.T - st.C.T) * k; st.C.S += (f.S - st.C.S) * k * 0.6; }
+      $('#p3re').hidden = true;
+    } else if (st.mode === 'guide') $('#p3re').hidden = false;
+    apply();
+    const a = meXY(), m = $('#p3me'); if (a) { m.hidden = false; m.style.left = a[0] + 'px'; m.style.top = a[1] + 'px'; $('#p3cone').style.display = st.head != null ? '' : 'none'; $('#p3cone').style.transform = `rotate(${st.head || 0}deg)`; } else m.hidden = true;
+    if (now - st.nbT > 400) { st.nbT = now; const c = [st.C.x, st.C.y]; const L = PORTES[city].map((g) => { const p = Wd.xy(g.lat, g.lng); return [g.id, (p[0] - c[0]) ** 2 + (p[1] - c[1]) ** 2]; }).sort((a, b) => a[1] - b[1]).slice(0, 12).map((x) => x[0]); const set = new Set(L); stage.querySelectorAll('.p3pin').forEach((b) => b.classList.toggle('nb', set.has(b.dataset.id))); }
+    hud();
+    if (st.tw || st.mode === 'guide' || st.touch) kick();
+  };
+  const kick = () => { if (!st.raf) st.raf = requestAnimationFrame(loop); };
+  const fitBoth = () => { const a = meXY(), b = tgt ? Wd.xy(tgt.lat, tgt.lng) : null; if (a && b) return { x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2, span: Math.hypot(b[0] - a[0], b[1] - a[1]) * 1.6 + 80 }; if (b) return { x: b[0], y: b[1], span: 260 }; return { x: Wd.cx, y: Wd.cy, span: Math.max(Wd.W, Wd.H) * 0.8 }; };
+  let seq = 0;
+  const intro = async (full) => {
+    const my = ++seq; st.mode = 'intro'; const ok = () => my === seq && P3.on;
+    const S0 = fitS(Math.max(Wd.W, Wd.H) * 0.82);
+    if (full) {
+      st.C = { T: 62, R: -38, S: S0 * 0.72, x: Wd.cx, y: Wd.cy }; apply(); cap(city === 'md' ? 'Vue d’ensemble' : 'Vue d’ensemble');
+      await tween({ R: 18, S: S0, T: 54 }, 2600); if (!ok()) return;
+      cap('Vue du ciel'); const f0 = fitBoth(); await tween({ T: 0, R: 0, S: fitS(Math.max(f0.span, (Math.max(Wd.W, Wd.H) - 320) * 1.15)), x: (f0.x + Wd.cx) / 2, y: (f0.y + Wd.cy) / 2 }, 1500); if (!ok()) return;
+    }
+    if (!tgt) { cap(PORTES[city].length + ' portes'); await tween({ T: 38, S: S0 * 1.05, x: Wd.cx, y: Wd.cy }, 1200); st.mode = 'free'; return; }
+    setRoute(true); const f = fitBoth(); cap(tgt.t + (tgt.sub ? ' · ' + tgt.sub : ''));
+    const brg = NAV.pos && me() ? geoBear(NAV.pos, tgt) : null;
+    await tween({ x: f.x, y: f.y, S: fitS(f.span), T: 56, R: brg != null ? -brg : st.C.R }, 1700); if (!ok()) return;
+    if (me()) { cap('Guidage'); st.mode = 'guide'; if (!st.said) { st.said = tgt.id; const d = geoDist(NAV.pos, tgt); say(`Direction ${tgt.t.toLowerCase()}, à ${d < 1000 ? Math.round(d / 10) * 10 + ' mètres' : (d / 1000).toFixed(1).replace('.', ',') + ' kilomètres'}.`); } }
+    else st.mode = 'free';
+    kick();
+  };
+  const pick = (g) => { if (!g) return; buzz(10); tgt = g; st.arrived = false; st.said = ''; st.hud = ''; history.replaceState(null, '', '#/porte?g=' + g.id); if (g.city !== city) { city = g.city; build(); intro(true); } else intro(false); };
+  // gestes : 1 doigt = déplacer, 2 doigts = zoom + rotation + inclinaison
+  const pts = new Map(); let g0 = null;
+  stage.addEventListener('pointerdown', (e) => { pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); st.touch = true; st.moved = false; if (st.tw) { st.tw = null; seq++; if (st.mode === 'intro') st.mode = tgt && me() ? 'guide' : 'free'; } g0 = null; kick(); });
+  stage.addEventListener('pointermove', (e) => {
+    if (!pts.has(e.pointerId)) return; const prev = pts.get(e.pointerId); const cur = { x: e.clientX, y: e.clientY }; pts.set(e.pointerId, cur);
+    if (Math.hypot(cur.x - prev.x, cur.y - prev.y) > 0.5) { st.free = performance.now() + 9000; }
+    if (pts.size === 1) {
+      const dx = cur.x - prev.x, dy = (cur.y - prev.y) / Math.max(0.35, Math.cos(rad(st.C.T))); if (Math.abs(dx) + Math.abs(dy) > 2) st.moved = true;
+      const R = rad(st.C.R), S = st.C.S; st.C.x -= (dx * Math.cos(R) + dy * Math.sin(R)) / S; st.C.y -= (-dx * Math.sin(R) + dy * Math.cos(R)) / S;
+    } else if (pts.size === 2) {
+      st.moved = true; const [a, b] = [...pts.values()]; const g = { d: Math.hypot(b.x - a.x, b.y - a.y), a: Math.atan2(b.y - a.y, b.x - a.x), my: (a.y + b.y) / 2 };
+      if (g0) { st.C.S = Math.min(6, Math.max(0.15, st.C.S * g.d / g0.d)); st.C.R += deg(g.a - g0.a); st.C.T = Math.min(68, Math.max(0, st.C.T - (g.my - g0.my) * 0.25)); }
+      g0 = g;
+    }
+    kick();
+  });
+  const up = (e) => { pts.delete(e.pointerId); g0 = null; if (!pts.size) { st.touch = false; setTimeout(() => (st.moved = false), 50); } };
+  stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up);
+  stage.addEventListener('wheel', (e) => { e.preventDefault(); st.C.S = Math.min(6, Math.max(0.15, st.C.S * (e.deltaY < 0 ? 1.12 : 0.89))); st.free = performance.now() + 9000; kick(); }, { passive: false });
+  stage.addEventListener('dblclick', () => { st.free = 0; if (st.mode !== 'guide') intro(false); });
+  $('#p3re').onclick = () => { st.free = 0; buzz(8); kick(); };
+  $('#p3city').onclick = () => { city = city === 'mk' ? 'md' : 'mk'; tgt = null; st.hud = ''; history.replaceState(null, '', '#/porte?c=' + city); build(); intro(true); };
+  const inp = $('#p3in'), res = $('#p3res');
+  inp.oninput = () => { const t = nrm(inp.value).trim(); if (!t) { res.innerHTML = ''; return; } const L = PORTES.all.filter((g) => (g.num && g.num.split('-').some((x) => x === t || x.startsWith(t))) || g.k.includes(t) || nrm(g.t).includes(t)).sort((a, b) => (a.city === city ? 0 : 1) - (b.city === city ? 0 : 1)).slice(0, 5);
+    res.innerHTML = L.length ? L.map((g) => `<button data-id="${g.id}"><span class="pnum ${g.fem ? 'fem' : ''}">${esc(g.num || '•')}</span><span><b>${esc(g.sub || g.t)}</b><small>${esc(g.t)} · ${g.city === 'md' ? 'Médine' : 'La Mecque'}</small></span></button>`).join('') : '<p>Aucune porte</p>';
+    res.querySelectorAll('[data-id]').forEach((b) => (b.onclick = () => { inp.value = ''; res.innerHTML = ''; inp.blur(); pick(PORTES.all.find((g) => g.id === b.dataset.id)); })); };
+  navStart(() => { if (NAV.head != null) st.head = st.head == null ? NAV.head : st.head + angD(st.head, NAV.head) * 0.35; if (tgt) setRoute(false); kick(); });
+  const askComp = () => { if (NAV.needPerm && st.head == null && !st.asked) { st.asked = true; try { NAV.needPerm(); } catch {} } };
+  askComp(); $('#p3').addEventListener('pointerdown', () => { if (st.head == null) { st.asked = false; askComp(); } }, { capture: true });
+  addEventListener('resize', kick);
+  if (st.near) { const p = NAV.pos || (await getPos().catch(() => null)); const c0 = portInMd(p) ? 'md' : 'mk'; const nr = p ? portNear(p, c0) : null; if (nr && nr.d < 4000) { tgt = nr.g; if (c0 !== city) { city = c0; build(); } } }
+  intro(true);
 }
 async function viewReperes() {
   const view = $('#view'); if (!S.places) S.places = [];
@@ -4779,10 +4952,8 @@ async function viewReperes() {
       <button class="rshot" id="lgo"><span class="rsi"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span><span style="flex:1;min-width:0"><b>Prendre la photo</b><small>Nour lit les panneaux et te dit quoi faire</small></span></button>
       <input type="file" id="lfile" accept="image/*" capture="environment" hidden><div id="lres"></div></section>
 
-    ${PORTES ? (() => { const city = S.pcity || (portInMd(NAV.pos) ? 'md' : 'mk'); const nr = hasPos && geoDist(NAV.pos, PORTES[city][0]) < 3000 ? portNear(NAV.pos, city) : null; return `<section class="rsec" id="psec"><div class="rsh"><h2>Portes</h2><small>${PORTES[city].length} portes · hors ligne</small></div>
-      <div class="seg pseg"><button data-psc="mk" aria-selected="${city === 'mk'}">La Mecque</button><button data-psc="md" aria-selected="${city === 'md'}">Médine</button></div>
-      ${nr ? `<div class="pnear"><span class="kicker">La plus proche</span>${portRow(nr.g, NAV.pos)}</div>` : ''}
-      <div class="psearch"><input id="pq" placeholder="${city === 'md' ? 'Numéro ou nom : 25, Jibrîl…' : 'Numéro ou nom : 79, Fahd…'}" inputmode="search" autocomplete="off"><button class="pallb" id="pall">Toutes</button></div><div id="pres" class="plist2"></div></section>`; })() : ''}
+    ${PORTES ? (() => { const city = portInMd(NAV.pos) ? 'md' : 'mk'; const nr = hasPos && geoDist(NAV.pos, PORTES[city][0]) < 3000 ? portNear(NAV.pos, city) : null; return `<section class="rsec" id="psec">
+      <a class="p3card" href="#/porte?c=${city}${nr ? '&near=1' : ''}"><span class="p3cv" aria-hidden="true"><i></i><i></i><i></i><b></b></span><span class="p3ct"><small>${city === 'md' ? 'Masjid an-Nabawî ﷺ' : 'Masjid al-Harâm'} · hors ligne</small><b>Portes en 3D</b><em>${nr ? `La plus proche : ${esc(nr.g.t)} · ${fmtDist(nr.d)}` : `${PORTES[city].length} portes · touche, Nour te guide`}</em></span><span class="p3go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span></a></section>`; })() : ''}
     <section class="rsec"><div class="rsh"><h2>Mes lieux</h2><small>${NAV.head != null ? 'Les flèches suivent ton téléphone' : 'Flèches orientées nord en haut'}</small></div>
       ${NAV.needPerm && NAV.head == null ? '<button class="act" id="rcomp">Activer la boussole</button>' : ''}
       <div class="plist">${P.map((p) => { const d = hasPos ? geoDist(NAV.pos, p) : null; const b = hasPos ? geoBear(NAV.pos, p) : 0; const rot = NAV.head != null ? b - NAV.head : b;
