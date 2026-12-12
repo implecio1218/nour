@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '161';
+const APP_V = '162';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -4767,13 +4767,14 @@ const P3 = { on: false };
 function p3World(city) {
   const ol = PORTES.ol[city]; const pts = ol.flat(2); let a = 90, b = -90, c = 180, d = -180;
   for (const [la, lo] of pts) { a = Math.min(a, la); b = Math.max(b, la); c = Math.min(c, lo); d = Math.max(d, lo); }
-  const lat0 = (a + b) / 2, lng0 = (c + d) / 2, kx = 111320 * Math.cos(rad(lat0)), ky = 110574, M = 160;
+  const lat0 = (a + b) / 2, lng0 = (c + d) / 2, kx = 111320 * Math.cos(rad(lat0)), ky = 110574, M = city === 'mk' ? 300 : 200;
   const W = Math.round((d - c) * kx + 2 * M), H = Math.round((b - a) * ky + 2 * M);
   const xy = (la, lo) => [(lo - lng0) * kx + W / 2, -(la - lat0) * ky + H / 2];
   const ll = (x, y) => ({ lat: lat0 - (y - H / 2) / ky, lng: lng0 + (x - W / 2) / kx });
   return { city, W, H, xy, ll, cx: W / 2, cy: H / 2 };
 }
 function p3Path(rings, xy) { return rings.map((r) => 'M' + r.map(([la, lo]) => xy(la, lo).map((v) => v.toFixed(1)).join(' ')).join('L') + 'Z').join(''); }
+function p3Phase() { if (window.__p3ph) return window.__p3ph; const h = (new Date().getUTCHours() + 3 + new Date().getUTCMinutes() / 60) % 24; return h < 5 || h >= 19.6 ? 'night' : h < 6.6 ? 'dawn' : h < 16.3 ? 'day' : h < 18.2 ? 'gold' : 'dusk'; }
 async function viewPorte(q) {
   await portes(); const view = $('#view'); document.body.classList.add('reading', 'p3open');
   let tgt = q.get('g') ? PORTES.all.find((g) => g.id === q.get('g')) : null;
@@ -4790,8 +4791,8 @@ async function viewPorte(q) {
     const N = 13; let lay = '';
     for (let i = 0; i < N; i++) {
       const top = i === N - 1, t = i / (N - 1);
-      const col = top ? 'url(#p3roof)' : `rgb(${Math.round(70 + 120 * t)},${Math.round(84 + 112 * t)},${Math.round(96 + 98 * t)})`;
-      lay += `<svg class="p3l" width="${Wd.W}" height="${Wd.H}" viewBox="0 0 ${Wd.W} ${Wd.H}" style="transform:translateZ(${((i + 1) * HB / N).toFixed(2)}px)">${top ? `<defs><linearGradient id="p3roof" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4efe2"/><stop offset="1" stop-color="#cfc6b0"/></linearGradient></defs>` : ''}<path d="${all}" fill="${col}" fill-rule="evenodd" ${top ? 'stroke="#fff8e6" stroke-width="1.2" stroke-opacity=".7"' : ''}/></svg>`;
+      const col = top ? 'url(#p3roof)' : `color-mix(in srgb, var(--wall2) ${Math.round(t * 100)}%, var(--wall1))`;
+      lay += `<svg class="p3l" width="${Wd.W}" height="${Wd.H}" viewBox="0 0 ${Wd.W} ${Wd.H}" style="transform:translateZ(${((i + 1) * HB / N).toFixed(2)}px)">${top ? `<defs><linearGradient id="p3roof" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--roof1)"/><stop offset="1" stop-color="var(--roof2)"/></linearGradient></defs>` : ''}<path d="${all}" fill="${col}" fill-rule="evenodd" ${top ? 'stroke="var(--edge)" stroke-width="1.6" class="p3edge"' : ''}/></svg>`;
     }
     const pin = (g) => { const [x, y] = Wd.xy(g.lat, g.lng); return `<button class="p3pin ${g.main ? 'main' : ''} ${g.fem ? 'fem' : ''}" data-id="${g.id}" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px" aria-label="${esc(g.t)}"><span class="b"><b>${esc(g.num || '•')}</b><i></i></span></button>`; };
     const k = city === 'mk' ? Wd.xy(21.422487, 39.826206) : Wd.xy(PORTES.dome[0], PORTES.dome[1]);
@@ -4799,7 +4800,10 @@ async function viewPorte(q) {
       : `<div class="p3bb p3dome" style="left:${k[0]}px;top:${k[1]}px"><span class="b"><i></i></span></div>`;
     stage.innerHTML = `<div class="p3w" id="p3w" style="width:${Wd.W}px;height:${Wd.H}px">
       <div class="p3gnd"></div>
-      <svg class="p3l" width="${Wd.W}" height="${Wd.H}" style="transform:translateZ(.2px)"><path d="${all}" fill="#000" fill-opacity=".35" fill-rule="evenodd" transform="translate(6 8)"/>${holes ? `<path d="${holes}" fill="#f1ede3"/>` : ''}</svg>
+      <svg class="p3l" width="${Wd.W}" height="${Wd.H}" style="transform:translateZ(.1px)"><path d="${all}" fill="var(--plaza)" stroke="var(--plaza)" stroke-width="${city === 'mk' ? 70 : 110}" stroke-linejoin="round"/><path d="${all}" fill="none" stroke="var(--plaza2)" stroke-width="${city === 'mk' ? 34 : 60}" stroke-linejoin="round" stroke-opacity=".8"/></svg>
+      <svg class="p3l" width="${Wd.W}" height="${Wd.H}" style="transform:translateZ(.2px)"><path d="${all}" fill="#000" fill-opacity=".28" fill-rule="evenodd" transform="translate(9 11)"/>${holes ? `<path d="${holes}" fill="#f7f4ec"/>` : ''}</svg>
+      ${city === 'mk' ? `<div class="p3taw" style="left:${k[0]}px;top:${k[1]}px"><i style="--r:16px;--d:38s"></i><i style="--r:24px;--d:52s"></i><i style="--r:33px;--d:70s"></i><i style="--r:42px;--d:90s"></i></div>` : ''}
+      ${city === 'mk' ? (() => { const [tx, ty] = Wd.xy(21.41887, 39.82576); return `<div class="p3tow" style="left:${tx}px;top:${ty}px"><div class="p3box" style="--w:96px;--h:46px"><i class="f t"></i><i class="f n"></i><i class="f s"></i><i class="f w"></i><i class="f e"></i></div><div class="p3box up" style="--w:34px;--h:150px;--z:46px"><i class="f t"></i><i class="f n"></i><i class="f s"></i><i class="f w"></i><i class="f e"></i></div><div class="p3bb p3spire"><span class="b"><i></i></span></div></div>`; })() : ''}
       ${lay}
       ${center}
       <svg class="p3l p3rt" width="${Wd.W}" height="${Wd.H}" style="transform:translateZ(${HB + 1.5}px)"><path id="p3rg" d="" /><path id="p3rl" d="" /></svg>
@@ -4812,7 +4816,8 @@ async function viewPorte(q) {
     view.querySelector('#p3city').textContent = city === 'md' ? 'Médine' : 'La Mecque';
     view.querySelector('#p3sub').textContent = city === 'md' ? 'Masjid an-Nabawî' : 'Masjid al-Harâm';
   };
-  view.innerHTML = `<div class="p3" id="p3">
+  view.innerHTML = `<div class="p3 ph-${p3Phase()}" id="p3">
+    <div class="p3sky"></div><div class="p3dust"></div>
     <div class="p3stage" id="p3st"></div>
     <div class="p3top">
       <a class="icon-btn glass" href="#/reperes" aria-label="Retour">${I.back}</a>
