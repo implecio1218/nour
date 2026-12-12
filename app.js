@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '191';
+const APP_V = '192';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -5286,12 +5286,19 @@ async function viewOmra() {
   const po = store.get('omra.pos.o', 0), pt = store.get('omra.pos.t', 0);
   $('#view').innerHTML = `<section class="ohero"><div class="pat"></div><svg class="okaaba" viewBox="0 0 200 120" aria-hidden="true"><defs><linearGradient id="kg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2f3f"/><stop offset="1" stop-color="#0d1018"/></linearGradient><radialGradient id="kl" cx="50%" cy="70%" r="60%"><stop offset="0" stop-color="#3dd6c0" stop-opacity=".35"/><stop offset="1" stop-color="#3dd6c0" stop-opacity="0"/></radialGradient></defs><ellipse cx="100" cy="98" rx="96" ry="22" fill="url(#kl)"/><ellipse cx="100" cy="100" rx="78" ry="14" fill="none" stroke="#3dd6c0" stroke-opacity=".35" stroke-dasharray="2 5"/><ellipse cx="100" cy="100" rx="58" ry="10" fill="none" stroke="#3dd6c0" stroke-opacity=".5" stroke-dasharray="2 4"/><path d="M70 42l30-8 30 8v52l-30 8-30-8z" fill="url(#kg)"/><path d="M100 34v68" stroke="#000" stroke-opacity=".35"/><path d="M70 52l30-8 30 8" fill="none" stroke="#e8c26a" stroke-width="3"/><path d="M70 42l30-8 30 8" fill="none" stroke="#e8c26a" stroke-opacity=".5"/><rect x="104" y="66" width="8" height="18" rx="1" fill="#e8c26a" opacity=".8"/></svg><span class="kicker" style="color:var(--gold)">Pas à pas</span><h1>Ma omra</h1><p>Une étape par écran. Tu n'as qu'à suivre le gros bouton.</p></section>
     <div class="list" style="margin-top:14px">
+      <span class="osec">Avant de partir</span>
+      <a class="srow" href="#/preparer"><span class="num"><span>▶</span></span><span class="mid"><b>Me préparer</b><small>Le parcours animé : vis ta omra avant de la vivre</small></span></a>
+      <a class="srow" href="#/depart"><span class="num" style="color:#5ab0ff;background:rgba(90,176,255,.14)"><span>${CHECK}</span></span><span class="mid"><b>Avant le départ</b><small>La checklist : papiers, ihram, fauteuil, Nour prêt</small></span></a>
+      <span class="osec">Pendant</span>
       <a class="cta" style="margin:0" href="#/omra/run?m=o"><span class="play">${I.play.replace('currentColor', '#e8c26a')}</span><span style="flex:1"><b style="display:block;font-size:17px;font-weight:800">${po ? 'Reprendre ma omra' : 'Commencer ma omra'}</b><span style="font-size:13px;font-weight:600">${po ? `${esc(D3.o[po].st)} · ${esc(D3.o[po].k)}` : 'Du départ à la coupe des cheveux'}</span></span></a>
       <a class="srow" href="#/omra/run?m=t"><span class="num" style="color:var(--gold);background:rgba(232,194,106,.14)"><span>7</span></span><span class="mid"><b>Tawaf hors omra</b><small>${pt ? `Reprendre : ${esc(D3.t[pt].k)}` : 'Tawaf surérogatoire, 7 tours puis 2 rak\'at'}</small></span></a>
       <a class="srow" href="#/omra/run?m=m"><span class="num"><span>${plIcon('porte', 20)}</span></span><span class="mid"><b>Ma visite à Médine</b><small>${store.get('omra.pos.m', 0) ? `Reprendre : ${esc(D3.m[store.get('omra.pos.m', 0)].t)}` : 'Mosquée du Prophète ﷺ, Rawdah, salam, Quba, Baqî‘'}</small></span></a>
-      <a class="srow" href="#/depart"><span class="num" style="color:#5ab0ff;background:rgba(90,176,255,.14)"><span>${CHECK}</span></span><span class="mid"><b>Avant le départ</b><small>La checklist : papiers, ihram, fauteuil, Nour prêt</small></span></a>
+      <span class="osec">Sur place, à tout moment</span>
+      <a class="srow" href="#/porte"><span class="num"><span>${plIcon('rdv', 20)}</span></span><span class="mid"><b>Me repérer</b><small>Carte 3D : portes, mes lieux, mon groupe, guidage</small></span></a>
       <a class="srow" href="#/groupe"><span class="num" style="color:#ff8fb1;background:rgba(255,143,177,.14)"><span style="font-size:18px">👥</span></span><span class="mid"><b>Mon groupe</b><small>Rendez-vous, se retrouver dans la foule</small></span></a>
-      <a class="srow" href="#/porte"><span class="num"><span>${plIcon('rdv', 20)}</span></span><span class="mid"><b>Me repérer</b><small>Carte 3D : portes, mes lieux, mon groupe, guidage</small></span></a><a class="srow" href="#/preparer"><span class="num"><span>▶</span></span><span class="mid"><b>Me préparer</b><small>Le parcours animé, à regarder avant de partir · aperçu en relecture</small></span></a>
+      
+      
+      
       ${po || pt ? '<button class="ghost" id="oreset">Recommencer depuis le début</button>' : ''}
     </div>
     <p class="muted" style="font-size:12.5px;line-height:1.5;padding:14px 20px 0">Basé sur le Coran et la Sunna authentique. Chaque formule indique sa source. Pense à garder l'écran allumé : l'appli le fait pendant le pas-à-pas.</p>`;

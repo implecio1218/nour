@@ -2485,3 +2485,5 @@ body.p3open #nourfab,body.p3open #player{display:none}
 .prdl{display:block;margin-top:14px;border:0;border-radius:16px;padding:11px 14px;width:100%;text-align:left;background:rgba(242,201,110,.12);box-shadow:inset 0 0 0 1px rgba(242,201,110,.4);color:#ffe9b5;font:inherit;font-size:13.5px;font-weight:700}
 .prvid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1;opacity:0;transition:opacity 1.2s}
 .prvid.on{opacity:1}
+.osec{display:block;margin:16px 4px 2px;font-size:11.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
+.osec:first-child{margin-top:0}
