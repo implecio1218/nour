@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '182';
+const APP_V = '183';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -4806,6 +4806,7 @@ async function viewPreparer(q) {
       tawaf: ['radial-gradient(120% 120% at 78% 60%,#f2c96e 0%,#7a5a1e 34%,#0b0f1c 78%)', '<ellipse cx="190" cy="78" rx="62" ry="22" fill="none" stroke="rgba(255,255,255,.5)" stroke-width="1.2" stroke-dasharray="2 5"/><ellipse cx="190" cy="78" rx="44" ry="15" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1.2" stroke-dasharray="2 5"/><path d="M168 46 L190 38 L212 46 L212 84 L190 94 L168 84 Z" fill="#0c0c10"/><path d="M168 46 L190 54 L212 46 M190 54 L190 94" stroke="rgba(255,255,255,.14)" fill="none"/><path d="M168 56 L190 64 L212 56" stroke="#e9b955" stroke-width="3" fill="none"/>'],
       sai: ['linear-gradient(160deg,#2a1a3e 0%,#b0543e 60%,#f6b26b 115%)', '<path d="M118 118 Q138 70 158 118 Z" fill="rgba(20,10,24,.75)"/><path d="M196 118 Q216 76 236 118 Z" fill="rgba(20,10,24,.75)"/><path d="M138 84 Q177 40 216 88" fill="none" stroke="#fff" stroke-width="1.6" stroke-dasharray="3 6"/><circle cx="138" cy="84" r="3.5" fill="#fff"/><circle cx="216" cy="88" r="3.5" fill="#f2c96e"/><rect x="168" y="100" width="4" height="18" fill="#3dd6c0"/><rect x="184" y="100" width="4" height="18" fill="#3dd6c0"/>'],
       sortie: ['linear-gradient(160deg,#07272b 0%,#12746a 65%,#9ff0d8 125%)', '<circle cx="190" cy="74" r="34" fill="none" stroke="rgba(255,255,255,.85)" stroke-width="2"/><path d="M174 75 L186 87 L208 62" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="190" cy="74" r="48" fill="none" stroke="rgba(255,255,255,.25)" stroke-dasharray="2 7"/>'],
+      cas: ['linear-gradient(160deg,#1a1030 0%,#5b3fa0 65%,#f2c96e 135%)', '<text x="190" y="104" text-anchor="middle" font-family="Georgia,serif" font-size="110" font-weight="700" fill="rgba(255,255,255,.9)">?</text><circle cx="190" cy="66" r="52" fill="none" stroke="rgba(255,255,255,.25)" stroke-dasharray="2 7"/>'],
       surplace: ['linear-gradient(160deg,#061a14 0%,#0f5a3c 60%,#e9b955 135%)', '<rect x="150" y="26" width="7" height="92" fill="rgba(255,255,255,.9)"/><path d="M146 26 L153.5 8 L161 26 Z" fill="rgba(255,255,255,.9)"/><rect x="146" y="52" width="15" height="4" fill="rgba(255,255,255,.9)"/><path d="M172 118 L172 92 Q200 52 228 92 L228 118 Z" fill="#1c8a55"/><path d="M200 60 L200 50" stroke="#f2c96e" stroke-width="2"/><circle cx="200" cy="47" r="3" fill="#f2c96e"/>'],
     };
     const seen = PARC.ch.filter((c) => S.prDone && S.prDone[c.id]).length, tot = PARC.ch.reduce((n, c) => n + c.min, 0);
