@@ -50,7 +50,10 @@ export async function voyage(host, from, to, label, sub, opt = {}) {
   { const m = new T.Mesh(new T.SphereGeometry(1.045, 96, 64), new T.ShaderMaterial({ uniforms: { sun: { value: sun } }, vertexShader: VS, fragmentShader: AFS, side: T.BackSide, blending: T.AdditiveBlending, transparent: true, depthWrite: false })); sc.add(m); }
   // arc
   const hMax = far ? 0.16 : 0.0002, N = 220, pts = [];
-  for (let i = 0; i <= N; i++) { const t = i / N; pts.push(slerp(A, B, t).multiplyScalar(1.0012 + Math.sin(Math.PI * t) * hMax)); }
+  if (far) for (let i = 0; i <= N; i++) { const t = i / N; pts.push(slerp(A, B, t).multiplyScalar(1.0012 + Math.sin(Math.PI * t) * hMax)); }
+  else { // couloir côtier approximatif (Djeddah, puis le long de la mer Rouge), posé au sol
+    const mk = v3(P.MK[0], P.MK[1]), md = v3(P.MD[0], P.MD[1]), way = [mk, v3(21.56, 39.2), v3(22.45, 39.15), v3(23.55, 39.3), md]; if (from === 'MD') way.reverse();
+    const c0 = new T.CatmullRomCurve3(way, false, 'centripetal'); for (let i = 0; i <= N; i++) pts.push(c0.getPoint(i / N).normalize().multiplyScalar(1.0012)); }
   const curve = new T.CatmullRomCurve3(pts), rad = far ? 0.0018 : 0.00022;
   const tube = new T.Mesh(new T.TubeGeometry(curve, N, rad, 8, false), new T.MeshBasicMaterial({ color: 0xffd58a, transparent: true, opacity: 0.95 })); tube.renderOrder = 3; tube.geometry.setDrawRange(0, 0); sc.add(tube);
   const halo = new T.Mesh(new T.TubeGeometry(curve, N, rad * 3.2, 8, false), new T.MeshBasicMaterial({ color: 0xffb860, transparent: true, opacity: 0.16, blending: T.AdditiveBlending, depthWrite: false })); halo.renderOrder = 2; halo.geometry.setDrawRange(0, 0); sc.add(halo);
@@ -60,7 +63,7 @@ export async function voyage(host, from, to, label, sub, opt = {}) {
   // étiquettes
   const lab = el.querySelector('.pvlab'), names = [from, to].concat(from === 'FR' && to === 'JED' ? ['MK'] : to === 'MD' && from === 'FR' ? ['MK'] : []).map((id) => { const d = document.createElement('span'); d.textContent = P[id][2]; if (id === to) d.className = 'to'; lab.appendChild(d); return { d, p: v3(P[id][0], P[id][1], 1.003), id }; });
   // caméra
-  const up = B.clone().sub(A).normalize(), a0 = far ? 0.7 : 0.05, aM = far ? 1.75 : 0.085, a1 = far ? 0.3 : 0.045, lagF = far ? 0.16 : 1.5;
+  const up = B.clone().sub(A).normalize(), a0 = far ? 0.7 : 0.05, aM = far ? 1.75 : 0.085, a1 = far ? 0.42 : 0.045, lagF = far ? 0.16 : 1.5;
   const frame = (t) => {
     const u = ease(sm(0.1, 0.9, t)), c = slerp(A, B, u), alt = t < 0.5 ? a0 + (aM - a0) * ease(sm(0.02, 0.5, t)) : aM + (a1 - aM) * ease(sm(0.5, 0.97, t));
     const back = c.clone().addScaledVector(up, -alt * lagF * (0.55 + 0.45 * Math.sin(Math.PI * t))).normalize();
@@ -75,6 +78,6 @@ export async function voyage(host, from, to, label, sub, opt = {}) {
   if (opt.manual) { frame(0); return { frame, el, dur: DUR, end: () => { rn.dispose(); el.remove(); } }; }
   await new Promise((res) => { let t0 = 0, raf = 0; const onr = () => { cam.aspect = W() / H(); cam.updateProjectionMatrix(); rn.setSize(W(), H(), false); }; addEventListener('resize', onr);
     const stop = () => { cancelAnimationFrame(raf); removeEventListener('resize', onr); el.onclick = null; setTimeout(() => { try { rn.dispose(); rn.forceContextLoss(); } catch {} el.remove(); }, 900); res(); };
-    const tick = (now) => { if (!el.isConnected) { cancelAnimationFrame(raf); removeEventListener('resize', onr); try { rn.dispose(); } catch {} return res(); } t0 = t0 || now; const t = Math.min(1, (now - t0) / DUR); frame(t); if (t > 0.93) el.classList.add('out'); if (t >= 1) return stop(); raf = requestAnimationFrame(tick); };
+    const tick = (now) => { if (!el.isConnected) { cancelAnimationFrame(raf); removeEventListener('resize', onr); try { rn.dispose(); } catch {} return res(); } t0 = t0 || now; const t = Math.min(1, (now - t0) / DUR); frame(t); if (t > (far ? 0.9 : 0.93)) el.classList.add('out'); if (t >= 1) return stop(); raf = requestAnimationFrame(tick); };
     el.onclick = () => { t0 = performance.now() - DUR * 0.93; }; raf = requestAnimationFrame(tick); });
 }
