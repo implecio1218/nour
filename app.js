@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '190';
+const APP_V = '191';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -4796,6 +4796,16 @@ async function viewPorte(q) {
 }
 /* ---------- Me préparer : le parcours animé (à tête reposée, avant le départ) ---------- */
 let PARC = null;
+const prCaps = (sc) => { const caps = [...(sc.b ? (sc.b.match(/[^.!?]+[.!?]+(?:\s*»)?|[^.!?]+$/g) || [sc.b]).map((x) => x.trim()).filter(Boolean) : []), ...(sc.steps || [])];
+  for (let k = caps.length - 2; k >= 0; k--) if (caps[k].length < 28 && !/^[✕✓]/.test(caps[k]) && !/^[✕✓]/.test(caps[k + 1]) && !(sc.steps || []).includes(caps[k])) { caps[k] += ' ' + caps[k + 1]; caps.splice(k + 1, 1); } return caps; };
+const prSay = (x) => (x[0] === '✕' ? 'À éviter : ' : x[0] === '✓' ? 'À faire : ' : '') + x.replace(/^[✕✓]\s*/, '');
+const prVKey = (t, v) => '/_voix/' + v + '/' + t.length + '-' + encodeURIComponent(t).slice(0, 160);
+async function prWarm(text) { if (!nvOn()) return false; const v = S.nvVoice || 'Kore'; let ok = true;
+  for (const t of nvChunks(text)) { const k = v + '|' + t; if (NV.mem.has(k)) continue;
+    try { const c = await caches.open('nour-voix-v1'), r = await c.match(prVKey(t, v)); if (r) { NV.mem.set(k, Promise.resolve(URL.createObjectURL(await r.blob()))); continue; } } catch {}
+    if (!navigator.onLine) { ok = false; continue; }
+    try { const url = await nvFetch(t, v), b = await (await fetch(url)).blob(), c = await caches.open('nour-voix-v1'); await c.put(prVKey(t, v), new Response(b, { headers: { 'content-type': b.type || 'audio/mpeg' } })); } catch { ok = false; } }
+  return ok; }
 async function viewPreparer(q) {
   const view = $('#view'); if (!PARC) PARC = await (await fetch('data/parcours.json')).json(); await portes();
   const ch = PARC.ch.find((c) => c.id === q.get('c')) || null;
@@ -4818,9 +4828,12 @@ async function viewPreparer(q) {
     view.innerHTML = `<section class="prhero2"><canvas id="prsky"></canvas><a class="icon-btn glass" href="#/omra" aria-label="Retour">${I.back}</a>
         <span class="kicker">À tête reposée, avant de partir</span><h1>Vis ta omra<br><em>avant de la vivre</em></h1>
         <p>Chaque lieu, chaque geste, chaque récompense. Avec sa preuve.</p>
-        <div class="prprog"><i style="width:${Math.round(100 * seen / PARC.ch.length)}%"></i></div><small>${seen} sur ${PARC.ch.length} chapitres vus · ${tot} min au total</small></section>
+        <div class="prprog"><i style="width:${Math.round(100 * seen / PARC.ch.length)}%"></i></div><small>${seen} sur ${PARC.ch.length} chapitres vus · ${tot} min au total</small>${nvOn() ? `<button class="prdl" id="prdl">${S.prVoix && S.prVoix.v === (S.nvVoice || 'Kore') && S.prVoix.ok ? 'Narration disponible hors ligne ✓' : 'Télécharger la narration (voix naturelle, hors ligne)'}</button>` : ''}</section>
       <div class="prpath">${PARC.ch.map((c, k) => { const ar = ART[c.id] || ART.tawaf, dn = S.prDone && S.prDone[c.id];
         return `<a class="prp2${dn ? ' done' : ''}" href="#/preparer?c=${c.id}" style="background:${ar[0]};animation-delay:${(0.08 * k).toFixed(2)}s"><svg viewBox="0 0 240 120" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">${ar[1]}</svg><span class="prnum">${String(k + 1).padStart(2, '0')}</span><span class="prtx"><b>${esc(c.t)}</b><small>${esc(c.sub)}</small><em><i>▶</i>${c.min} min · ${c.scenes.length} scènes${dn ? ' · vu ✓' : S.prPos && S.prPos[c.id] ? ' · reprendre' : ''}</em></span></a>`; }).join('')}</div>`;
+    const dl = view.querySelector('#prdl'); if (dl) dl.onclick = async () => { if (dl.dataset.run) { dl.dataset.stop = 1; return; } const all = []; for (const c of PARC.ch) for (const sc of c.scenes) for (const x of prCaps(sc)) all.push(prSay(x)); dl.dataset.run = 1; let done = 0, bad = 0;
+      for (const t of all) { if (!dl.isConnected || dl.dataset.stop) break; if (!(await prWarm(t))) bad++; done++; dl.textContent = `Narration : ${done} sur ${all.length}${bad ? ' · ' + bad + ' en échec' : ''} · toucher pour arrêter`; }
+      delete dl.dataset.run; const fin = done === all.length && !bad; S.prVoix = { v: S.nvVoice || 'Kore', ok: fin, n: done - bad }; save(); if (dl.isConnected) dl.textContent = fin ? 'Narration disponible hors ligne ✓' : `Narration incomplète (${done - bad} sur ${all.length}) · toucher pour reprendre`; delete dl.dataset.stop; };
     const sk = view.querySelector('#prsky'); if (sk) { const g = sk.getContext('2d'); sk.width = sk.clientWidth; sk.height = sk.clientHeight; const st = []; for (let k = 0; k < 90; k++) st.push([Math.random() * sk.width, Math.random() * sk.height, Math.random() * 1.3 + 0.2, Math.random() * 6.28]);
       const tk = (now) => { if (!sk.isConnected) return; requestAnimationFrame(tk); g.clearRect(0, 0, sk.width, sk.height); for (const s of st) { g.globalAlpha = 0.25 + 0.75 * Math.abs(Math.sin(now / 900 + s[3])); g.fillStyle = '#fff'; g.beginPath(); g.arc(s[0], s[1], s[2], 0, 6.28); g.fill(); } }; requestAnimationFrame(tk); }
     return; }
@@ -4871,17 +4884,17 @@ async function viewPreparer(q) {
     ui.querySelector('#prv').onclick = () => { voice = !voice; S.prVoice = voice; save(); if (!voice) { try { nvStop && nvStop(); speechSynthesis.cancel(); } catch {} } draw(); };
     ui.querySelector('#prp').onclick = () => { if (i) { i--; buzz(8); draw(); } };
     ui.querySelector('#prnx').onclick = () => { buzz(10); if (i < ch.scenes.length - 1) { i++; draw(); } else { S.prDone = { ...(S.prDone || {}), [ch.id]: Date.now() }; save(); try { nvStop && nvStop(); speechSynthesis.cancel(); } catch {} location.hash = nxt ? '#/preparer?c=' + nxt.id + '&s=0' : '#/preparer'; } };
-    const caps = [...(sc.b ? (sc.b.match(/[^.!?]+[.!?]+(?:\s*»)?|[^.!?]+$/g) || [sc.b]).map((x) => x.trim()).filter(Boolean) : []), ...(sc.steps || [])];
-    for (let k = caps.length - 2; k >= 0; k--) if (caps[k].length < 28 && !/^[✕✓]/.test(caps[k]) && !/^[✕✓]/.test(caps[k + 1]) && !(sc.steps || []).includes(caps[k])) { caps[k] += ' ' + caps[k + 1]; caps.splice(k + 1, 1); }
+    const caps = prCaps(sc);
     const capEl = ui.querySelector('#prcap'), cdEl = ui.querySelector('#prcd'); let ck = -1, cT = 0;
     const showCap = (k) => { clearTimeout(cT); if (my !== tok || !capEl.isConnected || !caps.length) return; ck = Math.max(0, Math.min(caps.length - 1, k)); const x = caps[ck], no = x[0] === '✕', ok = x[0] === '✓', tx = x.replace(/^[✕✓]\s*/, '');
       capEl.className = 'prcap' + (no ? ' no' : ok ? ' ok' : ''); capEl.innerHTML = `<span>${no ? '<i>✕</i>' : ok ? '<i>✓</i>' : ''}${esc(tx)}</span>`; cdEl.innerHTML = caps.length > 1 ? caps.map((_, q) => `<i class="${q === ck ? 'c' : q < ck ? 'd' : ''}"></i>`).join('') : '';
       const min = Math.max(2600, tx.length * 62), go = () => { if (my === tok && ck < caps.length - 1) showCap(ck + 1); else if (my === tok) ui.querySelector('#prnx').classList.add('ready'); };
-      if (voice) { let done = false, t0 = Date.now(); const fin = () => { if (done) return; done = true; cT = setTimeout(go, Math.max(350, min * 0.55 - (Date.now() - t0))); }; try { Promise.resolve(say((no ? 'À éviter : ' : ok ? 'À faire : ' : '') + tx)).then(fin, fin); } catch { fin(); } cT = setTimeout(fin, min * 1.9 + 1500); } else cT = setTimeout(go, min); };
+      if (voice) { let done = false, t0 = Date.now(); const fin = () => { if (done) return; done = true; cT = setTimeout(go, Math.max(350, min * 0.55 - (Date.now() - t0))); }; try { prWarm(prSay(x)).then(() => (my === tok && ck === k ? say(prSay(x)) : null)).then(fin, fin); if (caps[ck + 1]) prWarm(prSay(caps[ck + 1])); else if (ch.scenes[i + 1]) { const nc = prCaps(ch.scenes[i + 1])[0]; if (nc) prWarm(prSay(nc)); } } catch { fin(); } cT = setTimeout(fin, min * 1.9 + 1500); } else cT = setTimeout(go, min); };
     capEl.onclick = () => showCap(ck < caps.length - 1 ? ck + 1 : 0);
     const mb = ui.querySelector('#prmore'); if (mb) mb.onclick = () => { clearTimeout(cT); sheet(`<span class="kicker" style="color:var(--gold)">${esc(sc.k)}</span><h2 style="margin-top:6px">${esc(sc.t)}</h2>${sc.note ? `<p class="prdnote">${esc(sc.note)}</p>` : ''}${(sc.q || []).map((x) => `<div class="prdq"><b>${esc(x.q)}</b><p>${esc(x.a)}</p><small>${esc(x.s)}</small></div>`).join('')}${sc.src && sc.src.length ? `<span class="kicker" style="display:block;margin-top:16px;color:var(--teal)">Preuves</span><div class="prsl">${sc.src.map((x) => `<div><b>${esc(x.l)}</b>${x.r ? `<small>${esc(x.r)}</small>` : ''}${x.u ? `<a href="${x.u}" target="_blank" rel="noopener">Lire à la source</a>` : ''}</div>`).join('')}</div>` : ''}`); };
     const n = ui.querySelector('#prn'); if (n) setTimeout(() => { if (!n.isConnected) return; count(n, sc.gain.n); setTimeout(() => snd('bell'), sc.gain.n > 1000 ? 2200 : 900); const dc = ui.querySelector('#prdots'); if (dc) dots(dc, sc.gain.n); }, 900);
-    fph = sc.ph; fx.dataset.ph = sc.ph; grade.dataset.ph = sc.ph; const fl = fx.querySelector('.prflash'); fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go');
+    let vd = host.querySelector('.prvid'); if (sc.vid) { if (!vd) { vd = document.createElement('video'); vd.className = 'prvid'; vd.muted = true; vd.loop = true; vd.playsInline = true; vd.setAttribute('playsinline', ''); host.insertBefore(vd, grade); } if (vd.dataset.s !== sc.vid) { vd.dataset.s = sc.vid; vd.src = 'data/vid/' + sc.vid; vd.classList.remove('on'); vd.oncanplay = () => vd.classList.add('on'); vd.onerror = () => vd.remove(); vd.play().catch(() => {}); } } else if (vd) vd.remove();
+    fph = sc.ph; fx.dataset.ph = sc.ph; grade.dataset.ph = sc.vid ? 'day' : sc.ph; const fl = fx.querySelector('.prflash'); fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go');
     try { nvStop && nvStop(); speechSynthesis.cancel(); } catch {} snd('whoosh'); vizRun(sc.viz); setTimeout(() => showCap(0), sc.gain ? 2600 : 1500);
     if (gl) { try { gl.phase(sc.ph); await gl.view({ ...sc.cam, city: sc.city, orbit: sc.orbit, to: sc.to, toMs: sc.toMs, ms: 2800, jump: { x: sc.cam.x, z: sc.cam.z, dist: sc.cam.dist * 2.2, az: sc.cam.az - 50, tilt: 74 } }); } catch (er) { console.error(er); } }
   };
@@ -5278,7 +5291,7 @@ async function viewOmra() {
       <a class="srow" href="#/omra/run?m=m"><span class="num"><span>${plIcon('porte', 20)}</span></span><span class="mid"><b>Ma visite à Médine</b><small>${store.get('omra.pos.m', 0) ? `Reprendre : ${esc(D3.m[store.get('omra.pos.m', 0)].t)}` : 'Mosquée du Prophète ﷺ, Rawdah, salam, Quba, Baqî‘'}</small></span></a>
       <a class="srow" href="#/depart"><span class="num" style="color:#5ab0ff;background:rgba(90,176,255,.14)"><span>${CHECK}</span></span><span class="mid"><b>Avant le départ</b><small>La checklist : papiers, ihram, fauteuil, Nour prêt</small></span></a>
       <a class="srow" href="#/groupe"><span class="num" style="color:#ff8fb1;background:rgba(255,143,177,.14)"><span style="font-size:18px">👥</span></span><span class="mid"><b>Mon groupe</b><small>Rendez-vous, se retrouver dans la foule</small></span></a>
-      <a class="srow" href="#/porte"><span class="num"><span>${plIcon('rdv', 20)}</span></span><span class="mid"><b>Me repérer</b><small>Carte 3D : portes, mes lieux, mon groupe, guidage</small></span></a>
+      <a class="srow" href="#/porte"><span class="num"><span>${plIcon('rdv', 20)}</span></span><span class="mid"><b>Me repérer</b><small>Carte 3D : portes, mes lieux, mon groupe, guidage</small></span></a><a class="srow" href="#/preparer"><span class="num"><span>▶</span></span><span class="mid"><b>Me préparer</b><small>Le parcours animé, à regarder avant de partir · aperçu en relecture</small></span></a>
       ${po || pt ? '<button class="ghost" id="oreset">Recommencer depuis le début</button>' : ''}
     </div>
     <p class="muted" style="font-size:12.5px;line-height:1.5;padding:14px 20px 0">Basé sur le Coran et la Sunna authentique. Chaque formule indique sa source. Pense à garder l'écran allumé : l'appli le fait pendant le pas-à-pas.</p>`;
