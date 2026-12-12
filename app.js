@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '159';
+const APP_V = '160';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -2501,7 +2501,7 @@ async function nourGesture(q0) {
   }
   // portes des mosquées
   if (has(/\b(porte|portes|bab|gate)\b/) && !isQ && !has(/^(dis|envoie|ecris|previens|fixe|donne|propose)\b/) && !has(/\b(doua|invocation|en entrant|en sortant)\b/)) {
-    if (has(/(plus proche|la plus pres|proche de moi|a cote)/)) { await portes(); return { html: ngOk('La porte la plus proche'), run: () => ngGo('#/reperes', '#psec', async () => { const p = NAV.pos || (await getPos()); const c = p && p.lat > 23 ? 'md' : 'mk'; const nr = p ? portNear(p, c) : null; if (nr) portGuide(nr.g); else portAll(c); }) }; }
+    if (has(/(plus proche|la plus pres|proche de moi|a cote)/)) { await portes(); return { html: ngOk('La porte la plus proche'), run: () => ngGo('#/reperes', '#psec', async () => { const p = NAV.pos || (await getPos()); const c = portInMd(p) ? 'md' : 'mk'; const nr = p ? portNear(p, c) : null; if (nr) portGuide(nr.g); else portAll(c); }) }; }
     const pg = await portFind(n);
     if (pg) return { html: ngOk(pg.t + (pg.sub ? ' · ' + esc(pg.sub) : ''), pg.city === 'md' ? 'Mosquée du Prophète ﷺ · la flèche te guide' : 'Masjid al-Harâm · la flèche te guide'), run: () => ngGo('#/reperes', '#psec', () => portGuide(pg)) };
     const pn = n.match(/\b(porte|bab|gate)\s*(n|numero)?\s*(\d{1,3})\b/); if (pn) { const c = portCity(n); return { html: ngOk(`Porte ${pn[3]} introuvable`, `Elle n’existe pas (ou plus) ${c === 'md' ? 'à la Mosquée du Prophète ﷺ' : 'au Haram'} dans les données OpenStreetMap. Voici la liste.`), run: () => ngGo('#/reperes', '#psec', async () => { await portes(); portAll(c); }) }; }
@@ -4722,7 +4722,8 @@ async function portes() {
   const md = d.md.map((g) => ({ city: 'md', id: 'md' + g.ns[0], num: g.ns.join('-'), nums: g.ns, t: `${g.ns.length > 1 ? 'Portes' : 'Porte'} ${g.ns.join('-')}`, sub: g.fr + (g.f ? ' · entrée des femmes' : ''), ar: g.ar, k: nrm(g.k + ' ' + g.fr), lat: g.lat, lng: g.lng, main: true, fem: !!g.f }));
   PORTES = { mk, md, all: [...mk, ...md], src: d.src }; return PORTES;
 }
-function portCity(text) { const t = nrm(text || ''); if (/medine|madin|nabawi|prophete|rawda|baqi/.test(t)) return 'md'; if (/mecque|makka|haram|kaaba/.test(t)) return 'mk'; const p = NAV.pos || store.get('pos', null); return p && p.lat > 23 ? 'md' : 'mk'; }
+function portInMd(p) { return !!p && p.lat > 23.6 && p.lat < 25.5 && p.lng > 38.5 && p.lng < 40.8; }
+function portCity(text) { const t = nrm(text || ''); if (/medine|madin|nabawi|prophete|rawda|baqi/.test(t)) return 'md'; if (/mecque|makka|haram|kaaba/.test(t)) return 'mk'; const p = NAV.pos || store.get('pos', null); return portInMd(p) ? 'md' : 'mk'; }
 async function portFind(text, city) {
   const P = await portes(); const t = nrm(text || '').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim(); const c = city || portCity(text); const L = P[c];
   const m = t.match(/\b(porte|portes|bab|gate|entree|sortie)\s*(n|no|numero|num)?\s*(\d{1,3})\b/) || t.match(/^(\d{1,3})$/);
@@ -4732,7 +4733,7 @@ async function portFind(text, city) {
   let best = null, bs = 0; for (const g of L) { if (!g.k.trim()) continue; const sc = ws.filter((w) => g.k.includes(w)).length; if (sc > bs || (sc === bs && sc && g.main && best && !best.main)) { best = g; bs = sc; } }
   return bs ? best : null;
 }
-function portNear(pos, city) { if (!PORTES || !pos) return null; const L = PORTES[city || (pos.lat > 23 ? 'md' : 'mk')]; let b = null, bd = 1e9; for (const g of L) { const d = geoDist(pos, g); if (d < bd) { bd = d; b = g; } } return b ? { g: b, d: bd } : null; }
+function portNear(pos, city) { if (!PORTES || !pos) return null; const L = PORTES[city || (portInMd(pos) ? 'md' : 'mk')]; let b = null, bd = 1e9; for (const g of L) { const d = geoDist(pos, g); if (d < bd) { bd = d; b = g; } } return b ? { g: b, d: bd } : null; }
 function portRow(g, pos) {
   const d = pos ? geoDist(pos, g) : null, b = pos ? geoBear(pos, g) : 0, rot = NAV.head != null ? b - NAV.head : b;
   return `<button class="prow" data-port="${g.id}"><span class="pnum ${g.fem ? 'fem' : ''}">${esc(g.num || '•')}</span><span class="pmid"><b>${esc(g.sub || g.t)}</b><small>${g.sub ? esc(g.t) + ' · ' : ''}<span dir="rtl">${esc(g.ar)}</span></small></span>${d != null && d < 5000 ? `<span class="pdist">${d < 20 ? 'Ici' : fmtDist(d)}<i class="parr" style="--r:${rot}deg"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 4l9 26-9-6-9 6z" fill="currentColor"/></svg></i></span>` : ''}</button>`;
@@ -4746,7 +4747,7 @@ async function portGuide(g) {
 }
 function portAll(city0) {
   let city = city0 || portCity(''), q = '';
-  const body = () => { const L = PORTES[city]; const pos = NAV.pos && (NAV.pos.lat > 23) === (city === 'md') ? NAV.pos : null; const t = nrm(q).trim();
+  const body = () => { const L = PORTES[city]; const pos = NAV.pos && geoDist(NAV.pos, L[0]) < 5000 ? NAV.pos : null; const t = nrm(q).trim();
     let R = t ? L.filter((g) => (g.num && g.num.split('-').some((x) => x === t || x.startsWith(t))) || g.k.includes(t) || nrm(g.t).includes(t)) : L.slice();
     if (pos && !t) R.sort((a, b) => geoDist(pos, a) - geoDist(pos, b)); else if (!t) R.sort((a, b) => (a.main === b.main ? 0 : a.main ? -1 : 1) || (a.nums[0] || 999) - (b.nums[0] || 999));
     return R.length ? R.map((g) => portRow(g, pos)).join('') : '<p class="muted">Aucune porte ne correspond.</p>'; };
@@ -4778,9 +4779,10 @@ async function viewReperes() {
       <button class="rshot" id="lgo"><span class="rsi"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span><span style="flex:1;min-width:0"><b>Prendre la photo</b><small>Nour lit les panneaux et te dit quoi faire</small></span></button>
       <input type="file" id="lfile" accept="image/*" capture="environment" hidden><div id="lres"></div></section>
 
-    ${PORTES ? (() => { const city = NAV.pos && NAV.pos.lat > 23 ? 'md' : 'mk'; const nr = hasPos && geoDist(NAV.pos, PORTES[city][0]) < 3000 ? portNear(NAV.pos, city) : null; return `<section class="rsec" id="psec"><div class="rsh"><h2>Portes ${city === 'md' ? 'du Masjid an-Nabawî' : 'du Haram'}</h2><small>${PORTES[city].length} portes · hors ligne</small></div>
+    ${PORTES ? (() => { const city = S.pcity || (portInMd(NAV.pos) ? 'md' : 'mk'); const nr = hasPos && geoDist(NAV.pos, PORTES[city][0]) < 3000 ? portNear(NAV.pos, city) : null; return `<section class="rsec" id="psec"><div class="rsh"><h2>Portes</h2><small>${PORTES[city].length} portes · hors ligne</small></div>
+      <div class="seg pseg"><button data-psc="mk" aria-selected="${city === 'mk'}">La Mecque</button><button data-psc="md" aria-selected="${city === 'md'}">Médine</button></div>
       ${nr ? `<div class="pnear"><span class="kicker">La plus proche</span>${portRow(nr.g, NAV.pos)}</div>` : ''}
-      <div class="psearch"><input id="pq" placeholder="Numéro ou nom : 79, roi Fahd, Marwa…" inputmode="search" autocomplete="off"><button class="pallb" id="pall">Toutes</button></div><div id="pres" class="plist2"></div></section>`; })() : ''}
+      <div class="psearch"><input id="pq" placeholder="${city === 'md' ? 'Numéro ou nom : 25, Jibrîl…' : 'Numéro ou nom : 79, Fahd…'}" inputmode="search" autocomplete="off"><button class="pallb" id="pall">Toutes</button></div><div id="pres" class="plist2"></div></section>`; })() : ''}
     <section class="rsec"><div class="rsh"><h2>Mes lieux</h2><small>${NAV.head != null ? 'Les flèches suivent ton téléphone' : 'Flèches orientées nord en haut'}</small></div>
       ${NAV.needPerm && NAV.head == null ? '<button class="act" id="rcomp">Activer la boussole</button>' : ''}
       <div class="plist">${P.map((p) => { const d = hasPos ? geoDist(NAV.pos, p) : null; const b = hasPos ? geoBear(NAV.pos, p) : 0; const rot = NAV.head != null ? b - NAV.head : b;
@@ -4802,8 +4804,9 @@ async function viewReperes() {
     view.querySelectorAll('[data-r]').forEach((b) => (b.onclick = () => { ref = b.dataset.r; S.lostRef = ref; save(); view.querySelectorAll('[data-r]').forEach((x) => x.classList.toggle('on', x === b)); }));
     const rc = $('#rcomp'); if (rc) rc.onclick = () => NAV.needPerm && NAV.needPerm();
     view.querySelectorAll('#psec [data-port]').forEach((b) => (b.onclick = () => portGuide(b.dataset.port)));
-    const pq = $('#pq'); if (pq) { const city = NAV.pos && NAV.pos.lat > 23 ? 'md' : 'mk'; pq.oninput = () => { const t = nrm(pq.value).trim(); const box = $('#pres'); if (!t) { box.innerHTML = ''; return; } const L = PORTES[city].filter((g) => (g.num && g.num.split('-').some((x) => x === t || x.startsWith(t))) || g.k.includes(t) || nrm(g.t).includes(t)).slice(0, 6); box.innerHTML = L.length ? L.map((g) => portRow(g, NAV.pos)).join('') : '<p class="muted" style="margin:8px 2px">Aucune porte ne correspond.</p>'; box.querySelectorAll('[data-port]').forEach((b) => (b.onclick = () => portGuide(b.dataset.port))); }; if (S.pq) { pq.value = S.pq; pq.oninput(); } pq.addEventListener('input', () => { S.pq = pq.value; }); }
-    const pa = $('#pall'); if (pa) pa.onclick = () => portAll();
+    view.querySelectorAll('[data-psc]').forEach((b) => (b.onclick = () => { S.pcity = b.dataset.psc; buzz(8); upd(); }));
+    const pq = $('#pq'); if (pq) { const city = S.pcity || (portInMd(NAV.pos) ? 'md' : 'mk'); pq.oninput = () => { const t = nrm(pq.value).trim(); const box = $('#pres'); if (!t) { box.innerHTML = ''; return; } const L = PORTES[city].filter((g) => (g.num && g.num.split('-').some((x) => x === t || x.startsWith(t))) || g.k.includes(t) || nrm(g.t).includes(t)).slice(0, 6); box.innerHTML = L.length ? L.map((g) => portRow(g, NAV.pos)).join('') : '<p class="muted" style="margin:8px 2px">Aucune porte ne correspond.</p>'; box.querySelectorAll('[data-port]').forEach((b) => (b.onclick = () => portGuide(b.dataset.port))); }; if (S.pq) { pq.value = S.pq; pq.oninput(); } pq.addEventListener('input', () => { S.pq = pq.value; }); }
+    const pa = $('#pall'); if (pa) pa.onclick = () => portAll(S.pcity || (portInMd(NAV.pos) ? 'md' : 'mk'));
     $('#lgo').onclick = () => {
       const out = $('#lres');
       if (!aiOK()) { out.innerHTML = `<div class="nwarn" style="margin-top:12px">Ajoute d’abord ta clé Claude dans les Réglages : c’est elle qui permet à Nour de lire la photo.</div>`; return; }

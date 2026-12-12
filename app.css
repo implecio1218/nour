@@ -2181,3 +2181,4 @@ button.daynext{width:100%;border:0;font:inherit;color:#14120c;text-align:left;cu
 .pdist{flex:none;display:flex;align-items:center;gap:6px;color:var(--teal);font-weight:800;font-size:13.5px}.pdist .parr{width:22px;height:22px;display:block;transform:rotate(var(--r));transition:transform .4s}.pdist .parr svg{width:100%;height:100%}
 .pnear{margin-top:8px;padding:10px;border-radius:18px;background:linear-gradient(150deg,rgba(61,214,192,.14),rgba(61,214,192,.04));box-shadow:inset 0 0 0 1px rgba(61,214,192,.25)}.pnear .kicker{display:block;margin:0 4px 6px;color:var(--teal)}.pnear .prow{background:none;padding:4px}
 .pnote{color:var(--mute);font-size:13px;line-height:1.45;margin:10px 2px}.psrc{color:var(--mute);font-size:11px;margin:10px 2px 0;opacity:.75}
+.pseg{grid-template-columns:1fr 1fr;margin:10px 0 0}
