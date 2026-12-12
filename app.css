@@ -2317,7 +2317,7 @@ body.p3open #nourfab,body.p3open #player{display:none}
 @media (max-width:380px){.hdate{display:block;max-width:calc(100vw - 250px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
 .prow2{display:flex;align-items:center;gap:6px}.prow2 .prow{flex:1;min-width:0}.prow2 .plx{flex:none;width:40px;height:40px;border:0;border-radius:12px;background:rgba(255,255,255,.06);color:var(--mute);font-size:18px}
 #sheet .lgrid{margin-top:12px}
-.p3hud .p3chips #p3prev,.p3hud .p3chips #p3fly{background:linear-gradient(150deg,#ffe3a1,#e2ad48);color:#2a1a00}.p3hud .p3chips #p3st:first-child{background:rgba(255,255,255,.08);color:#fff}.p3hud .p3chips .pl{background:rgba(255,255,255,.08);color:#fff}.p3hud .p3chips .pl.on{background:rgba(242,201,110,.2);color:#f2c96e}
+.p3hud .p3chips #p3prev,.p3hud .p3chips #p3sim{background:linear-gradient(150deg,#ffe3a1,#e2ad48);color:#2a1a00}.p3hud .p3chips #p3st:first-child{background:rgba(255,255,255,.08);color:#fff}.p3hud .p3chips .pl{background:rgba(255,255,255,.08);color:#fff}.p3hud .p3chips .pl.on{background:rgba(242,201,110,.2);color:#f2c96e}
 .p3cats{display:flex;flex-wrap:wrap;gap:6px;padding:10px;border-radius:18px;background:#0e1b2c;box-shadow:0 8px 24px -8px rgba(0,0,0,.6)}.p3cats button{height:34px;padding:0 12px;border:0;border-radius:17px;background:rgba(61,214,192,.14);color:#7ff0dd;font:inherit;font-weight:700;font-size:13px}
 .p3rem{display:block;color:rgba(255,255,255,.6);font-size:12.5px;margin-top:2px}
 .p3hm em{white-space:normal;line-height:1.25}
