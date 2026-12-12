@@ -275,7 +275,7 @@ export async function mount(view, ctx) {
     light(); st.path = null; setTarget(tgt && tgt.city === city ? tgt : null, true); $('#p3load').hidden = true;
   };
   const near = (p) => geoDist(p, { lat: sc.o[0], lng: sc.o[1] }) < sc.R + 300;
-  const lieux = () => { if (!LIEUX || !LIEUX[city]) return []; if (!LIEUX[city].ready) { LIEUX[city] = LIEUX[city].map(([n, cat, la, lo]) => { const [x, z] = xz(la, lo); return { n, cat, lat: la, lng: lo, x, z, k: nrm(n + ' ' + cat + ' ' + (SYN[cat] || '')) }; }); LIEUX[city].ready = true; } return LIEUX[city]; };
+  const lieux = () => { if (!LIEUX || !LIEUX[city]) return []; if (!LIEUX[city].ready) { LIEUX[city] = LIEUX[city].map(([n, cat, la, lo, cui]) => { const [x, z] = xz(la, lo); return { n, cat: cui ? `${cat} · ${cui}` : cat, lat: la, lng: lo, x, z, k: nrm(n + ' ' + cat + ' ' + (cui || '') + ' ' + (SYN[cat] || '')) }; }); LIEUX[city].ready = true; } return LIEUX[city]; };
   const lieuG = (l, sub) => ({ id: 'li' + l.n + Math.round(l.x), t: l.n, sub: sub || l.cat, ar: '', lat: l.lat, lng: l.lng, city });
   const placeG = (p) => ({ id: 'pl' + p.id, t: p.n, sub: 'Mon lieu', ar: '', lat: p.lat, lng: p.lng, city });
   const addPlacePins = () => { for (const q of extraPins.filter((x) => x.kind === 'place')) { ov.remove(q.s); q.s.material.map.dispose(); q.s.material.dispose(); } extraPins = extraPins.filter((x) => x.kind !== 'place');
@@ -430,7 +430,10 @@ export async function mount(view, ctx) {
   $('#p3n').onclick = () => { stopTween(); st.free = performance.now() + 9000; tween({ az: 0, tilt: Math.min(st.cam.tilt, 30) }, 600); };
   $('#p3city').onclick = async () => { city = city === 'mk' ? 'md' : 'mk'; tgt = null; history.replaceState(null, '', '#/porte?c=' + city); await build(); intro(true); };
   const inp = $('#p3in'), res = $('#p3res');
-  inp.oninput = () => { const t = nrm(inp.value).trim(); if (!t) { res.innerHTML = ''; return; }
+  const CATS = [['Restaurants', 'resto'], ['Cafés', 'café'], ['Supermarchés', 'supermarché'], ['Pharmacies', 'pharmacie'], ['Souks', 'souk'], ['Argent', 'argent'], ['Hôtels', 'hôtel'], ['Turc', 'turc'], ['Poulet', 'poulet'], ['Burger', 'burger'], ['Pizza', 'pizza'], ['Indonésien', 'indonésien'], ['Poisson', 'poisson'], ['Glaces', 'glaces'], ['Dattes', 'dattes'], ['Cadeaux', 'cadeaux'], ['Carte SIM', 'sim']];
+  const cats = () => { res.innerHTML = `<div class="p3cats">${CATS.map(([a, b]) => `<button data-cat="${b}">${a}</button>`).join('')}</div>`; res.querySelectorAll('[data-cat]').forEach((b) => (b.onpointerdown = (e) => { e.preventDefault(); inp.value = b.dataset.cat; inp.oninput(); })); };
+  inp.onfocus = () => { if (!inp.value.trim()) cats(); }; inp.onblur = () => setTimeout(() => { if (!inp.value.trim() && res.querySelector('.p3cats')) res.innerHTML = ''; }, 200);
+  inp.oninput = () => { const t = nrm(inp.value).trim(); if (!t) { if (document.activeElement === inp) cats(); else res.innerHTML = ''; return; }
     const G = PORTES.all.filter((g) => (g.num && g.num.split('-').some((x) => x === t || x.startsWith(t))) || g.k.includes(t) || nrm(g.t).includes(t)).sort((a, b) => (a.city === city ? 0 : 1) - (b.city === city ? 0 : 1)).slice(0, 4).map((g) => ({ g, n: g.num || '•', a: g.sub || g.t, b: `${g.t} · ${g.city === 'md' ? 'Médine' : 'La Mecque'}` }));
     const me0 = mePos(), ref = me0 ? xz(me0.lat, me0.lng) : [st.cam.x, st.cam.z], dd = (l) => Math.hypot(l.x - ref[0], l.z - ref[1]), ws = t.split(' ').filter((w) => w.length > 1);
     const Lb = t.length < 3 ? [] : lieux().filter((l) => ws.every((w) => l.k.includes(w))).sort((a, b) => dd(a) - dd(b)).slice(0, 5).map((l) => ({ g: lieuG(l), n: '▣', a: l.n, b: `${l.cat} · ${me0 ? 'à ' + fmtDist(dd(l)) : city === 'md' ? 'Médine' : 'La Mecque'}` }));
@@ -449,6 +452,7 @@ export async function mount(view, ctx) {
   addEventListener('resize', size);
   const api = { destroy() { alive = false; cancelAnimationFrame(raf); removeEventListener('resize', size); try { scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { for (const k of ['map', 'emissiveMap']) if (m[k]) m[k].dispose(); m.dispose(); }); }); ren.dispose(); ren.forceContextLoss(); } catch {} }, st, setHead: (v) => { st.head = v; st.hud = ''; }, pickId: (id) => setTarget(PORTES.all.find((g) => g.id === id)), refreshPlaces: () => { if (sc) addPlacePins(); }, pickPlace: (p) => setTarget(placeG(p)), setStart, fly, debugPins: () => { const v = new T.Vector3(), r = cvs.getBoundingClientRect(); return pins.filter((p) => p.vis).map((p) => { v.copy(p.p).project(cam); return [Math.round(r.left + ((v.x + 1) / 2) * r.width), Math.round(r.top + ((1 - v.y) / 2) * r.height), p.g.id]; }).filter((q) => q[1] > 140 && q[1] < 700 && q[0] > 30 && q[0] < 380); } };
   await build();
+  if (ctx.query) { inp.value = ctx.query; inp.oninput(); }
   if (ctx.near && !tgt) { const p = NAV.pos || (await ctx.getPos().catch(() => null)); if (p && near(p)) { const a = xz(p.lat, p.lng); const b = pins.slice().sort((u, v) => Math.hypot(u.p.x - a[0], u.p.z - a[1]) - Math.hypot(v.p.x - a[0], v.p.z - a[1]))[0]; if (b) setTarget(b.g, true); } }
   raf = requestAnimationFrame(loop); intro(true);
   return api;

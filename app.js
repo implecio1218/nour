@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '169';
+const APP_V = '170';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -2509,6 +2509,9 @@ async function nourGesture(q0) {
     const pn = n.match(/\b(porte|bab|gate)\s*(n|numero)?\s*(\d{1,3})\b/); if (pn) { const c = portCity(n); return { html: ngOk(`Porte ${pn[3]} introuvable`, `Elle n’existe pas (ou plus) ${c === 'md' ? 'à la Mosquée du Prophète ﷺ' : 'au Haram'} dans les données OpenStreetMap. Voici la liste.`), run: () => ngGo('#/porte?c=' + c, '#p3') }; }
     if (has(/^(les |toutes les |liste des )?portes/) || /^(ouvre|montre|affiche) (les |la liste des )?portes/.test(n)) return { html: ngOk('Les portes'), run: () => ngGo('#/porte?c=' + portCity(n), '#p3') };
   }
+  // lieux autour des mosquées : restaurant, supermarché, pharmacie, toilettes…
+  { const mL = n.match(/(?:emmene|guide|conduis|amene) moi (?:a |au |aux |vers |chez )(?:la |le |l |les |un |une )?(.+)$/) || n.match(/^(?:ou (?:est|sont|trouver|y a t il)|trouve(?: moi)?|cherche(?: moi)?|je cherche) (?:la |le |l |les |un |une |des |du )?(.+?)(?: (?:le|la|les) plus proches?| pres d ici| autour| a proximite)?$/);
+    if (mL && /resto|restaurant|manger|cafe|supermarche|epicerie|courses|pharmacie|souk|centre commercial|mall|distributeur|banque|argent|change|hopital|toilette|wc|ablution|ascenseur|zamzam|sim|datte|cadeau|souvenir|glace|pizza|burger|poulet|turc|indonesien|sheraton|hilton|hotel (?!$)/.test(mL[1]) && !/mon hotel|l hotel$|notre hotel/.test(n)) { const qq = mL[1].replace(/\b(le plus proche|la plus proche|les plus proches|pres d ici|autour|a proximite|s il te plait|stp)\b/g, '').trim(); return { html: ngOk('Je cherche : ' + esc(qq), 'Sur la carte, les plus proches d’abord'), run: () => ngGo('#/porte?q=' + encodeURIComponent(qq), '#p3') }; } }
   // repères
   if (has(/(enregistre|sauvegarde|memorise|note|garde|retiens|marque)\w* (ma position|cet endroit|ce lieu|ici|l endroit|mon hotel|l hotel|la porte|cette porte|le parking|ou je suis|ou je me suis gare|mon emplacement|la voiture)/)) return { html: ngOk('J’enregistre ce lieu', 'Choisis son nom : hôtel, porte, rendez-vous…'), run: () => ngGo('#/porte?open=add', '#p3') };
   if (has(/(ramene|guide|emmene|conduis|amene)\w* moi|ou est (mon hotel|l hotel|la porte|ma porte|le parking|ma voiture)|retrouve (mon hotel|l hotel|ma porte|le parking)|(direction|chemin) (de |vers )?(l |mon )?hotel|rentrer a l hotel|mes (lieux|reperes)/)) return { html: ngOk('Tes lieux', 'Choisis : la flèche te guide'), run: () => ngGo('#/porte?open=lieux', '#p3') };
@@ -4733,7 +4736,8 @@ async function portFind(text, city) {
   const q = t.replace(/\b(la|le|les|du|de|des|d|porte|portes|bab|gate|au|a|vers|jusqu|jusqua|emmene|moi|va|aller|ou|est|se|trouve|direction|guide|ramene|conduis|amene|mosquee|haram|medine|prophete|mecque|roi|malik|king|al|el|an|as|ar|ash|at)\b/g, ' ').replace(/\s+/g, ' ').trim();
   if (q.length < 3) return null; const ws = q.split(' ').filter((w) => w.length >= 3);
   let best = null, bs = 0; for (const g of L) { if (!g.k.trim()) continue; const sc = ws.filter((w) => g.k.includes(w)).length; if (sc > bs || (sc === bs && sc && g.main && best && !best.main)) { best = g; bs = sc; } }
-  return bs ? best : null;
+  if (bs) return best;
+  try { let fb = null, fd = 9; for (const g of L) for (const kw of g.k.split(' ')) { if (kw.length < 4) continue; const a = ngKey(kw); for (const w of ws) { if (w.length < 3) continue; const d = ngLev(ngKey(w), a); if (d < fd && d <= (a.length > 6 ? 2 : 1)) { fd = d; fb = g; } } } return fb; } catch { return null; }
 }
 function portNear(pos, city) { if (!PORTES || !pos) return null; const L = PORTES[city || (portInMd(pos) ? 'md' : 'mk')]; let b = null, bd = 1e9; for (const g of L) { const d = geoDist(pos, g); if (d < bd) { bd = d; b = g; } } return b ? { g: b, d: bd } : null; }
 function portRow(g, pos) {
@@ -4783,7 +4787,7 @@ async function viewPorte(q) {
       const mod = await import('./carte.js?v=' + APP_V);
       const t0 = q.get('g') ? PORTES.all.find((g) => g.id === q.get('g')) : null;
       P3.on = true; window.__P3 = P3;
-      P3.gl = await mod.mount(view, { city: t0 ? t0.city : q.get('c') || portCity(''), target: t0, near: q.get('near') === '1', PORTES, NAV, S, save, esc, nrm, geoDist, geoBear, fmtDist, cardinal, say, buzz, toast, plIcon, getPos, navStart, backIcon: I.back,
+      P3.gl = await mod.mount(view, { city: t0 ? t0.city : q.get('c') || portCity(''), target: t0, near: q.get('near') === '1', query: q.get('q') || '', PORTES, NAV, S, save, esc, nrm, geoDist, geoBear, fmtDist, cardinal, say, buzz, toast, plIcon, getPos, navStart, backIcon: I.back,
         places: () => (S.places || []), openPlaces: () => portOpen('lieux'), openLost: () => portOpen('perdu'), members: () => (G.st && G.st.members ? G.st.members.filter((m) => m.pos && m.mid !== (G.st.me || '')) : []),
         isActive: () => P3.on && route.name === 'porte', onTarget: (g) => { try { history.replaceState(null, '', g && /^(mk|md)/.test(g.id) ? '#/porte?g=' + g.id : '#/porte?c=' + (g ? g.city : portCity(''))); } catch {} } });
       P3.st = P3.gl.st; P3.setHead = P3.gl.setHead; if (q.get('open')) portOpen(q.get('open')); return;
