@@ -2614,3 +2614,5 @@ body.p3open #nourfab,body.p3open #player{display:none}
 .prset svg{width:14px;height:14px;margin:0;stroke:#e9c46a;stroke-width:2}
 .prset button>i{bottom:-2px;height:1px}
 .prredo{display:block;position:relative;margin:-86px auto calc(104px + var(--safe-b,0px));background:none;border:0;color:rgba(255,255,255,.45);font:inherit;font-size:12.5px;letter-spacing:.04em;text-decoration:underline;text-underline-offset:4px;padding:10px 14px}
+.prcap .prar{display:block;font-family:var(--arab,'Amiri','Noto Naskh Arabic',serif);font-weight:400;font-size:27px;line-height:1.75;color:#ffe9b5;text-align:right;margin-bottom:4px}
+@media (max-height:760px){.prcap .prar{font-size:23px;line-height:1.6}}

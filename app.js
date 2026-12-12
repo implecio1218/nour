@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '209';
+const APP_V = '210';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -4922,7 +4922,7 @@ async function viewPreparer(q) {
     const caps = prCaps(sc);
     const capEl = ui.querySelector('#prcap'), cdEl = ui.querySelector('#prcd'); let ck = -1, cT = 0;
     const showCap = (k) => { clearTimeout(cT); if (my !== tok || !capEl.isConnected || !caps.length) return; ck = Math.max(0, Math.min(caps.length - 1, k)); const x = caps[ck], no = x[0] === '✕', ok = x[0] === '✓', tx = x.replace(/^[✕✓]\s*/, '');
-      capEl.className = 'prcap' + (no ? ' no' : ok ? ' ok' : ''); capEl.innerHTML = `<span>${no ? '<i>✕</i>' : ok ? '<i>✓</i>' : ''}${esc(tx)}</span>`; cdEl.innerHTML = caps.length > 1 ? caps.map((_, q) => `<i class="${q === ck ? 'c' : q < ck ? 'd' : ''}"></i>`).join('') : '';
+      capEl.className = 'prcap' + (no ? ' no' : ok ? ' ok' : ''); { const ar = sc.ar && sc.ar[x]; capEl.innerHTML = `<span>${ar ? `<b class="prar" lang="ar" dir="rtl">${esc(ar)}</b>` : ''}${no ? '<i>✕</i>' : ok ? '<i>✓</i>' : ''}${esc(tx)}</span>`; } cdEl.innerHTML = caps.length > 1 ? caps.map((_, q) => `<i class="${q === ck ? 'c' : q < ck ? 'd' : ''}"></i>`).join('') : '';
       const min = Math.max(2600, tx.length * 62), go = () => { if (my === tok && ck < caps.length - 1) showCap(ck + 1); else if (my === tok) ui.querySelector('#prnx').classList.add('ready'); };
       if (voice) { let done = false, t0 = Date.now(); const fin = () => { if (done) return; done = true; cT = setTimeout(go, Math.max(350, min * 0.55 - (Date.now() - t0))); }; try { prWarm(prSay(x)).then(() => (my === tok && ck === k ? say(prSay(x)) : null)).then(fin, fin); if (caps[ck + 1]) prWarm(prSay(caps[ck + 1])); else if (ch.scenes[i + 1]) { const nc = prCaps(ch.scenes[i + 1])[0]; if (nc) prWarm(prSay(nc)); } } catch { fin(); } cT = setTimeout(fin, min * 1.9 + 1500); } else cT = setTimeout(go, min); };
     capEl.onclick = () => showCap(ck < caps.length - 1 ? ck + 1 : 0);
