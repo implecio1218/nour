@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '184';
+const APP_V = '185';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -4808,6 +4808,7 @@ async function viewPreparer(q) {
       sortie: ['linear-gradient(160deg,#07272b 0%,#12746a 65%,#9ff0d8 125%)', '<circle cx="190" cy="74" r="34" fill="none" stroke="rgba(255,255,255,.85)" stroke-width="2"/><path d="M174 75 L186 87 L208 62" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="190" cy="74" r="48" fill="none" stroke="rgba(255,255,255,.25)" stroke-dasharray="2 7"/>'],
       cas: ['linear-gradient(160deg,#1a1030 0%,#5b3fa0 65%,#f2c96e 135%)', '<text x="190" y="104" text-anchor="middle" font-family="Georgia,serif" font-size="110" font-weight="700" fill="rgba(255,255,255,.9)">?</text><circle cx="190" cy="66" r="52" fill="none" stroke="rgba(255,255,255,.25)" stroke-dasharray="2 7"/>'],
       medine: ['linear-gradient(160deg,#0a1c2e 0%,#1d6a5a 60%,#bfe9c8 130%)', '<path d="M140 118 L140 96 Q190 40 240 96 L240 118 Z" fill="#1f9a5f"/><path d="M190 52 L190 38" stroke="#f2c96e" stroke-width="2.5"/><path d="M186 34 a6 6 0 1 0 8 0 a4.5 4.5 0 1 1 -8 0" fill="#f2c96e"/><rect x="118" y="40" width="6" height="78" fill="rgba(255,255,255,.9)"/><path d="M114 40 L121 22 L128 40 Z" fill="rgba(255,255,255,.9)"/>'],
+      erreurs: ['linear-gradient(160deg,#2a0d12 0%,#8a2a2a 60%,#f2a36e 135%)', '<circle cx="164" cy="74" r="26" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="2"/><path d="M154 64 L174 84 M174 64 L154 84" stroke="#fff" stroke-width="4" stroke-linecap="round"/><circle cx="212" cy="74" r="26" fill="rgba(61,214,192,.9)"/><path d="M201 75 L209 83 L224 66" fill="none" stroke="#04201b" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>'],
       surplace: ['linear-gradient(160deg,#061a14 0%,#0f5a3c 60%,#e9b955 135%)', '<rect x="150" y="26" width="7" height="92" fill="rgba(255,255,255,.9)"/><path d="M146 26 L153.5 8 L161 26 Z" fill="rgba(255,255,255,.9)"/><rect x="146" y="52" width="15" height="4" fill="rgba(255,255,255,.9)"/><path d="M172 118 L172 92 Q200 52 228 92 L228 118 Z" fill="#1c8a55"/><path d="M200 60 L200 50" stroke="#f2c96e" stroke-width="2"/><circle cx="200" cy="47" r="3" fill="#f2c96e"/>'],
     };
     const seen = PARC.ch.filter((c) => S.prDone && S.prDone[c.id]).length, tot = PARC.ch.reduce((n, c) => n + c.min, 0);
@@ -4843,8 +4844,8 @@ async function viewPreparer(q) {
     ui.innerHTML = `<div class="prtop"><div class="prbar">${ch.scenes.map((_, k) => `<i class="${k < i ? 'd' : k === i ? 'c' : ''}"></i>`).join('')}</div><div class="prh"><a class="prx" href="#/preparer" aria-label="Fermer">✕</a><span>${esc(ch.t)} · ${i + 1}/${ch.scenes.length}</span><button class="prv ${voice ? 'on' : ''}" id="prv" aria-label="Voix">${voice ? '🔊' : '🔇'}</button></div></div>
       <div class="prcard"><span class="kicker"><i></i>${esc(sc.k)}</span><h2>${words(sc.t, 0.35)}</h2>
         ${sc.gain ? `<div class="prgain">${sc.gain.pre ? `<small>${esc(sc.gain.pre)}</small>` : ''}<b id="prn">0</b><span>${esc(sc.gain.u)}</span>${sc.gain.n >= 1000 ? `<canvas class="prdots" id="prdots"></canvas><em>Chaque point est une prière.</em>` : ''}</div>` : ''}
-        <p>${esc(sc.b)}</p>
-        ${sc.steps ? `<ol class="prsteps">${sc.steps.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}
+        ${sc.b ? `<p>${esc(sc.b)}</p>` : ''}
+        ${sc.steps ? `<ol class="prsteps${/^[✕✓]/.test(sc.steps[0]) ? ' vf' : ''}">${sc.steps.map((x) => `<li class="${x[0] === '✕' ? 'no' : x[0] === '✓' ? 'ok' : ''}">${esc(x.replace(/^[✕✓]\s*/, ''))}</li>`).join('')}</ol>` : ''}
         ${sc.note ? `<p class="prnote">${esc(sc.note)}</p>` : ''}
         ${sc.q ? `<div class="prq">${sc.q.map((x, k) => `<button data-q="${k}">${esc(x.q)}</button>`).join('')}</div>` : ''}
         ${sc.src && sc.src.length ? `<button class="prsrc" id="prsrc">Preuves · ${sc.src.length} source${sc.src.length > 1 ? 's' : ''}</button>` : ''}
