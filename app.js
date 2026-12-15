@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '211';
+const APP_V = '212';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -807,6 +807,30 @@ async function viewRead(n, a) {
     for (const en of ents) if (en.isIntersecting && !P.playing) { S.last = { s: n, a: +en.target.dataset.a }; save(); markRead(n, +en.target.dataset.a); }
   }, { rootMargin: '-45% 0px -50% 0px' });
   document.querySelectorAll('.v').forEach((el) => io.observe(el));
+  khThread(n, s).catch(() => {});
+}
+/* le fil de la part du jour, dans la lecture */
+function khPart() { const st = khState(); if (!st || st.finished) return null; const from = st.done + 1, to = Math.max(st.target, Math.min(604, st.done + Math.ceil(st.per))); if (from > to) return null; return { from, to, a: pageStart(from), z: pageEnd(to) }; }
+async function khThread(n, s) {
+  if (!S.plan) return; await pagesData(); const p = khPart(); if (!p || n < p.a.s || n > p.z.s || route.name !== 'read' || route.s !== n) return;
+  const f = n === p.a.s ? p.a.a : 1, l = n === p.z.s ? p.z.a : s.v, abs = (ss, aa) => VCUM[ss - 1] + aa, A0 = abs(p.a.s, p.a.a), T = abs(p.z.s, p.z.a) - A0 + 1, last = n === p.z.s;
+  const rh = $('#rh'), vf = document.getElementById('v' + f), vl = document.getElementById('v' + l); if (!rh || !vf || !vl) return;
+  for (let k = f; k <= l; k++) { const el = document.getElementById('v' + k); if (el) el.classList.add('khp'); }
+  rh.insertAdjacentHTML('beforeend', `<div class="khfil" id="khfil"><span class="khfl"><i></i></span><small></small></div>`);
+  if (f > 1 || n === p.a.s) vf.insertAdjacentHTML('beforebegin', `<div class="khmk start"><span>Ta part du jour commence ici</span></div>`);
+  const nx = SURAHS && SURAHS[n];
+  vl.insertAdjacentHTML('afterend', last ? `<div class="khmk end" id="khend"><span class="khorn">۞</span><b>Fin de ta part du jour</b><small>Pages ${p.from} à ${p.to}</small><button class="act" id="khfin">${CHECK} C’est lu</button></div>` : `<div class="khmk next" id="khend"><small>Ta part du jour continue</small><a class="act" href="#/coran/${n + 1}">Sourate suivante${nx ? ' : ' + esc(nx.tr) : ''}</a></div>`);
+  const fil = $('#khfil'), bar = fil.querySelector('i'), txt = fil.querySelector('small'); let cur = f - 1, fin = false;
+  const paint = () => { const done = Math.max(0, abs(n, cur) - A0 + 1), left = T - done; bar.style.width = Math.min(100, (100 * done) / T) + '%';
+    txt.textContent = fin ? 'Part du jour lue' : cur >= l ? (last ? 'Tu arrives au bout de ta part' : 'Suite dans la sourate suivante') : cur < f ? `Ta part du jour · ${T} versets · p. ${p.from}${p.to > p.from ? '–' + p.to : ''}` : `Ta part du jour · encore ${left} verset${left > 1 ? 's' : ''}`;
+    fil.classList.toggle('full', cur >= l && last); };
+  const io2 = new IntersectionObserver((ents) => { if (!fil.isConnected) return io2.disconnect(); let ch = false; for (const en of ents) if (en.isIntersecting) { const k = +en.target.dataset.a; if (k > cur) { cur = k; ch = true; } }
+    if (ch) { for (let k = f; k <= Math.min(cur, l); k++) { const el = document.getElementById('v' + k); if (el) el.classList.add('khr'); } paint(); } }, { rootMargin: '-45% 0px -50% 0px' });
+  for (let k = f; k <= l; k++) { const el = document.getElementById('v' + k); if (el) io2.observe(el); }
+  const ioE = new IntersectionObserver((ents) => { if (ents.some((e) => e.isIntersecting)) { $('#khend') && $('#khend').classList.add('seen'); if (cur < l) { cur = l; for (let k = f; k <= l; k++) { const el = document.getElementById('v' + k); if (el) el.classList.add('khr'); } } paint(); try { navigator.vibrate && navigator.vibrate(18); } catch {} ioE.disconnect(); } }, { rootMargin: '0px 0px -30% 0px' });
+  ioE.observe($('#khend'));
+  const b = $('#khfin'); if (b) b.onclick = () => { S.plan.done = p.to; S.plan.log = Object.assign(S.plan.log || {}, { [today()]: 1 }); save(); fin = true; paint(); const e = $('#khend'); e.classList.add('done'); e.querySelector('b').textContent = p.to >= 604 ? 'Khatma terminée' : 'Part du jour lue'; e.querySelector('small').textContent = 'Qu’Allah l’accepte de toi.'; b.remove(); toast(p.to >= 604 ? 'Khatma terminée, qu’Allah l’accepte' : 'Bien, qu’Allah te récompense'); };
+  paint();
 }
 function toggleShow(k) {
   if (S[k] && [S.ar, S.ph, S.fr].filter(Boolean).length === 1) { toast('Garde au moins un affichage'); return; }
