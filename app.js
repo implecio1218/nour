@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '212';
+const APP_V = '213';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -819,10 +819,10 @@ async function khThread(n, s) {
   rh.insertAdjacentHTML('beforeend', `<div class="khfil" id="khfil"><span class="khfl"><i></i></span><small></small></div>`);
   if (f > 1 || n === p.a.s) vf.insertAdjacentHTML('beforebegin', `<div class="khmk start"><span>Ta part du jour commence ici</span></div>`);
   const nx = SURAHS && SURAHS[n];
-  vl.insertAdjacentHTML('afterend', last ? `<div class="khmk end" id="khend"><span class="khorn">۞</span><b>Fin de ta part du jour</b><small>Pages ${p.from} à ${p.to}</small><button class="act" id="khfin">${CHECK} C’est lu</button></div>` : `<div class="khmk next" id="khend"><small>Ta part du jour continue</small><a class="act" href="#/coran/${n + 1}">Sourate suivante${nx ? ' : ' + esc(nx.tr) : ''}</a></div>`);
-  const fil = $('#khfil'), bar = fil.querySelector('i'), txt = fil.querySelector('small'); let cur = f - 1, fin = false;
+  vl.insertAdjacentHTML('afterend', last ? `<div class="khmk end" id="khend"><span class="khorn">۞</span><b>Fin de ta part du jour</b><small>Pages ${p.from} à ${p.to}</small><button class="act" id="khfin">${CHECK} C’est lu</button></div>` : `<a class="khmk start go" id="khend" href="#/coran/${n + 1}"><span>Ta part continue${nx ? ' · ' + esc(nx.tr) : ''} →</span></a>`);
+  const fil = $('#khfil'), bar = fil.querySelector('i'), txt = fil.querySelector('small'); let cur = f - 1, fin = false; const nS = p.z.s - p.a.s + 1, pos = nS >= 3 ? `sourate ${n - p.a.s + 1} sur ${nS} · ` : '';
   const paint = () => { const done = Math.max(0, abs(n, cur) - A0 + 1), left = T - done; bar.style.width = Math.min(100, (100 * done) / T) + '%';
-    txt.textContent = fin ? 'Part du jour lue' : cur >= l ? (last ? 'Tu arrives au bout de ta part' : 'Suite dans la sourate suivante') : cur < f ? `Ta part du jour · ${T} versets · p. ${p.from}${p.to > p.from ? '–' + p.to : ''}` : `Ta part du jour · encore ${left} verset${left > 1 ? 's' : ''}`;
+    txt.textContent = fin ? 'Part du jour lue' : cur >= l ? (last ? 'Tu arrives au bout de ta part' : pos + 'suite dans la sourate suivante') : cur < f ? `Ta part du jour · ${T} versets · p. ${p.from}${p.to > p.from ? '–' + p.to : ''}` : (pos ? pos.charAt(0).toUpperCase() + pos.slice(1) : 'Ta part du jour · ') + `encore ${left} verset${left > 1 ? 's' : ''}`;
     fil.classList.toggle('full', cur >= l && last); };
   const io2 = new IntersectionObserver((ents) => { if (!fil.isConnected) return io2.disconnect(); let ch = false; for (const en of ents) if (en.isIntersecting) { const k = +en.target.dataset.a; if (k > cur) { cur = k; ch = true; } }
     if (ch) { for (let k = f; k <= Math.min(cur, l); k++) { const el = document.getElementById('v' + k); if (el) el.classList.add('khr'); } paint(); } }, { rootMargin: '-45% 0px -50% 0px' });

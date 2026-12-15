@@ -2639,3 +2639,8 @@ body.p3open #nourfab,body.p3open #player{display:none}
 .khmk.done{border-color:rgba(61,214,192,.35);background:linear-gradient(180deg,rgba(61,214,192,.08),rgba(61,214,192,.02))}
 .khmk.done .khorn{color:#3dd6c0}
 .khmk .act{justify-content:center;align-self:stretch}
+a.khmk.start.go{display:block;text-decoration:none;margin:22px 0 12px;padding:12px 0;opacity:.6;transition:opacity .8s}
+a.khmk.start.go.seen{opacity:1}
+a.khmk.start.go span{color:#f4dc9a}
+a.khmk.start.go:active{opacity:.5}
+a.khmk.start.go.seen{box-shadow:none;transform:none}
