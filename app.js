@@ -41,7 +41,7 @@ async function surah(n) {
 }
 
 /* ---------- settings ---------- */
-const APP_V = '213';
+const APP_V = '214';
 const FRESH = store.get('settings', null) == null;
 const S = Object.assign({ ar: true, ph: true, fr: true, size: 1, last: null, bms: [] }, store.get('settings', {}));
 if (S.welcomed === undefined) { S.welcomed = !FRESH || (navigator.webdriver && !window.__welcome); }
@@ -1536,11 +1536,13 @@ async function viewAdhkar(mode) {
       setTimeout(() => p.querySelector('.cli.cur')?.scrollIntoView({ block: 'center' }), 60);
     });
     $('#tap').onclick = () => {
+      if (Date.now() < ADH_LOCK) return; // juste après la dernière répétition : un appui lancé dans le rythme ne compte pas sur l'invocation suivante
       const cur = st.c[id] || 0;
       if (cur >= it.n) { st.i++; stopAudio(); saveSt(); draw(); return; }
       st.c[id] = cur + 1; saveSt();
-      try { navigator.vibrate && navigator.vibrate(st.c[id] >= it.n ? [30, 60, 30] : 12); } catch {}
-      if (st.c[id] >= it.n) { draw(); setTimeout(() => { if (route.name === 'adhkar' && ids[st.i] === id) { st.i++; stopAudio(); saveSt(); draw(); } }, 650); }
+      const end = st.c[id] >= it.n;
+      try { navigator.vibrate && navigator.vibrate(end ? (it.n >= 3 ? [140, 90, 140, 90, 260] : [70, 60, 70]) : 16); } catch {}
+      if (end) { if (it.n >= 3) ADH_LOCK = Date.now() + 1500; draw(); setTimeout(() => { if (route.name === 'adhkar' && ids[st.i] === id) { st.i++; stopAudio(); saveSt(); draw(); } }, it.n >= 3 ? 900 : 650); }
       else { const t = $('#tap'); t.querySelector('b').textContent = st.c[id]; t.style.setProperty('--p', st.c[id] / it.n); t.classList.remove('pop'); void t.offsetWidth; t.classList.add('pop'); }
     };
   };
@@ -3179,6 +3181,7 @@ function bakBind() {
   $('#bkin').onchange = async (e) => { const file = e.target.files[0]; if (!file) return; try { const b = JSON.parse(await file.text()); if (b.app !== 'nour' || !b.data) throw 0; bakAsk(b); } catch { toast('Ce fichier n’est pas une sauvegarde de Nour'); } e.target.value = ''; };
 }
 
+let ADH_LOCK = 0;
 /* ---------- objectif de lecture (khatma), pages du mushaf de Médine ---------- */
 let PAGES = null, VCUM = null;
 async function pagesData() {
